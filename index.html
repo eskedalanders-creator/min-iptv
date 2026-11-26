@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=275;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=276;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1278,6 +1278,13 @@ button.tvr.tvmore{width:100%;background:rgba(255,255,255,.04);border:0;color:inh
 .tvstar:hover,.tvstar:focus-visible{background:rgba(255,201,60,.2);color:#ffc93c;outline:none}
 @media (max-width:1300px){.tvx-w.one{grid-template-columns:1fr}}
 @media (max-width:760px){.tvx-w.one{grid-template-columns:1fr}.tvx-h{flex-wrap:wrap}.tvx-hb{width:100%}.tvx-hb input{min-width:0;flex:1}.tvr{grid-template-columns:40px minmax(0,1fr) 70px 44px!important}.tvstar{width:38px;height:38px;font-size:20px}.tvx-tip{padding:0 14px 6px}}
+.mc.wba{border-color:rgba(90,140,255,.55);background:linear-gradient(160deg,#141c34,#11131a)}
+.fx.wba{background:linear-gradient(90deg,rgba(60,110,230,.18),var(--panel))!important;border-color:rgba(90,140,255,.5)}
+.chip.wbac{border-color:#3d6fd8;background:rgba(40,80,190,.28);font-weight:700}.chip.wbac.on{background:#2a5bc8;color:#fff}
+.fbp-row.wb{background:rgba(40,90,210,.16);border-color:rgba(70,120,240,.4)}
+.fbp-team.wb b{color:#8fb2ff}
+.fbp-wbl{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:8px}
+.fbp-sh .fbp-wbt{margin-left:auto;font-size:13px;padding:6px 12px}
 </style>
 <style id="pro2">
 /* ================= Eskedals Univers · PRO 2.0 – felles designlag ================= */
@@ -2388,6 +2395,7 @@ const RX_XMAS=/\bjul(e|en|eaften|ekalender|enisse|etre|esang|emusikk)?\b|christm
 const RX_KIDS=/barn|kids|children|junior|cartoon|tegnefilm|family|familie|disney|nick|toon/i;
 const CHIPS=[
   {id:'brann',label:'🔥 Brann',cls:'brannc',rx:/brann/i},
+  {id:'wba',label:'West Brom',cls:'wbac',rx:/west ?brom|\bwba\b|baggies|championship|\befl\b|sky ?bet/i},
   {id:'elite',label:'Eliteserien',rx:/eliteserien|obos|toppserien|norsk fotball/i},
   {id:'europa',label:'Europa',rx:/europa league|conference|champions|\bucl\b|\buel\b|uefa|europacup/i},
   {id:'pl',label:'Premier League',rx:/premier league|\bepl\b/i},
@@ -3686,7 +3694,7 @@ function heroFill(root){
     const hs=root.querySelector('#hsideList');
     if(hs){
       const l=f.list.filter(e=>e.state==='in').concat(f.list.filter(e=>e.state!=='in')).slice(0,5);
-      hs.innerHTML=l.length?l.map(e=>{const b=isBrann(e.h)||isBrann(e.a);return `<div class="hm ${b?'b':''}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}"><span class="tm">${e.state==='in'?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</span><span class="tx"><b>${esc(e.h.shortDisplayName||e.h.displayName)} – ${esc(e.a.shortDisplayName||e.a.displayName)}</b><small>${esc(e.lg)} · ${new Date(e.t).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})}</small></span></div>`}).join(''):'<small>Ingen kommende kamper funnet.</small>';
+      hs.innerHTML=l.length?l.map(e=>{const b=isFavTeam(e.h)||isFavTeam(e.a);return `<div class="hm ${b?'b':''}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}"><span class="tm">${e.state==='in'?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</span><span class="tx"><b>${esc(e.h.shortDisplayName||e.h.displayName)} – ${esc(e.a.shortDisplayName||e.a.displayName)}</b><small>${esc(e.lg)} · ${new Date(e.t).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})}</small></span></div>`}).join(''):'<small>Ingen kommende kamper funnet.</small>';
     }
   }).catch(()=>{const hs=root.querySelector('#hsideList');if(hs)hs.innerHTML='<small>Kunne ikke hente kamper.</small>'});
   hTimer=setInterval(()=>{if(curView!=='home'&&curView!=='fotball')return;document.querySelectorAll('[data-cd]').forEach(e=>{const t=+e.dataset.cd;if(t>Date.now())e.textContent=cd(t)})},30000);
@@ -3694,10 +3702,10 @@ function heroFill(root){
 const nfmt=n=>n.toLocaleString('nb-NO');
 const SKB='https://a.espncdn.com/i/teamlogos/soccer/500/620.png';
 const ART={"film": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"gf1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3a0d10\"/><stop offset=\"1\" stop-color=\"#0a0405\"/></linearGradient><radialGradient id=\"gf2\" cx=\".5\" cy=\".3\" r=\".55\"><stop offset=\"0\" stop-color=\"#ffe7a8\" stop-opacity=\".9\"/><stop offset=\"1\" stop-color=\"#ff9d2e\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"gf3\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\"><stop offset=\"0\" stop-color=\"#fff2cc\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#fff2cc\" stop-opacity=\".5\"/></linearGradient><linearGradient id=\"gf4\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#4d070d\"/><stop offset=\".5\" stop-color=\"#b3202c\"/><stop offset=\"1\" stop-color=\"#4d070d\"/></linearGradient><pattern id=\"gf5\" width=\"22\" height=\"20\" patternUnits=\"userSpaceOnUse\"><rect x=\"6\" y=\"6\" width=\"10\" height=\"8\" rx=\"2\" fill=\"#d9b45b\" opacity=\".7\"/></pattern></defs><rect width=\"400\" height=\"440\" fill=\"url(#gf1)\"/><ellipse cx=\"200\" cy=\"130\" rx=\"190\" ry=\"120\" fill=\"url(#gf2)\"/><rect x=\"100\" y=\"60\" width=\"200\" height=\"116\" rx=\"6\" fill=\"#fff3d0\" opacity=\".92\"/><polygon points=\"190,440 210,440 300,178 100,178\" fill=\"url(#gf3)\"/><path d=\"M0 0H105C80 110 118 250 70 440H0Z\" fill=\"url(#gf4)\"/><path d=\"M400 0H295C320 110 282 250 330 440H400Z\" fill=\"url(#gf4)\"/><g stroke=\"#2a0407\" stroke-opacity=\".5\" stroke-width=\"3\" fill=\"none\"><path d=\"M30 0C20 150 40 300 20 440\"/><path d=\"M62 0C48 150 70 300 44 440\"/><path d=\"M370 0C380 150 360 300 380 440\"/><path d=\"M338 0C352 150 330 300 356 440\"/></g><rect width=\"400\" height=\"20\" fill=\"#0a0a0f\"/><rect width=\"400\" height=\"20\" fill=\"url(#gf5)\"/><path d=\"M0 440V398Q30 384 60 398T120 398T180 398T240 398T300 398T360 398T400 398V440Z\" fill=\"#060304\"/><g fill=\"#0b0506\"><circle cx=\"92\" cy=\"374\" r=\"16\"/><circle cx=\"160\" cy=\"382\" r=\"15\"/><circle cx=\"262\" cy=\"376\" r=\"16\"/><circle cx=\"322\" cy=\"384\" r=\"15\"/></g><g fill=\"#ffe7a8\"><circle cx=\"70\" cy=\"90\" r=\"2\"/><circle cx=\"330\" cy=\"70\" r=\"2.4\"/><circle cx=\"350\" cy=\"130\" r=\"1.6\"/><circle cx=\"52\" cy=\"140\" r=\"1.8\"/></g></svg>", "ser": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"gs1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#34206d\"/><stop offset=\"1\" stop-color=\"#090514\"/></linearGradient><radialGradient id=\"gs0\" cx=\".5\" cy=\".38\" r=\".5\"><stop offset=\"0\" stop-color=\"#c58bff\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#c58bff\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"gs2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff6fb1\"/><stop offset=\"1\" stop-color=\"#6a1b8c\"/></linearGradient><linearGradient id=\"gs3\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#58c8ff\"/><stop offset=\"1\" stop-color=\"#1b2f9a\"/></linearGradient><linearGradient id=\"gs4\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffd36e\"/><stop offset=\"1\" stop-color=\"#b8431a\"/></linearGradient><pattern id=\"gs5\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\"><rect width=\"6\" height=\"2\" fill=\"#000\" opacity=\".12\"/></pattern></defs><rect width=\"400\" height=\"440\" fill=\"url(#gs1)\"/><circle cx=\"200\" cy=\"170\" r=\"190\" fill=\"url(#gs0)\"/><g transform=\"translate(200 175)\"><g transform=\"rotate(-20) translate(-190 -90)\"><rect width=\"112\" height=\"168\" rx=\"12\" fill=\"url(#gs2)\"/><rect width=\"112\" height=\"168\" rx=\"12\" fill=\"url(#gs5)\"/></g><g transform=\"rotate(20) translate(78 -90)\"><rect width=\"112\" height=\"168\" rx=\"12\" fill=\"url(#gs3)\"/><rect width=\"112\" height=\"168\" rx=\"12\" fill=\"url(#gs5)\"/></g><g transform=\"translate(-68 -112)\"><rect width=\"136\" height=\"204\" rx=\"14\" fill=\"url(#gs4)\" stroke=\"#fff\" stroke-opacity=\".5\" stroke-width=\"2\"/><circle cx=\"68\" cy=\"102\" r=\"34\" fill=\"#000\" opacity=\".4\"/><polygon points=\"56,82 56,122 90,102\" fill=\"#fff\"/></g></g><g fill=\"#fff\"><circle cx=\"46\" cy=\"70\" r=\"2\"/><circle cx=\"350\" cy=\"96\" r=\"2.4\"/><circle cx=\"64\" cy=\"250\" r=\"1.6\"/><circle cx=\"340\" cy=\"270\" r=\"1.8\"/></g></svg>", "fb": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"gb1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#040a12\"/><stop offset=\"1\" stop-color=\"#06150d\"/></linearGradient><linearGradient id=\"gb2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff6d8\" stop-opacity=\".6\"/><stop offset=\"1\" stop-color=\"#fff6d8\" stop-opacity=\"0\"/></linearGradient><pattern id=\"gb3\" width=\"14\" height=\"12\" patternUnits=\"userSpaceOnUse\"><circle cx=\"4\" cy=\"4\" r=\"2\" fill=\"#e4002b\" opacity=\".85\"/><circle cx=\"11\" cy=\"9\" r=\"2\" fill=\"#fff\" opacity=\".6\"/></pattern><linearGradient id=\"gb4\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#26a862\"/><stop offset=\"1\" stop-color=\"#0e5a35\"/></linearGradient></defs><rect width=\"400\" height=\"440\" fill=\"url(#gb1)\"/><rect y=\"70\" width=\"400\" height=\"120\" fill=\"url(#gb3)\" opacity=\".5\"/><polygon points=\"36,36 -60,330 190,330\" fill=\"url(#gb2)\" opacity=\".7\"/><polygon points=\"364,36 460,330 210,330\" fill=\"url(#gb2)\" opacity=\".7\"/><g stroke=\"#cfd6e6\" stroke-width=\"3\"><line x1=\"36\" y1=\"36\" x2=\"36\" y2=\"200\"/><line x1=\"364\" y1=\"36\" x2=\"364\" y2=\"200\"/></g><g fill=\"#fff6d8\"><rect x=\"22\" y=\"24\" width=\"28\" height=\"14\" rx=\"3\"/><rect x=\"350\" y=\"24\" width=\"28\" height=\"14\" rx=\"3\"/></g><polygon points=\"-120,440 520,440 350,236 50,236\" fill=\"url(#gb4)\"/><g fill=\"#fff\" opacity=\".1\"><polygon points=\"-20,440 80,440 130,236 100,236\"/><polygon points=\"180,440 280,440 250,236 210,236\"/></g><g fill=\"none\" stroke=\"#fff\" stroke-opacity=\".8\" stroke-width=\"3\"><polygon points=\"-120,440 520,440 350,236 50,236\"/><line x1=\"40\" y1=\"338\" x2=\"360\" y2=\"338\"/><ellipse cx=\"200\" cy=\"338\" rx=\"84\" ry=\"26\"/></g><circle cx=\"200\" cy=\"338\" r=\"4\" fill=\"#fff\"/><g><circle cx=\"300\" cy=\"382\" r=\"16\" fill=\"#fff\"/><polygon points=\"300,372 309,378 306,389 294,389 291,378\" fill=\"#222\"/></g></svg>", "tv": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"gt1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#0a2e52\"/><stop offset=\"1\" stop-color=\"#030811\"/></linearGradient><radialGradient id=\"gt2\" cx=\".5\" cy=\".3\" r=\".5\"><stop offset=\"0\" stop-color=\"#5fd0ff\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#5fd0ff\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"400\" height=\"440\" fill=\"url(#gt1)\"/><circle cx=\"200\" cy=\"150\" r=\"210\" fill=\"url(#gt2)\"/><g fill=\"none\" stroke=\"#6fc3ff\" stroke-opacity=\".28\" stroke-width=\"2\"><circle cx=\"200\" cy=\"260\" r=\"150\"/><ellipse cx=\"200\" cy=\"260\" rx=\"60\" ry=\"150\"/><ellipse cx=\"200\" cy=\"260\" rx=\"110\" ry=\"150\"/><ellipse cx=\"200\" cy=\"260\" rx=\"150\" ry=\"50\"/><ellipse cx=\"200\" cy=\"260\" rx=\"150\" ry=\"100\"/></g><g fill=\"none\" stroke=\"#d6f0ff\" stroke-width=\"4\" stroke-linecap=\"round\"><path d=\"M200 82L146 400M200 82L254 400M170 268H230M178 220H222M186 170H214M156 330H244\"/></g><circle cx=\"200\" cy=\"80\" r=\"9\" fill=\"#ff3b30\"/><circle cx=\"200\" cy=\"80\" r=\"20\" fill=\"#ff3b30\" opacity=\".3\"/><g fill=\"none\" stroke=\"#5fd0ff\" stroke-width=\"5\" stroke-linecap=\"round\"><path d=\"M168 56A40 40 0 0 0 168 104\"/><path d=\"M232 56A40 40 0 0 1 232 104\"/><path d=\"M144 38A72 72 0 0 0 144 122\" opacity=\".75\"/><path d=\"M256 38A72 72 0 0 1 256 122\" opacity=\".75\"/><path d=\"M120 20A104 104 0 0 0 120 140\" opacity=\".5\"/><path d=\"M280 20A104 104 0 0 1 280 140\" opacity=\".5\"/></g></svg>", "cam": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><defs><linearGradient id=\"gc1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#06302f\"/><stop offset=\"1\" stop-color=\"#030a0a\"/></linearGradient><linearGradient id=\"gc2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2fe0c8\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#2fe0c8\" stop-opacity=\"0\"/></linearGradient></defs><rect width=\"400\" height=\"440\" fill=\"url(#gc1)\"/><g stroke=\"#2fd3c0\" stroke-opacity=\".2\" stroke-width=\"2\"><line x1=\"0\" y1=\"260\" x2=\"400\" y2=\"260\"/><line x1=\"0\" y1=\"330\" x2=\"400\" y2=\"330\"/><line x1=\"0\" y1=\"440\" x2=\"400\" y2=\"440\"/><line x1=\"200\" y1=\"190\" x2=\"-60\" y2=\"440\"/><line x1=\"200\" y1=\"190\" x2=\"460\" y2=\"440\"/><line x1=\"200\" y1=\"190\" x2=\"120\" y2=\"440\"/><line x1=\"200\" y1=\"190\" x2=\"280\" y2=\"440\"/><rect x=\"110\" y=\"130\" width=\"180\" height=\"130\"/></g><polygon points=\"130,96 430,230 340,440 120,190\" fill=\"url(#gc2)\"/><g transform=\"rotate(24 150 100)\"><rect x=\"40\" y=\"70\" width=\"130\" height=\"62\" rx=\"18\" fill=\"#0e1c1c\" stroke=\"#2fd3c0\" stroke-width=\"3\"/><circle cx=\"150\" cy=\"101\" r=\"26\" fill=\"#051010\" stroke=\"#7ff0e0\" stroke-width=\"3\"/><circle cx=\"150\" cy=\"101\" r=\"13\" fill=\"#1fa896\"/><circle cx=\"144\" cy=\"95\" r=\"4\" fill=\"#fff\"/><rect x=\"48\" y=\"82\" width=\"46\" height=\"8\" rx=\"4\" fill=\"#2fd3c0\" opacity=\".5\"/></g><path d=\"M64 60L20 20\" stroke=\"#2fd3c0\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"352\" cy=\"38\" r=\"7\" fill=\"#ff3b30\"/><text x=\"326\" y=\"44\" fill=\"#ffb4ae\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"700\" text-anchor=\"end\">REC</text></svg>"};
-const matchCard=e=>{const live=e.state==='in',b=isBrann(e.h)||isBrann(e.a),nm=t=>t.shortDisplayName||t.displayName||t.name||'';
+const matchCard=e=>{const live=e.state==='in',b=favCls(e),nm=t=>t.shortDisplayName||t.displayName||t.name||'';
   const tm=(t,sc)=>`<div class="mtm">${t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<span>${esc(nm(t))}</span>${live?`<b>${esc(sc)}</b>`:''}</div>`;
   const today=new Date(e.t).toDateString()===new Date().toDateString();
-  return `<div class="mc ${b?'brann':''}" tabindex="0" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||''))}"><div class="mlg"><span>${esc(e.lg)}</span><span>${live?'<span class="liveb">LIVE</span> '+esc(e.clock):esc(today?'I dag':fmtDay(e.t))}</span></div><div class="mt">${tm(e.h,e.hs)}${tm(e.a,e.as)}</div><div class="mft"><span>${live?'Pågår nå':'kl. '+fmtTime(e.t)}</span><span class="go">▶ Se kampen</span></div></div>`};
+  return `<div class="mc ${b}" tabindex="0" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||''))}"><div class="mlg"><span>${esc(e.lg)}</span><span>${live?'<span class="liveb">LIVE</span> '+esc(e.clock):esc(today?'I dag':fmtDay(e.t))}</span></div><div class="mt">${tm(e.h,e.hs)}${tm(e.a,e.as)}</div><div class="mft"><span>${live?'Pågår nå':'kl. '+fmtTime(e.t)}</span><span class="go">▶ Se kampen</span></div></div>`};
 function tonightList(f){
   const d0=new Date().toDateString();
   const t=f.list.filter(e=>e.state==='in'||new Date(e.t).toDateString()===d0).sort((a,b)=>(b.state==='in')-(a.state==='in')||a.t-b.t);
@@ -3747,7 +3755,7 @@ function cinSlide(c,i){
   }
   if(c.t==='res'){
     const nm=t=>t.displayName||t.name||'';
-    const rows=c.list.map(e=>`<div class="rs-r${isBrann(e.h)||isBrann(e.a)?' me':''}"><b class="h">${esc(nm(e.h))}</b>${cinLogo(e.h)?`<img src="${esc(cinLogo(e.h))}" alt="">`:'<span class="tb-ph"></span>'}<strong>${esc(e.hs)} – ${esc(e.as)}</strong>${cinLogo(e.a)?`<img src="${esc(cinLogo(e.a))}" alt="">`:'<span class="tb-ph"></span>'}<b class="a">${esc(nm(e.a))}</b></div>`).join('');
+    const rows=c.list.map(e=>`<div class="rs-r${isFavTeam(e.h)||isFavTeam(e.a)?' me':''}"><b class="h">${esc(nm(e.h))}</b>${cinLogo(e.h)?`<img src="${esc(cinLogo(e.h))}" alt="">`:'<span class="tb-ph"></span>'}<strong>${esc(e.hs)} – ${esc(e.as)}</strong>${cinLogo(e.a)?`<img src="${esc(cinLogo(e.a))}" alt="">`:'<span class="tb-ph"></span>'}<b class="a">${esc(nm(e.a))}</b></div>`).join('');
     return `<div class="cs-slide rss${on}" data-amb="rgb(110,200,150)"><div class="mt-bg"></div><div class="cs-grad"></div><div class="tb-in"><span class="cs-eye">✅ ${esc(c.lg)} · Siste resultater</span><div class="rs-list">${rows}</div><div class="cs-btn"><button class="primary" data-go="matches">Alle kamper og resultater</button></div></div></div>`;
   }
   return cinFilmSlide(c,i);
@@ -3762,7 +3770,7 @@ function cinThumb(c,i){
   return `<button class="cin-th${on}" data-ci="${i}" title="${esc(c.nm||c.name)}"><img src="${esc(c.logo)}" alt="" loading="lazy"></button>`;
 }
 /* ---- nyhetskilder ---- */
-const NEWS_KW=/brann|eliteserien|obos|fotball|langrenn|skiskyting|skiløp|skisprang|ski-vm|verdenscup|hockey|nhl|formel 1|\bf1\b|verstappen|norris|leclerc|tennis|casper ruud|ruud|golf|champions league|europa league|premier league|landslag|haaland|ødegaard|klæbo|johaug|vålerenga|rosenborg|molde|glimt|viking|lillestrøm|tromsø|stabæk|sandefjord|odd |bodø/i;
+const NEWS_KW=/brann|west brom|baggies|eliteserien|obos|fotball|langrenn|skiskyting|skiløp|skisprang|ski-vm|verdenscup|hockey|nhl|formel 1|\bf1\b|verstappen|norris|leclerc|tennis|casper ruud|ruud|golf|champions league|europa league|premier league|landslag|haaland|ødegaard|klæbo|johaug|vålerenga|rosenborg|molde|glimt|viking|lillestrøm|tromsø|stabæk|sandefjord|odd |bodø/i;
 const txtget=async u=>{try{const r=await fetch(px(u));if(!r.ok)throw 0;return await r.text()}catch(e){}
   const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
   if(H){const r=await H.get({url:u,headers:{'User-Agent':'VLC/3.0.20 LibVLC/3.0.20','Accept':'*/*'}});if(r.status>=200&&r.status<300)return typeof r.data==='string'?r.data:JSON.stringify(r.data)}
@@ -3798,7 +3806,7 @@ async function cinTable(slug,lg){
     const j=await jget(ESPNS+slug+'/standings');const g=(j.children&&j.children.length?j.children:[j])[0];const ents=(g.standings&&g.standings.entries)||[];
     if(!ents.length)return null;
     const st=(e,n)=>{const s=(e.stats||[]).find(x=>x.name===n);return s?(s.displayValue!=null?s.displayValue:s.value):''};
-    const all=ents.map(e=>({pos:+st(e,'rank')||0,name:e.team.displayName||e.team.name,logo:cinLogo(e.team),p:st(e,'gamesPlayed'),gd:st(e,'pointDifferential'),pts:st(e,'points'),me:isBrann(e.team)})).sort((a,b)=>a.pos-b.pos);
+    const all=ents.map(e=>({pos:+st(e,'rank')||0,name:e.team.displayName||e.team.name,logo:cinLogo(e.team),p:st(e,'gamesPlayed'),gd:st(e,'pointDifferential'),pts:st(e,'points'),me:isFavTeam(e.team)})).sort((a,b)=>a.pos-b.pos);
     let rows=all.slice(0,6);const br=all.find(r=>r.me);if(br&&br.pos>6)rows=rows.concat([Object.assign({gap:1},br)]);
     return {t:'table',key:'t:'+slug,lg,rows};
   }catch(e){return null}
@@ -3814,8 +3822,8 @@ async function cinLoad(){
   const fx=await to(loadFixtures(),6000);
   const d0=new Date().toDateString();
   const nowMs=Date.now(),BIG=/eliteserien|champions|europa|premier|la liga|serie a|bundesliga|landslag|nations|\bvm\b|\bem\b|world cup|euro/i;
-  const ms=((fx&&fx.list)||[]).filter(e=>e.state!=='post'&&(BIG.test(e.lg||'')||isBrann(e.h)||isBrann(e.a))&&(e.state==='in'||(e.t>nowMs-36e5&&e.t<nowMs+3*864e5)));
-  const mrk=e=>(isBrann(e.h)||isBrann(e.a))?2:(e.lg==='Eliteserien'?1:0);
+  const ms=((fx&&fx.list)||[]).filter(e=>e.state!=='post'&&(BIG.test(e.lg||'')||isFavTeam(e.h)||isFavTeam(e.a))&&(e.state==='in'||(e.t>nowMs-36e5&&e.t<nowMs+3*864e5)));
+  const mrk=e=>(isFavTeam(e.h)||isFavTeam(e.a))?2:(e.lg==='Eliteserien'?1:0);
   ms.sort((a,b)=>(b.state==='in')-(a.state==='in')||(new Date(a.t).toDateString()===d0?0:1)-(new Date(b.t).toDateString()===d0?0:1)||mrk(b)-mrk(a)||a.t-b.t);
   const M=ms.slice(0,3).map(e=>({t:'match',key:'m:'+(e.id||e.t),e}));
   const E=cinEpItems();
@@ -4034,7 +4042,7 @@ async function leagueSchedules(L,fixture){
   for(const j of r)if(j)out.push(...parseEvents(j,L.name));
   return out;
 }
-const LRX={'nor.1':/eliteserien|toppserien|norsk fotball/i,'nor.2':/obos|1\. ?divisjon/i,'uefa.champions':/champions|\bucl\b/i,'uefa.europa':/europa league|\buel\b/i,'uefa.europa.conf':/conference league|\buecl\b/i,'eng.1':/premier league|\bepl\b/i,'esp.1':/la ?liga|laliga/i,'ger.1':/bundesliga/i,'ita.1':/serie ?a\b/i,'uefa.nations':/nations league|landskamp|landslag|tv ?2 ?(sport|direkte)/i,'fifa.worldq.uefa':/vm[- ]?kval|world cup qual|tv ?2 ?(sport|direkte)/i,'uefa.euroq':/em[- ]?kval|euro qual|tv ?2 ?(sport|direkte)/i,'uefa.euro':/\bem\b|euro 20|tv ?2|nrk/i,'fifa.world':/\bvm\b|world cup|tv ?2|nrk/i,'fifa.friendly':/landskamp|landslag|friendl|tv ?2 ?(sport|direkte)/i};
+const LRX={'nor.1':/eliteserien|toppserien|norsk fotball/i,'nor.2':/obos|1\. ?divisjon/i,'uefa.champions':/champions|\bucl\b/i,'uefa.europa':/europa league|\buel\b/i,'uefa.europa.conf':/conference league|\buecl\b/i,'eng.1':/premier league|\bepl\b/i,'eng.2':/championship|\befl\b|sky ?bet|west ?brom|\bwba\b/i,'esp.1':/la ?liga|laliga/i,'ger.1':/bundesliga/i,'ita.1':/serie ?a\b/i,'uefa.nations':/nations league|landskamp|landslag|tv ?2 ?(sport|direkte)/i,'fifa.worldq.uefa':/vm[- ]?kval|world cup qual|tv ?2 ?(sport|direkte)/i,'uefa.euroq':/em[- ]?kval|euro qual|tv ?2 ?(sport|direkte)/i,'uefa.euro':/\bem\b|euro 20|tv ?2|nrk/i,'fifa.world':/\bvm\b|world cup|tv ?2|nrk/i,'fifa.friendly':/landskamp|landslag|friendl|tv ?2 ?(sport|direkte)/i};
 const NIFS_ID={'nor.2':6};
 const nifsC={};
 async function nifsData(slug){
@@ -4193,7 +4201,7 @@ const SPORTS=[
  {id:'handball',n:'Håndball',bg:'linear-gradient(135deg,#e0832a,#3a1c05)',ic:'ball',rx:/h[åa]ndball|handball/i,sub:'Herrer og damer'},
  {id:'golf',n:'Golf',bg:'linear-gradient(135deg,#2c9e6a,#07281a)',ic:'golf',rx:/\bgolf\b|pga|dp world|ryder/i,sub:'PGA og DP World Tour'}
 ];
-const LGB={'nor.1':['ELI','#0d7a45'],'nor.2':['OBOS','#a3202f'],'uefa.champions':['UCL','#1a43b8'],'uefa.europa':['UEL','#d9691a'],'uefa.europa.conf':['UECL','#19a35c'],'eng.1':['PL','#6a22c4'],'esp.1':['LL','#c43520'],'ger.1':['BL','#c88a14'],'ita.1':['SA','#1f86c4'],'uefa.nations':['UNL','#0b5ca8'],'fifa.worldq.uefa':['VMK','#7a1fa2'],'uefa.euroq':['EMK','#123c9c'],'uefa.euro':['EM','#123c9c'],'fifa.world':['VM','#8a1538'],'fifa.friendly':['🇳🇴','#b3122e']};
+const LGB={'nor.1':['ELI','#0d7a45'],'nor.2':['OBOS','#a3202f'],'uefa.champions':['UCL','#1a43b8'],'uefa.europa':['UEL','#d9691a'],'uefa.europa.conf':['UECL','#19a35c'],'eng.1':['PL','#6a22c4'],'eng.2':['EFL','#1b3f8f'],'esp.1':['LL','#c43520'],'ger.1':['BL','#c88a14'],'ita.1':['SA','#1f86c4'],'uefa.nations':['UNL','#0b5ca8'],'fifa.worldq.uefa':['VMK','#7a1fa2'],'uefa.euroq':['EMK','#123c9c'],'uefa.euro':['EM','#123c9c'],'fifa.world':['VM','#8a1538'],'fifa.friendly':['🇳🇴','#b3122e']};
 const SPTILE=(id,ic,bg,name,sub,badge)=>`<div class="stile" tabindex="0" data-fl="${id}" style="background:${bg}"><span class="sti">${badge||IC[ic]||''}</span><b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
 const SPHOTO={hockey:'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Ice_Hockey_Match%2C_Lake_Placid_1980.jpg/1280px-Ice_Hockey_Match%2C_Lake_Placid_1980.jpg',mma:'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Buckley_MMA_Fight_Night_%28863903%29.jpg/1280px-Buckley_MMA_Fight_Night_%28863903%29.jpg',motor:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/2010_Malaysian_GP_opening_lap.jpg/1280px-2010_Malaysian_GP_opening_lap.jpg',tennis:'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Olympic_Tennis_Centre%2C_Rio%2C_Brazil.jpg/1280px-Olympic_Tennis_Centre%2C_Rio%2C_Brazil.jpg',handball:'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Brest_Bretagne_Handball_match_16_novembre_2016_24.jpg/1280px-Brest_Bretagne_Handball_match_16_novembre_2016_24.jpg',golf:'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/DZ6_2470_Perfect_day_on_the_green_-_calm_skies_crisp_fairways_and_a_flag_waiting_for_the_next_putt.jpg/1280px-DZ6_2470_Perfect_day_on_the_green_-_calm_skies_crisp_fairways_and_a_flag_waiting_for_the_next_putt.jpg',ski:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Quebec_Sprint_Cross-country_Skiing_World_Cup_2012_%284%29.jpg/1280px-Quebec_Sprint_Cross-country_Skiing_World_Cup_2012_%284%29.jpg'};
 function spHub(){
@@ -4204,15 +4212,16 @@ function fotballTiles(){
   const L=DB.live.filter(fvis);const cnt=rx=>L.filter(c=>rx.test(c.lc)).length;
   const lg=LGV().map(l=>{const b=LGB[l.slug]||['⚽','#444'];const n=cnt(LRX[l.slug]);return SPTILE(l.slug,'',`linear-gradient(135deg,${b[1]},#0b0d16 120%)`,l.name,(l.slug==='nor.1'?'Inkl. Brann · ':'')+(n?n+' kanaler':'Kamper og tabell'),`<i class="lbadge" style="--c:${b[1]}">${b[0]}</i>`)}).join('');
   const br=SPTILE('brann','fire','linear-gradient(135deg,#c0112e,#2a050c)','Brann','Kamper og kanaler');
-  return `<div class="sgrid">${br}${lg}${SPTILE('tvfb','tv','linear-gradient(135deg,#444a66,#14161f)','Alle fotballkanaler','Åpne kanallisten')}</div>`;
+  const wb=SPTILE('wba','','linear-gradient(135deg,#122f6b,#060d1f)','West Brom','Championship · kamper og tabell','<img class="lbadge" style="width:42px;height:42px;object-fit:contain" src="https://a.espncdn.com/i/teamlogos/soccer/500/383.png" alt="">');
+  return `<div class="sgrid">${br}${wb}${lg}${SPTILE('tvfb','tv','linear-gradient(135deg,#444a66,#14161f)','Alle fotballkanaler','Åpne kanallisten')}</div>`;
 }
-const spParent=id=>(LEAGUES.some(l=>l.slug===id)||id==='brann')?'fotball':null;
-const spName=id=>{const x=SPORTS.find(z=>z.id===id);if(x)return x.n;if(id==='brann')return 'Brann';const l=LEAGUES.find(z=>z.slug===id);return l?l.name:'Sport'};
+const spParent=id=>(LEAGUES.some(l=>l.slug===id)||id==='brann'||id==='wba')?'fotball':null;
+const spName=id=>{const x=SPORTS.find(z=>z.id===id);if(x)return x.n;if(id==='brann')return 'Brann';if(id==='wba')return 'West Brom';const l=LEAGUES.find(z=>z.slug===id);return l?l.name:'Sport'};
 function renderFotball(){
   const el=$('v-fotball');
   if(!S){el.innerHTML='<h1>Sport</h1><div class="empty">Legg til en kilde først.</div>';return}
   try{uvStop()}catch(e){}
-  el.classList.remove('sphub');if(spOpen==='fotball'||spOpen==='brann')return fbPro(el);
+  el.classList.remove('sphub');if(spOpen==='wba'){fbpLg='eng.2';LSset('fbpLg',fbpLg)}if(spOpen==='fotball'||spOpen==='brann'||spOpen==='wba')return fbPro(el);
   if(spOpen)return renderSportDetail(el);
   el.classList.remove('sphub');
   el.innerHTML=sphHtml()+`<h2 class="sph-t">Velg sport</h2>${spHub()}`;sphStart();
@@ -4313,7 +4322,7 @@ function renderTV0(){
   const favs=L.filter(c=>isFav(c)).slice(0,30);
   const lands=COUNTRIES.filter(([t])=>per[t]&&allowedLangs.has(t)).map(([t,fl,n])=>`<button class="chip" data-go="live:tab=${t}">${fl} ${n}</button>`).join('');
   el.innerHTML=`<div class="tvh"><h1>Direkte TV</h1><input id="tvq" type="search" placeholder="Søk etter kanal …" autocomplete="off"></div>
-  <div class="pills" id="tvLands"><button class="chip on" data-go="tv:">Oversikt</button><button class="chip" data-go="guide:">📅 TV-guide</button>${lands}<button class="chip" data-go="live:tab=fb">⚽ Fotball</button><button class="chip" data-go="live:chip=brann">Brann</button><button class="chip" data-go="live:tab=all">Alle kanaler</button></div>
+  <div class="pills" id="tvLands"><button class="chip on" data-go="tv:">Oversikt</button><button class="chip" data-go="guide:">📅 TV-guide</button>${lands}<button class="chip" data-go="live:tab=fb">⚽ Fotball</button><button class="chip" data-go="live:chip=brann">Brann</button><button class="chip" data-go="live:chip=wba">West Brom</button><button class="chip" data-go="live:tab=all">Alle kanaler</button></div>
   <div id="tvRes" hidden></div>
   <div id="tvBody">
   ${rail('Sist sett',lastLive,lcard)}
@@ -5321,6 +5330,7 @@ const LEAGUES=[
   {slug:'uefa.europa',name:'Europa League',table:1},
   {slug:'uefa.europa.conf',name:'Conference League',table:1},
   {slug:'eng.1',name:'Premier League',table:1},
+  {slug:'eng.2',name:'Championship',table:1},
   {slug:'esp.1',name:'La Liga',table:1},
   {slug:'ger.1',name:'Bundesliga',table:1},
   {slug:'ita.1',name:'Serie A',table:1},
@@ -5335,7 +5345,7 @@ const LEAGUES=[
 const lgOn=l=>{if(!l.win)return true;const t=new Date().toISOString().slice(0,10);return t>=l.win[0]&&t<=l.win[1]};
 const LGV=()=>LEAGUES.filter(lgOn);
 const isNor=t=>!!t&&/^(norway|norge)$/i.test(String(t.displayName||t.name||'').trim());
-const isMine=(t,slug)=>{const L=LEAGUES.find(l=>l.slug===slug);return L&&L.nat?isNor(t):isBrann(t)};
+const isMine=(t,slug)=>{const L=LEAGUES.find(l=>l.slug===slug);return L&&L.nat?isNor(t):isFavTeam(t)};
 /* Landskamper: bare kamper med europeiske lag + de store nasjonene (ikke Cookøyene–Tahiti) */
 const NAT_BIG=/^(brazil|argentina|united states|usa|mexico|canada|japan|south korea|morocco|senegal|uruguay|colombia)$/i;
 let natIds=null;
@@ -5346,6 +5356,10 @@ async function natScan(L,from,to){const out=[];const days=[];for(let d=from;d<=t
   const js=await Promise.all(days.map(d=>jget(ESPN+L.slug+'/scoreboard?dates='+d).catch(()=>null)));for(const j of js)if(j)out.push(...parseEvents(j,L.name));
   return L.slug==='fifa.friendly'?natKeep(out):out}
 const isBrann=t=>t&&(String(t.id)==='620'||/brann/i.test(t.displayName||t.name||''));
+/* v276: West Bromwich Albion som favorittlag nr. 2 (ESPN id 383, Championship) */
+const isWBA=t=>!!t&&(String(t.id)==='383'||/west brom|\bwba\b/i.test((t.displayName||'')+' '+(t.name||'')+' '+(t.shortDisplayName||'')));
+const isFavTeam=t=>isBrann(t)||isWBA(t);
+const favCls=e=>(isBrann(e.h)||isBrann(e.a))?'brann':(isWBA(e.h)||isWBA(e.a))?'wba':'';
 const jget=async u=>{let err;
   try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}
   const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
@@ -5363,27 +5377,28 @@ function parseEvents(j,lg){
   }
   return out;
 }
-let fxCache={t:0,list:[],brann:[]};
+let fxCache={t:0,list:[],brann:[],wba:[]};
 async function loadFixtures(force){
   if(!force&&Date.now()-fxCache.t<10*60000)return fxCache;
   const jobs=LGV().map(async L=>{
     try{if(L.year)return await loadLeagueFx(L);const j=await jget(ESPN+L.slug+'/scoreboard');const ev=parseEvents(j,L.name);return L.slug==='fifa.friendly'?await natKeep(ev):ev}catch(e){return []}
   });
   const bj=jget(ESPN+'nor.1/teams/620/schedule?fixture=true').then(j=>parseEvents(j,'Eliteserien')).catch(()=>[]);
+  const wj=jget(ESPN+'eng.2/teams/383/schedule?fixture=true').then(j=>parseEvents(j,'Championship')).catch(()=>[]);
   window.__fxErr='';
   const all=(await Promise.all(jobs)).flat();
-  const br=await bj;
-  window.__fxDiag='liga '+all.length+', Brann '+br.length+', klokke '+new Date().toISOString().slice(0,16);
+  const br=await bj,wb=await wj;
+  window.__fxDiag='liga '+all.length+', Brann '+br.length+', WBA '+wb.length+', klokke '+new Date().toISOString().slice(0,16);
   const now=Date.now()-3*3600e3;
   const seen=new Set(),list=[];
-  for(const e of all.concat(br)){
+  for(const e of all.concat(br,wb)){
     const k=e.h.id+'-'+e.a.id+'-'+new Date(e.t).toDateString();
     if(seen.has(k))continue;seen.add(k);
     if(e.state==='post'||e.t<now&&e.state!=='in')continue;
     list.push(e);
   }
   list.sort((x,y)=>x.t-y.t);
-  fxCache={t:Date.now(),list,brann:list.filter(e=>isBrann(e.h)||isBrann(e.a))};
+  fxCache={t:Date.now(),list,brann:list.filter(e=>isBrann(e.h)||isBrann(e.a)),wba:list.filter(e=>isWBA(e.h)||isWBA(e.a))};
   return fxCache;
 }
 const loadBrann=()=>loadFixtures().then(f=>f.brann);
@@ -5397,10 +5412,10 @@ function renderNextBrann(el,list){
   el.innerHTML=`<div class="nextb" data-go="matches" tabindex="0"><small>${live?'<span class="liveb">LIVE</span> Pågår nå':'Neste Brann-kamp'} · ${esc(n.lg)}</small><br><b>${esc(n.h.displayName)} – ${esc(n.a.displayName)}</b><br><span>${live?esc(n.hs)+' – '+esc(n.as)+' · '+esc(n.clock):fmtDay(n.t)+' kl. '+fmtTime(n.t)+' · om '+cd(n.t)}</span></div>`;
 }
 function fxRow(e,res){
-  const live=e.state==='in',b=isBrann(e.h)||isBrann(e.a),sc=live||res;
+  const live=e.state==='in',b=favCls(e),sc=live||res;
   const tn=(t,s)=>`<div class="tn">${t.logo?`<img src="${esc(t.logo)}" alt="" loading="lazy">`:''}<span>${esc(t.displayName||t.name)}</span>${sc?`<b style="margin-left:auto">${esc(s)}</b>`:''}</div>`;
-  if(res)return `<div class="fx res ${b?'brann':''}"><div class="tm">FT</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}</div></div></div>`;
-  return `<div class="fx ${b?'brann':''}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}" tabindex="0"><div class="tm">${live?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}${live?' · '+esc(e.clock):''}</div></div><span class="lk">▶ Se kampen</span></div>`;
+  if(res)return `<div class="fx res ${b}"><div class="tm">FT</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}</div></div></div>`;
+  return `<div class="fx ${b}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}" tabindex="0"><div class="tm">${live?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}${live?' · '+esc(e.clock):''}</div></div><span class="lk">▶ Se kampen</span></div>`;
 }
 let mTimer=0,mLeague='nor.1',mOnly='all';
 async function renderMatches(force){
@@ -5442,7 +5457,7 @@ async function tableInto(el,slug,lim){
     if(!ents.length){el.innerHTML='<p class="muted">Datakilden (ESPN) har ikke tabell for denne turneringen.</p>';return}
     const st=(e,n)=>{const s=(e.stats||[]).find(x=>x.name===n);return s?(s.displayValue!=null?s.displayValue:s.value):''};
     const rows=ents.map(e=>({e,r:+st(e,'rank')||0})).sort((a,b)=>a.r-b.r);
-    el.innerHTML=`<table class="tbl"><tr><th>#</th><th>Lag</th><th>K</th><th>V</th><th>U</th><th>T</th><th>+/-</th><th>P</th><th class="nx">Neste kamp</th></tr>${rows.slice(0,lim||99).map(({e,r},i)=>`<tr class="${isBrann(e.team)?'me':''}" data-team="${esc(e.team.displayName||e.team.name)}"><td>${r||i+1}</td><td class="t">${e.team.logo?`<img src="${esc(e.team.logo)}" alt="">`:(e.team.logos&&e.team.logos[0]?`<img src="${esc(e.team.logos[0].href)}" alt="">`:'')}<span>${esc(e.team.displayName||e.team.name)}</span></td><td>${st(e,'gamesPlayed')}</td><td>${st(e,'wins')}</td><td>${st(e,'ties')||st(e,'draws')}</td><td>${st(e,'losses')}</td><td>${st(e,'pointDifferential')}</td><td><b>${st(e,'points')}</b></td><td class="nx"></td></tr>`).join('')}</table><small class="muted">${esc(g.name||'')} · oppdateres hvert minutt</small>`;
+    el.innerHTML=`<table class="tbl"><tr><th>#</th><th>Lag</th><th>K</th><th>V</th><th>U</th><th>T</th><th>+/-</th><th>P</th><th class="nx">Neste kamp</th></tr>${rows.slice(0,lim||99).map(({e,r},i)=>`<tr class="${isFavTeam(e.team)?'me':''}" data-team="${esc(e.team.displayName||e.team.name)}"><td>${r||i+1}</td><td class="t">${e.team.logo?`<img src="${esc(e.team.logo)}" alt="">`:(e.team.logos&&e.team.logos[0]?`<img src="${esc(e.team.logos[0].href)}" alt="">`:'')}<span>${esc(e.team.displayName||e.team.name)}</span></td><td>${st(e,'gamesPlayed')}</td><td>${st(e,'wins')}</td><td>${st(e,'ties')||st(e,'draws')}</td><td>${st(e,'losses')}</td><td>${st(e,'pointDifferential')}</td><td><b>${st(e,'points')}</b></td><td class="nx"></td></tr>`).join('')}</table><small class="muted">${esc(g.name||'')} · oppdateres hvert minutt</small>`;
   }catch(e){el.innerHTML='<p class="muted">Kunne ikke hente tabell.</p>'}
 }
 const appWin={};
@@ -5889,7 +5904,7 @@ function uvPool(kind){
   return out.length?out:l.sort(byNew).slice(0,20);
 }
 const UV_SPQ=()=>{const m=new Date().getMonth(),w=m>=10||m<=2;
-  const q=[['SK Brann høydepunkter','Brann'],['Eliteserien høydepunkter','Eliteserien'],['UEFA Champions League highlights','Champions League'],['UEFA Europa League highlights','Europa League'],['Premier League highlights','Premier League']];
+  const q=[['SK Brann høydepunkter','Brann'],['Eliteserien høydepunkter','Eliteserien'],['UEFA Champions League highlights','Champions League'],['UEFA Europa League highlights','Europa League'],['Premier League highlights','Premier League'],['West Bromwich Albion highlights','West Brom']];
   if(w){q.splice(2,0,['langrenn verdenscup høydepunkter','Langrenn']);q.push(['NHL highlights','Ishockey'])}else q.push(['Formula 1 race highlights','Formel 1']);return q};
 async function uvSport(){
   const c=LSget('uvSp',null);if(c&&c.ids&&c.ids.length&&Date.now()-c.t<10*36e5)return c.ids;
@@ -6104,7 +6119,7 @@ function uvFill(el){
   /* dagens kamper – ruller */
   loadFixtures().then(f=>{const box=$('uvMt'),dots=$('uvMtD'),sub=$('uvMSub');if(!box)return;
     const now=Date.now(),td=new Date().toDateString(),sd=e=>new Date(e.t).toDateString()===td;
-    const rk=e=>(isBrann(e.h)||isBrann(e.a))?0:e.lg==='Champions League'?1:e.lg==='Eliteserien'?2:/Europa|Conference|Premier/.test(e.lg||'')?3:4;
+    const rk=e=>(isFavTeam(e.h)||isFavTeam(e.a))?0:e.lg==='Champions League'?1:e.lg==='Eliteserien'?2:/Europa|Conference|Premier/.test(e.lg||'')?3:4;
     let L=f.list.filter(e=>e.lg==='Champions League'&&(e.state==='in'||sd(e))),lbl='Champions League i dag';
     if(!L.length){L=f.list.filter(e=>e.state==='in'||sd(e));lbl='Kamper i dag'}
     if(!L.length){L=f.list.filter(e=>e.t>now-6e5).slice(0,40);lbl='Neste kamper'}
@@ -6227,6 +6242,7 @@ const FB_ZONES={
   'nor.2':[[1,2,'#22b07d','Opprykk'],[3,6,'#2f7bff','Opprykkskvalifisering'],[14,14,'#f0a020','Kvalifisering'],[15,16,'#e5484d','Nedrykk']],
   'uefa':[[1,8,'#22b07d','Videre til åttedelsfinale'],[9,24,'#2f7bff','Utslagsrunde (playoff)'],[25,36,'#e5484d','Ute']],
   'eng.1':[[1,4,'#2f7bff','Champions League'],[5,5,'#f0a020','Europa League'],[18,20,'#e5484d','Nedrykk']],
+  'eng.2':[[1,2,'#22b07d','Opprykk'],[3,6,'#2f7bff','Opprykksplayoff'],[22,24,'#e5484d','Nedrykk']],
   'esp.1':[[1,4,'#2f7bff','Champions League'],[5,6,'#f0a020','Europa League'],[18,20,'#e5484d','Nedrykk']],
   'ger.1':[[1,4,'#2f7bff','Champions League'],[5,6,'#f0a020','Europa League'],[16,16,'#f0a020','Kvalifisering'],[17,18,'#e5484d','Nedrykk']],
   'ita.1':[[1,4,'#2f7bff','Champions League'],[5,6,'#f0a020','Europa League'],[18,20,'#e5484d','Nedrykk']]
@@ -6251,25 +6267,25 @@ async function fbTable(slug){
   return ents.map(e=>({pos:+st(e,'rank')||0,name:e.team.displayName||e.team.name,short:e.team.shortDisplayName||'',logo:cinLogo(e.team),p:st(e,'gamesPlayed'),w:st(e,'wins'),d:st(e,'ties')||st(e,'draws'),l:st(e,'losses'),gd:st(e,'pointDifferential'),pts:st(e,'points'),me:isMine(e.team,slug)})).sort((a,b)=>a.pos-b.pos).map((r,i)=>(r.pos=r.pos||i+1,r));
 }
 function fbHero(n){
-  if(!n)return `<div class="fbp-heroin"><div class="fbp-none"><b>Ingen kommende Brann-kamp funnet</b><small>Sesongpause? Se terminlisten og tabellene under.</small></div></div>`;
+  if(!n)return `<div class="fbp-heroin"><div class="fbp-none"><b>Ingen kommende kamp for Brann eller West Brom funnet</b><small>Sesongpause? Se terminlisten og tabellene under.</small></div></div>`;
   const live=n.state==='in',today=new Date(n.t).toDateString()===new Date().toDateString();
-  const side=(t,home)=>`<div class="fbp-team${isBrann(t)?' br':''}">${fbCrest(t,'fbp-cr')}<b>${esc(t.displayName||t.name)}</b><small>${home?'Hjemmelag':'Bortelag'}</small></div>`;
+  const side=(t,home)=>`<div class="fbp-team${isBrann(t)?' br':isWBA(t)?' wb':''}">${fbCrest(t,'fbp-cr')}<b>${esc(t.displayName||t.name)}</b><small>${home?'Hjemmelag':'Bortelag'}</small></div>`;
   return `<div class="fbp-heroin"><div class="fbp-comp"><span class="fbp-lg">${esc(n.lg||'')}</span>${live?'<span class="fbp-livep"><i></i>DIREKTE</span>':`<span>${today?'I dag':esc(fmtDay(n.t))}</span>`}</div>
    <div class="fbp-vs">${side(n.h,1)}<div class="fbp-mid">${live?`<strong class="fbp-score">${esc(n.hs)}<i>–</i>${esc(n.as)}</strong><small>${esc(n.clock||'Pågår')}</small>`:`<small>Avspark</small><strong class="fbp-ko">${fmtTime(n.t)}</strong>`}</div>${side(n.a,0)}</div>
    ${live?'':`<div class="fbp-cd" data-t="${n.t}">${['dager','timer','min','sek'].map(x=>`<div><b>--</b><small>${x}</small></div>`).join('')}</div>`}
-   <div class="fbp-act"><button class="primary" data-find="${fbFind(n)}">▶ ${live?'Se kampen nå':'Finn kanal'}</button><button class="ghost" data-go="live:chip=brann">🔥 Brann-kanaler</button></div></div>`;
+   <div class="fbp-act"><button class="primary" data-find="${fbFind(n)}">▶ ${live?'Se kampen nå':'Finn kanal'}</button>${(isWBA(n.h)||isWBA(n.a))?'<button class="ghost" data-go="live:chip=wba">West Brom-kanaler</button>':'<button class="ghost" data-go="live:chip=brann">🔥 Brann-kanaler</button>'}</div></div>`;
 }
 function fbStrip(list){
   if(!list.length)return '<p class="muted">Ingen flere kamper i terminlisten akkurat nå.</p>';
-  return list.map(e=>{const home=isBrann(e.h),o=home?e.a:e.h,d=new Date(e.t);
+  return list.map(e=>{const home=isFavTeam(e.h),o=home?e.a:e.h,d=new Date(e.t);
     return `<div class="fbp-sc" tabindex="0" data-find="${fbFind(e)}"><div class="fbp-dt"><b>${d.getDate()}</b><small>${d.toLocaleDateString('nb-NO',{month:'short'}).replace('.','')}</small></div><div class="fbp-sct">${fbCrest(o,'fbp-sm')}<span><b>${esc(fbNm(o))}</b><small>${home?'Hjemme':'Borte'} · ${esc(e.lg||'')}</small></span></div><div class="fbp-sctm">${d.toLocaleDateString('nb-NO',{weekday:'short'}).replace('.','')} ${fmtTime(e.t)}</div></div>`}).join('');
 }
 function fbFxHtml(list){
   if(!list.length)return '<div class="fbp-emp">Ingen kommende kamper funnet for denne turneringen (pause i sesongen?). Bruk kanalene under.</div>';
   let day='',h='';const td=new Date().toDateString(),tm=new Date(Date.now()+864e5).toDateString();
   for(const e of list.slice(0,fbpN)){const ds=new Date(e.t).toDateString();if(ds!==day){day=ds;h+=`<div class="fbp-day">${ds===td?'I dag':ds===tm?'I morgen':esc(fmtDay(e.t))}</div>`}
-    const live=e.state==='in',b=isBrann(e.h)||isBrann(e.a)||isNor(e.h)||isNor(e.a);
-    h+=`<div class="fbp-row${b?' br':''}${live?' live':''}" tabindex="0" data-find="${fbFind(e)}"><span class="fbp-tm">${live?'<i class="lv"></i>'+esc(e.clock||'LIVE'):fmtTime(e.t)}</span><span class="fbp-h">${esc(fbNm(e.h))}${fbCrest(e.h,'fbp-xs')}</span><span class="fbp-x">${live?esc(e.hs)+' – '+esc(e.as):'–'}</span><span class="fbp-a">${fbCrest(e.a,'fbp-xs')}${esc(fbNm(e.a))}</span><span class="fbp-go">▶</span></div>`}
+    const live=e.state==='in',w=isWBA(e.h)||isWBA(e.a),b=!w&&(isBrann(e.h)||isBrann(e.a)||isNor(e.h)||isNor(e.a));
+    h+=`<div class="fbp-row${b?' br':''}${w?' wb':''}${live?' live':''}" tabindex="0" data-find="${fbFind(e)}"><span class="fbp-tm">${live?'<i class="lv"></i>'+esc(e.clock||'LIVE'):fmtTime(e.t)}</span><span class="fbp-h">${esc(fbNm(e.h))}${fbCrest(e.h,'fbp-xs')}</span><span class="fbp-x">${live?esc(e.hs)+' – '+esc(e.as):'–'}</span><span class="fbp-a">${fbCrest(e.a,'fbp-xs')}${esc(fbNm(e.a))}</span><span class="fbp-go">▶</span></div>`}
   if(list.length>fbpN)h+=`<button class="ghost fbp-more" id="fbpMore">Vis flere kamper (${list.length-fbpN})</button>`;
   return h;
 }
@@ -6285,6 +6301,7 @@ function fbPro(el){
    <div class="fbp-top"><button class="ghost sback" data-spback="1">← Sport</button><h1><span class="fbp-ic">${IC.fotball}</span>Fotball</h1><span id="fbpLive"></span><span class="fbp-sp"></span><button class="ghost" data-go="live:tab=fb">📺 Alle fotballkanaler</button></div>
    <section class="fbp-hero" id="fbpHero"><div class="fbp-bg fbp-photo" style="background-image:url('${UVFIG}brann-stadion.jpg')"></div><div class="fbp-heroin"><div class="fbp-none"><b>Henter neste kamp …</b></div></div></section>
    <section class="fbp-sec"><div class="fbp-sh"><h3><span class="fbp-dot"></span>Brann · terminliste</h3></div><div class="fbp-strip" id="fbpBr"><p class="muted">Henter …</p></div></section>
+   <section class="fbp-sec" id="fbpWbS"><div class="fbp-sh"><h3><img class="fbp-wbl" src="https://a.espncdn.com/i/teamlogos/soccer/500/383.png" alt="">West Brom · terminliste</h3><button class="ghost fbp-wbt" data-fbl="eng.2">Championship-tabell ›</button></div><div class="fbp-strip" id="fbpWb"><p class="muted">Henter …</p></div></section>
    <div class="fbp-tabs" id="fbpTabs">${tabs}</div>
    <div class="fbp-cols">
     <section class="fbp-card"><div class="fbp-sh"><h3>Kommende kamper</h3><small id="fbpFxN"></small></div><div id="fbpFx" class="fbp-fx"><p class="muted">Henter kamper …</p></div></section>
@@ -6294,18 +6311,19 @@ function fbPro(el){
    <div id="fbpCh"></div></div>`;
   loadFixtures().then(f=>{
     if(curView!=='fotball'||!$('fbpHero'))return;
-    const n=f.brann[0];const h=$('fbpHero');h.querySelector('.fbp-heroin').outerHTML=fbHero(n);h.classList.toggle('live',!!(n&&n.state==='in'));
-    $('fbpBr').innerHTML=fbStrip(f.brann.slice(1,9));
+    const nb=f.brann[0],nw=f.wba[0],nl=[nb,nw].filter(Boolean);const n=nl.find(e=>e.state==='in')||nl.sort((a,b)=>a.t-b.t)[0];const h=$('fbpHero');h.querySelector('.fbp-heroin').outerHTML=fbHero(n);h.classList.toggle('live',!!(n&&n.state==='in'));
+    $('fbpBr').innerHTML=fbStrip(f.brann.filter(e=>e!==n).slice(0,8));const wbx=$('fbpWb');if(wbx)wbx.innerHTML=fbStrip(f.wba.filter(e=>e!==n).slice(0,8));
     const lv=f.list.filter(e=>e.state==='in').length,L=$('fbpLive');if(L)L.innerHTML=lv?`<button class="fbp-livebtn" data-go="matches"><i></i>${lv} ${lv===1?'kamp':'kamper'} direkte nå</button>`:'';
     fbCd();
   }).catch(()=>{const h=$('fbpHero');if(h)h.querySelector('.fbp-heroin').outerHTML=fbHero(null)});
   $('fbpTabs').onclick=e=>{const b=e.target.closest('[data-fbl]');if(!b)return;fbpLg=b.dataset.fbl;LSset('fbpLg',fbpLg);$('fbpTabs').querySelectorAll('.fbp-tab').forEach(x=>x.classList.toggle('on',x===b));fbLeague()};
+  const wbt=el.querySelector('.fbp-wbt');if(wbt)wbt.onclick=()=>{const t=$('fbpTabs').querySelector('[data-fbl="eng.2"]');if(t){t.click();t.scrollIntoView({block:'center',behavior:'smooth'})}};
   fbLeague();
 }
 function fbLeague(){
   const L=LEAGUES.find(l=>l.slug===fbpLg)||LEAGUES[0],slug=L.slug;fbpN=24;
   $('fbpTabT').textContent=L.name+' – tabell';$('fbpFx').innerHTML='<p class="muted">Henter kamper …</p>';$('fbpTab').innerHTML='<p class="muted">Henter tabell …</p>';$('fbpFxN').textContent='';
-  const z=fbZones(slug);$('fbpLeg').innerHTML=z.map(([,,c,t])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')+(slug==='nor.1'?'<span><i class="me"></i>Brann</span>':'');
+  const z=fbZones(slug);$('fbpLeg').innerHTML=z.map(([,,c,t])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')+(slug==='nor.1'?'<span><i class="me"></i>Brann</span>':slug==='eng.2'?'<span><i class="me"></i>West Brom</span>':'');
   loadLeagueFx(L).then(list=>{if(fbpLg!==slug||!$('fbpFx'))return;const now=Date.now()-3*36e5;const l=list.filter(e=>e.state==='in'||(e.state!=='post'&&e.t>now)).sort((a,b)=>(b.state==='in')-(a.state==='in')||a.t-b.t);
     const draw=()=>{$('fbpFx').innerHTML=fbFxHtml(l);$('fbpFxN').textContent=l.length?l.length+' kamper':'';const m=$('fbpMore');if(m)m.onclick=()=>{fbpN+=24;draw()}};draw()})
    .catch(()=>{const e=$('fbpFx');if(e)e.innerHTML='<div class="fbp-emp">Kunne ikke hente kamper akkurat nå.</div>'});
