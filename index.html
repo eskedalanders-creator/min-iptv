@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=285;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=286;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5367,7 +5367,7 @@ const LEAGUES=[
   /* Landslag: vises når turneringen er i gang (win = periode) */
   {slug:'uefa.nations',name:'Nations League',table:1,groups:1,nat:1},
   {slug:'fifa.worldq.uefa',name:'VM-kvalifisering',table:1,groups:1,nat:1,win:['2029-02-15','2029-11-30']},
-  {slug:'uefa.euroq',name:'EM-kvalifisering',table:1,groups:1,nat:1,win:['2027-02-15','2027-11-30']},
+  {slug:'uefa.euroq',name:'EM-kvalifisering',table:1,groups:1,nat:1,win:['2026-12-06','2028-03-31']},
   {slug:'uefa.euro',name:'EM',table:1,groups:1,nat:1,win:['2028-05-15','2028-07-20']},
   {slug:'fifa.world',name:'VM',table:1,groups:1,nat:1,win:['2030-05-15','2030-07-25']},
   {slug:'fifa.friendly',name:'Landskamper',nat:1}
@@ -6356,7 +6356,19 @@ const fbNm=t=>natNo(t.shortDisplayName||t.displayName||t.name||'');
 const fbLogo=t=>cinLogo(t)||'';
 const fbCrest=(t,cls)=>fbLogo(t)?`<img class="${cls||''}" src="${esc(fbLogo(t))}" alt="" loading="lazy">`:`<span class="fbp-ph ${cls||''}">${esc(fbNm(t).slice(0,3).toUpperCase())}</span>`;
 const fbFind=e=>esc(fbNm(e.h)+'|'+fbNm(e.a)+'|'+(e.lg||''));
+/* v286: EM 2028-kvalifisering – alle 12 grupper fra trekningen i Belfast 6.12.2026 (UEFA). Fylles med ESPN-tabeller når kampene er i gang. */
+const EMQ_GROUPS={A:['Vinner Spania/Frankrike','Tsjekkia','Polen','Færøyene'],B:['Taper Spania/Frankrike','Irland','Nord-Makedonia','Armenia'],C:['Vinner Nederland/Portugal','Slovenia','Island','Bulgaria'],D:['Taper Norge/England','Serbia','Israel','Estland'],E:['Vinner Norge/England','Sverige','Romania','Hviterussland'],F:['Vinner Belgia/Tyskland','Wales','Georgia','Kypros'],G:['Taper Nederland/Portugal','Nord-Irland','Montenegro','Luxembourg','Litauen'],H:['Hellas','Ungarn','Ukraina','Kasakhstan','Liechtenstein'],I:['Taper Belgia/Tyskland','Tyrkia','Slovakia','San Marino','Aserbajdsjan'],J:['Danmark','Sveits','Skottland','Latvia','Malta'],K:['Italia','Bosnia-Hercegovina','Albania','Finland','Andorra'],L:['Kroatia','Østerrike','Kosovo','Moldova','Gibraltar']};
+async function emqTable(){let espn=[];try{espn=await fbTableEspn('uefa.euroq')}catch(e){}
+  const by={};let cur=null;for(const r of espn){if(r.grp){const m=String(r.grp).match(/([A-L])\s*$/i);cur=m?m[1].toUpperCase():null;if(cur)by[cur]=[];continue}if(cur)by[cur].push(r)}
+  const out=[];for(const g of Object.keys(EMQ_GROUPS)){const nor=EMQ_GROUPS[g].some(n=>/norge/i.test(n));out.push({grp:'Gruppe '+g+(nor?' · Norge':'')});
+    const rows=by[g]&&by[g].length?by[g]:EMQ_GROUPS[g].map((n,i)=>({pos:i+1,name:n,short:'',logo:'',p:0,w:0,d:0,l:0,gd:0,pts:0,me:/norge/i.test(n)}));out.push(...rows)}
+  /* gruppene med Norge først */
+  const blocks=[];let b=null;for(const r of out){if(r.grp){b=[r];blocks.push(b)}else b.push(r)}
+  blocks.sort((x,y)=>(/Norge/.test(y[0].grp)-/Norge/.test(x[0].grp)));return blocks.flat()}
 async function fbTable(slug){
+  if(slug==='uefa.euroq')return emqTable();
+  return fbTableEspn(slug)}
+async function fbTableEspn(slug){
   if(NIFS_ID[slug]){try{const d=await nifsData(slug);return d.table.map(t=>({pos:t.place,name:t.name,logo:t.logo&&t.logo.url||'',p:t.played,w:t.won,d:t.draw,l:t.lost,gd:t.goalDifference,pts:t.points,me:/brann/i.test(t.name)}))}catch(e){}}
   const j=await jget(ESPNS+slug+'/standings');
   const st=(e,n)=>{const s=(e.stats||[]).find(x=>x.name===n);return s?(s.displayValue!=null?s.displayValue:s.value):''};
