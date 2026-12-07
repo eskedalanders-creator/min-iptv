@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=282;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=283;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5125,6 +5125,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setIt
 /* ---------- Detaljer ---------- */
 const dlg=$('dlgItem');
 function openItem(c,auto){
+  try{if(curView==='search'&&c&&c.key&&c.t!=='live'){const m=LSget(K('nfsrch'),{});const o=m[c.key]||{n:0,t:0};o.n++;o.t=Date.now();m[c.key]=o;const ks=Object.keys(m);if(ks.length>200){ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-200).forEach(k=>delete m[k])}LSset(K('nfsrch'),m)}}catch(e){}
   if(c.t==='ser'){try{const nw=LSget(NEWK(),{});if(nw[c.key]){delete nw[c.key];LSset(NEWK(),nw);_nwC=null;document.querySelectorAll('.pc[data-k="'+CSS.escape(c.key)+'"] .newep').forEach(x=>x.remove())}}catch(e){}}
   if(c.t==='live'){current=c;showView('live',true);selectLive(c,true);const row=[...document.querySelectorAll('.ch')].find(x=>x._c&&x._c.key===c.key);if(row)row.scrollIntoView({block:'center'});return}
   const fav=isFav(c);
@@ -5995,18 +5996,38 @@ function nfRows(){const box=$('nfR');if(!box||!S)return;
   let eps=[];try{const n=LSget(NEWK(),{});eps=Object.keys(n).filter(k=>n[k].t>Date.now()-21*864e5).sort((a,b)=>n[b].t-n[a].t).map(k=>{const c=byKey.get(k);return c?{c,l:'Ny episode'}:null}).filter(Boolean).slice(0,20)}catch(e){}
   const mine=[...DB.ser,...DB.vod].filter(c=>isFav(c)&&fvis(c)).slice(0,30);
   const catRows=kind=>{const l=kind==='ser'?ser:vod;const cnt=new Map();for(const c of l){const k=c.cat||'';if(!k||/adult|xxx|18\+|kid|barn|child/i.test(k))continue;cnt.set(k,(cnt.get(k)||0)+1)}
-    return [...cnt.entries()].filter(([,n])=>n>=8).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>[nfCatName(k)||k,l.filter(c=>c.cat===k).sort(byNew).slice(0,24)])};
+    return [...cnt.entries()].filter(([,n])=>n>=8).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>[nfCatName(k)||k,l.filter(c=>c.cat===k).sort(byNew).slice(0,24)])};
   const cont=(()=>{try{return (contRail('ep')+contRail('vod')).replace(/<h3>Fortsett å se<\/h3>/,'<h3>Fortsett å se</h3>').replace(/(<section class="rail">[\s\S]*?<\/section>)([\s\S]*?)<h3>Fortsett å se<\/h3>/,'$1$2<h3>Fortsett å se – filmer</h3>')}catch(e){return ''}})();
+  const used=new Set(),uniq=l=>l.filter(c=>c&&!used.has(c.key)&&used.add(c.key));
+  const dseed=(()=>{const d=new Date();return d.getFullYear()*1000+d.getMonth()*40+d.getDate()})();
+  const histRefs=new Set((hist||[]).map(x=>x.ref||x.k));
+  const unseen=c=>!isSeen(c.key)&&!histRefs.has(c.key);
+  /* Dagens utvalgte: samme utvalg hele dagen, nytt i morgen */
+  const pick=uvShuf([...uvPool('ser'),...uvPool('vod')].filter(ok),dseed).slice(0,16);
+  /* Kom i gang med TV-dramaet: dramaserier du ikke har begynt på */
+  const drama=uvShuf(ser.filter(c=>unseen(c)&&/drama/i.test((c.cat||'')+' '+(c.genre||''))&&(c.rt>=6.5||!c.rt)),dseed+3).slice(0,20);
+  const drama2=drama.length>=6?drama:uvShuf(ser.filter(c=>unseen(c)&&c.rt>=7.5),dseed+3).slice(0,20);
+  /* Populære søk: det du oftest åpner fra søk */
+  let srch=[];try{const m=LSget(K('nfsrch'),{});srch=Object.keys(m).sort((x,y)=>(m[y].n-m[x].n)||(m[y].t-m[x].t)).map(k=>byKey.get(k)).filter(c=>c&&fvis(c)).slice(0,20)}catch(e){}
+  /* Nytt på strømmetjenestene – ut fra kategoriene i tjenesten din */
+  const PLAT=[['Netflix',/netflix|\bnf\b/i],['TV 2',/\btv ?2\b|tv2|sumo/i],['NRK',/\bnrk\b/i],['Disney+',/disney/i],['HBO Max',/\bhbo\b|\bmax\b/i],['Viaplay',/viaplay/i],['Prime Video',/prime|amazon/i],['Apple TV+',/apple/i],['SkyShowtime',/sky ?show/i],['Paramount+',/paramount/i]];
+  const all=[...ser,...vod];
+  const plat=PLAT.map(([n,rx])=>[n,all.filter(c=>rx.test(c.cat||'')).sort(byNew).slice(0,24)]).filter(([,l])=>l.length>=4);
   let h=cont;
+  h+=nfRow('Dagens utvalgte',uniq(pick),c=>nfCard(c));
   if(eps.length)h+=nfRow('Nye episoder',eps,x=>nfCard(x.c,x.l),'series');
-  h+=nfRow('Topp 10 serier akkurat nå',top(ser),nfTop,'series','nftopr');
+  h+=nfRow('Topp 10 serier i dag',top(ser),nfTop,'series','nftopr');
+  h+=nfRow('Kom i gang med TV-dramaet',uniq(drama2),c=>nfCard(c),'series');
   if(mine.length)h+=nfRow('Min liste',mine,c=>nfCard(c),'fav:');
+  for(const [n,l] of plat.slice(0,3))h+=nfRow('Nytt på '+n,l,c=>nfCard(c));
+  if(srch.length>=3)h+=nfRow('Populære søk',srch,c=>nfCard(c));
+  h+=nfRow('Topp 10 filmer i dag',top(vod),nfTop,'movies','nftopr');
+  for(const [n,l] of plat.slice(3))h+=nfRow('Nytt på '+n,l,c=>nfCard(c));
   h+=nfRow('Nye serier',nw(ser),c=>nfCard(c),'series');
-  for(const [t,l] of catRows('ser').slice(0,2))h+=nfRow(t,l,c=>nfCard(c));
-  h+=nfRow('Topp 10 filmer akkurat nå',top(vod),nfTop,'movies','nftopr');
   h+=nfRow('Nye filmer',nw(vod),c=>nfCard(c),'movies');
-  for(const [t,l] of catRows('vod').slice(0,2))h+=nfRow(t,l,c=>nfCard(c));
-  for(const [t,l] of catRows('ser').slice(2,4))h+=nfRow(t,l,c=>nfCard(c));
+  const platCat=k=>PLAT.some(([,rx])=>rx.test(k));
+  for(const [t,l] of catRows('ser').filter(([t])=>!platCat(t)).slice(0,2))h+=nfRow(/serie/i.test(t)?t:t+' · serier',l,c=>nfCard(c));
+  for(const [t,l] of catRows('vod').filter(([t])=>!platCat(t)).slice(0,2))h+=nfRow(/film|movie/i.test(t)?t:t+' · filmer',l,c=>nfCard(c));
   box.innerHTML=h;nfBdLoad(box)}
 function nfBdLoad(box){if(!window.IntersectionObserver)return;
   const q=[];let run=0;const pump=async()=>{if(run>=3)return;const el=q.shift();if(!el)return;run++;try{const c=byKey.get(el.dataset.k);if(c&&c.xt){const r=await cinInfo(c);const bd=r&&r.bd?uvBig(r.bd).replace('/w1280/','/w780/'):'';nfBdSet(c.key,bd||'');if(bd&&el.isConnected){const im=new Image();im.decoding='async';im.onload=()=>{const box=el.querySelector('.nfi');let old=box.querySelector('img');im.alt='';if(old)old.replaceWith(im);else box.prepend(im);el.classList.add('bd')};im.src=bd}}}catch(e){}run--;pump()};
