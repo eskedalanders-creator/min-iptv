@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=280;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=281;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5977,6 +5977,54 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
       return}
     if(curView==='home'&&k==='ArrowUp'&&a&&a.closest&&a.closest('#v-home .uvt.uv-mt')&&!a.closest('.uvpill')){stop();(document.querySelector('#nfM .nfm-b.on')||B[0]).focus({preventScroll:true})}
   },true)})();
+/* v281: Netflix-rader under hovedruta på forsiden */
+const NFBDK='nfbd';let NFBD=null;
+const nfBdGet=k=>{if(!NFBD)NFBD=LSget(NFBDK,{});return NFBD[k]};
+const nfBdSet=(k,v)=>{if(!NFBD)NFBD=LSget(NFBDK,{});NFBD[k]=v;clearTimeout(nfBdSet.t);nfBdSet.t=setTimeout(()=>{const ks=Object.keys(NFBD);if(ks.length>700)ks.slice(0,ks.length-700).forEach(x=>delete NFBD[x]);LSset(NFBDK,NFBD)},1500)};
+const nfCatName=c=>String(c||'').replace(/^[\s|]*[A-Z]{2,3}\s*[|:\-–]\s*/,'').replace(/[|]/g,' ').replace(/[\p{Extended_Pictographic}️]/gu,'').replace(/\s+/g,' ').trim();
+function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
+function nfCard(c,lab){const bd=nfBdGet(c.key);const img=bd||c.logo||'';
+  return `<div class="nfc${bd?' bd':''}" data-k="${c.key}" tabindex="0"><div class="nfi">${img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="" onerror="this.remove()">`:''}<div class="nfg"></div><b class="nft">${esc(c.nm||c.name)}</b>${c.rt?`<span class="nfrt">★ ${(+c.rt).toFixed(1)}</span>`:''}${isFav(c)?'<span class="nffv">★</span>':''}${nfBadge(c,lab)}</div></div>`}
+function nfTop(c,i){return `<div class="nftop" data-k="${c.key}" tabindex="0"><span class="nfn">${i+1}</span><div class="nfp">${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt="" onerror="this.remove()">`:`<em>${esc(c.nm||c.name)}</em>`}${nfBadge(c)}</div></div>`}
+function nfRow(title,items,fn,go,cls){return items.length?`<section class="rail nfrow${cls?' '+cls:''}"><div class="rh"><h3>${esc(title)}</h3>${go?`<button class="lk" data-go="${go}">Se alle ›</button>`:''}</div><div class="rs">${items.map(fn).join('')}</div>${NAVB}</section>`:''}
+function nfRows(){const box=$('nfR');if(!box||!S)return;
+  const now=Date.now()/1000,ok=c=>fvis(c)&&!c.kid&&(c.logo||c.nm||c.name);
+  const ser=DB.ser.filter(ok),vod=DB.vod.filter(ok);
+  const top=(l)=>l.filter(c=>c.rt>=6.5&&c.ad>now-150*86400).sort((a,b)=>(b.rt-a.rt)||byNew(a,b)).slice(0,10);
+  const nw=(l)=>l.slice().sort(byNew).slice(0,24);
+  let eps=[];try{const n=LSget(NEWK(),{});eps=Object.keys(n).filter(k=>n[k].t>Date.now()-21*864e5).sort((a,b)=>n[b].t-n[a].t).map(k=>{const c=byKey.get(k);return c?{c,l:'Ny episode'}:null}).filter(Boolean).slice(0,20)}catch(e){}
+  const mine=[...DB.ser,...DB.vod].filter(c=>isFav(c)&&fvis(c)).slice(0,30);
+  const catRows=kind=>{const l=kind==='ser'?ser:vod;const cnt=new Map();for(const c of l){const k=c.cat||'';if(!k||/adult|xxx|18\+|kid|barn|child/i.test(k))continue;cnt.set(k,(cnt.get(k)||0)+1)}
+    return [...cnt.entries()].filter(([,n])=>n>=8).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>[nfCatName(k)||k,l.filter(c=>c.cat===k).sort(byNew).slice(0,24)])};
+  const cont=(()=>{try{return (contRail('ep')+contRail('vod')).replace(/<h3>Fortsett å se<\/h3>/,'<h3>Fortsett å se</h3>').replace(/(<section class="rail">[\s\S]*?<\/section>)([\s\S]*?)<h3>Fortsett å se<\/h3>/,'$1$2<h3>Fortsett å se – filmer</h3>')}catch(e){return ''}})();
+  let h=cont;
+  if(eps.length)h+=nfRow('Nye episoder',eps,x=>nfCard(x.c,x.l),'series');
+  h+=nfRow('Topp 10 serier akkurat nå',top(ser),nfTop,'series','nftopr');
+  if(mine.length)h+=nfRow('Min liste',mine,c=>nfCard(c),'fav:');
+  h+=nfRow('Nye serier',nw(ser),c=>nfCard(c),'series');
+  for(const [t,l] of catRows('ser').slice(0,2))h+=nfRow(t,l,c=>nfCard(c));
+  h+=nfRow('Topp 10 filmer akkurat nå',top(vod),nfTop,'movies','nftopr');
+  h+=nfRow('Nye filmer',nw(vod),c=>nfCard(c),'movies');
+  for(const [t,l] of catRows('vod').slice(0,2))h+=nfRow(t,l,c=>nfCard(c));
+  for(const [t,l] of catRows('ser').slice(2,4))h+=nfRow(t,l,c=>nfCard(c));
+  box.innerHTML=h;nfBdLoad(box)}
+function nfBdLoad(box){if(!window.IntersectionObserver)return;
+  const q=[];let run=0;const pump=async()=>{if(run>=3)return;const el=q.shift();if(!el)return;run++;try{const c=byKey.get(el.dataset.k);if(c&&c.xt){const r=await cinInfo(c);const bd=r&&r.bd?uvBig(r.bd).replace('/w1280/','/w780/'):'';nfBdSet(c.key,bd||'');if(bd&&el.isConnected){const im=new Image();im.decoding='async';im.onload=()=>{const box=el.querySelector('.nfi');let old=box.querySelector('img');im.alt='';if(old)old.replaceWith(im);else box.prepend(im);el.classList.add('bd')};im.src=bd}}}catch(e){}run--;pump()};
+  const io=new IntersectionObserver(ents=>{for(const en of ents){if(!en.isIntersecting)continue;io.unobserve(en.target);const k=en.target.dataset.k;if(nfBdGet(k)!==undefined)continue;q.push(en.target);pump();pump();pump()}},{rootMargin:'200px 400px'});
+  box.querySelectorAll('.nfc').forEach(el=>io.observe(el))}
+/* fjernkontroll i radene: venstre/høyre i raden, opp/ned mellom radene, opp fra første rad = hovedruta */
+addEventListener('keydown',e=>{if(curView!=='home')return;const k=e.key;if(!/^Arrow/.test(k))return;
+  if(document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on')))return;
+  const a=document.activeElement,R=$('nfR');if(!R)return;const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  const fc=(el)=>{if(!el)return;el.focus({preventScroll:true});try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}catch(x){}};
+  const hero=document.querySelector('#v-home .uvt.uv-mt');
+  if(k==='ArrowDown'&&a&&hero&&hero.contains(a)&&!a.closest('.uvpill')){const f=R.querySelector('[data-k]');if(f){stop();fc(f)}return}
+  if(!a||!R.contains(a))return;const row=a.closest('.rail');if(!row)return;const cards=[...row.querySelectorAll('.rs>[data-k],.rs>[tabindex]')];const i=cards.indexOf(a);
+  if(k==='ArrowRight'||k==='ArrowLeft'){stop();fc(cards[Math.max(0,Math.min(cards.length-1,i+(k==='ArrowRight'?1:-1)))]);return}
+  const rows=[...R.querySelectorAll('.rail')].filter(r=>r.querySelector('.rs>[data-k],.rs>[tabindex]'));const ri=rows.indexOf(row);
+  if(k==='ArrowUp'&&ri===0){stop();if(hero){hero.focus({preventScroll:true});$('v-home').scrollTo({top:0,behavior:'smooth'})}return}
+  const nr=rows[ri+(k==='ArrowDown'?1:-1)];if(!nr){stop();return}stop();
+  const ar=a.getBoundingClientRect();let best=null,bd=1e9;for(const c of nr.querySelectorAll('.rs>[data-k],.rs>[tabindex]')){const r=c.getBoundingClientRect();const d=Math.abs((r.left+r.width/2)-(ar.left+ar.width/2));if(d<bd){bd=d;best=c}}fc(best)},true);
 function uvTile(go,cls,title,ic,media,sub){
   if(cls==='uv-mt')return `<div class="uvt ${cls} m-slide" tabindex="0" data-uvk="${cls}" data-mtile="1"><div class="uvh"><span class="uvi">${ic}</span>${title}<span class="uvh-r"><button class="uvpill" data-go="live:chip=brann">${UVI.fire} Brann-kanaler</button></span></div><div class="uvm">${media}<div class="uvhero">${uvFan('vod')}<div class="uvsl" id="uvSl"></div><div class="uvhero-t"><small id="uvHeroK">Eskedals Univers</small><b id="uvHeroS">Starter straks …</b><em id="uvHeroM"></em><p id="uvHeroP"></p></div></div><div class="uvv"></div><div class="uvsh"></div><span class="uvtag"><i></i><em id="uvTagT">HØYDEPUNKTER</em></span><div class="uvcap"></div></div><div class="uvs"><span class="uvsub">${sub}</span><span class="uvgo">Se kampen ›</span></div></div>`;
   return `<div class="uvt ${cls}" tabindex="0" data-go="${go}" data-uvk="${cls}"><div class="uvh"><span class="uvi">${ic}</span>${title}</div><div class="uvm">${media}<div class="uvv"></div><div class="uvsh"></div><span class="uvtag"><i></i>TRAILER</span><div class="uvcap"></div></div><div class="uvs"><span class="uvsub">${sub}</span><span class="uvgo">Åpne ›</span></div></div>`;
@@ -6129,13 +6177,14 @@ function uvHome(){
   el.innerHTML=`<div class="uv">${uvXmasLayer()}<div class="uvg">
    ${uvTile('matches','uv-mt','Dagens kamper',UVI.sport,uvMatchMedia(),'<span id="uvMSub">Henter kamper …</span>')}
   </div>
-  <div class="uvf"><span></span><span class="uvfr">Innlogget: <b id="uvUser">${esc(me?me.name:'')}</b><span class="uvdot">·</span><span id="uvClock"></span></span></div></div>`;
+  <div class="uvf"><span></span><span class="uvfr">Innlogget: <b id="uvUser">${esc(me?me.name:'')}</b><span class="uvdot">·</span><span id="uvClock"></span></span></div></div><div class="nfr" id="nfR"></div>`;
   try{clk()}catch(e){}
   try{uvXmasStart(el)}catch(e){}
   try{nfHomeFocus(el)}catch(e){}
   try{uvNrkFill()}catch(e){}
   try{uvTv2Fill()}catch(e){}
   uvFill(el);
+  try{nfRows()}catch(e){console.warn('nfRows',e)}
 }
 function uvFill(el){
   /* plakatvifte: bytt motiv rolig */
@@ -7863,6 +7912,34 @@ header .nfm .nfm-b.on{background:rgba(255,255,255,.16);color:#fff;font-weight:80
 header .nfm .nfm-b:focus-visible,html.tvm header .nfm .nfm-b:focus{outline:none;background:#fff;color:#0b0b0f}
 @media (min-width:900px){#bHome{display:none!important}}
 @media (max-width:899px){header .nfm{order:6;flex:1 1 100%;width:100%;margin:2px 0 0;mask-image:none;-webkit-mask-image:none}header .nfm .nfm-b{font-size:14px;padding:8px 12px}}
+/* v281 Netflix-rader */
+#v-home.uvhome{overflow-y:auto!important;overflow-x:hidden!important;scroll-behavior:smooth}
+@media (min-width:761px){#v-home .uv{height:calc((var(--tvh,100vh) - 74px)*.8)!important;min-height:0!important}}
+.nfr{position:relative;z-index:2;padding:2vh 3vw 6vh;margin-top:-2vh;background:linear-gradient(180deg,rgba(10,8,12,0),#0c0a0f 9vh,#0c0a0f);min-height:40vh}
+.nfr .rail{margin:0 0 .6vh}
+.nfr .rh h3{font:700 clamp(17px,1.25vw,26px)/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e5e5e5;letter-spacing:.005em;margin:0}
+.nfr .rs{gap:clamp(6px,.45vw,10px)!important;padding:10px 0 18px!important;scroll-padding:0 3vw}
+.nfc{flex:0 0 clamp(220px,15.2vw,330px);aspect-ratio:16/9;border-radius:6px;overflow:hidden;position:relative;cursor:pointer;background:#1b1b1f;outline:none;transition:transform .22s ease,box-shadow .22s ease}
+.nfc .nfi{position:absolute;inset:0}
+.nfc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;animation:nfin .45s ease}
+.nfc:not(.bd) img{filter:saturate(1.05)}
+@keyframes nfin{from{opacity:0}to{opacity:1}}
+.nfc .nfg{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.82))}
+.nfc .nft{position:absolute;left:10px;right:10px;bottom:9px;color:#fff;font:800 clamp(13px,.95vw,18px)/1.15 system-ui,-apple-system,"Segoe UI",sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.8);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nfc .nfb,.nftop .nfb{position:absolute;left:50%;transform:translateX(-50%);bottom:0;background:#e50914;color:#fff;font:700 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:3px 3px 0 0;white-space:nowrap}
+.nfc .nfb{left:auto;right:8px;transform:none;top:8px;bottom:auto;border-radius:3px}
+.nfc .nfrt{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#ffd24a;font:700 11px/1 system-ui,sans-serif;padding:4px 6px;border-radius:4px}
+.nfc .nffv{position:absolute;left:8px;top:8px;margin-left:46px;color:#ffd24a;font-size:13px;text-shadow:0 1px 4px #000}
+.nfc:hover,.nfc:focus,.nfc:focus-visible{transform:scale(1.06);z-index:3;box-shadow:0 0 0 3px #fff,0 18px 40px -12px rgba(0,0,0,.9)}
+.nftop{flex:0 0 auto;display:flex;align-items:flex-end;height:clamp(150px,11.5vw,250px);cursor:pointer;outline:none;position:relative;margin-right:clamp(4px,.6vw,14px)}
+.nftop .nfn{font:900 clamp(120px,9.6vw,210px)/.78 "Arial Black",system-ui,sans-serif;color:#141414;-webkit-text-stroke:3px #595959;letter-spacing:-.06em;margin-right:-.12em;user-select:none}
+.nftop .nfp{position:relative;height:100%;aspect-ratio:2/3;border-radius:5px;overflow:hidden;background:#1b1b1f;transition:transform .22s ease,box-shadow .22s ease}
+.nftop .nfp img{width:100%;height:100%;object-fit:cover}
+.nftop .nfp em{position:absolute;inset:auto 8px 10px;color:#fff;font:700 13px/1.2 system-ui;font-style:normal}
+.nftop:hover .nfp,.nftop:focus .nfp,.nftop:focus-visible .nfp{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 18px 40px -12px rgba(0,0,0,.9)}
+.nftop:focus .nfn{-webkit-text-stroke-color:#fff}
+.nfr .rnv{top:calc(50% + 14px)!important}
+@media (max-width:760px){.nfr{margin-top:8px;padding:0 0 30px}.nfr .rh{padding:0 3vw}.nfr .rs{padding-left:3vw!important}.nfc{flex-basis:62vw}.nftop{height:150px}.nftop .nfn{font-size:120px}}
 </style>
 <script id="knkjs">
 (function(){
