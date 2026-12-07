@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=284;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=285;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6452,6 +6452,8 @@ function fbLeague(){
   $('fbpCh').innerHTML=chs.length?rail('📺 Kanaler · '+esc(L.name),chs,ccard,'live:tab=fb'):'';try{epgHydrate($('fbpCh'))}catch(e){}
 }
 /* v271: sluttspillkart (live + kommende runder) for cuper – CL, EL, ECL, Nations League, EM, VM */
+/* v285: Nations League 2026/27 – semifinaleoppsett fra trekningen i Nyon 20.11.2026 (vinner kvartfinale mot vinner kvartfinale) */
+const NL_DRAW=[[['Netherlands','Portugal'],['Spain','France']],[['Norway','England'],['Belgium','Germany']]];
 const BRK_LG=new Set(['uefa.champions','uefa.europa','uefa.europa.conf','uefa.nations','uefa.euro','fifa.world']);
 const BRK_R=[['knockout-round-playoffs|playoff|play-off|knockout-playoff','Playoff'],['round-of-32|round of 32','32-delsfinale'],['round-of-16|round of 16','Åttedelsfinaler'],['quarterfinal|quarter-final','Kvartfinaler'],['semifinal|semi-final','Semifinaler'],['third|3rd','Bronsefinale'],['^final$|^final\\b|\\bfinal$','Finale']];
 const brkCache={};
@@ -6481,6 +6483,8 @@ async function brkRender(slug){const box=$('fbpBrk');if(!box)return;
   box.innerHTML='<section class="fbp-card brk"><div class="fbp-sh"><h3>🏆 Sluttspill</h3><small>Henter …</small></div></section>';
   let ev=[];try{ev=await brkLoad(slug)}catch(e){}
   if(fbpLg!==slug||!$('fbpBrk'))return;
+  /* v285: Nations League – opprykk/nedrykk-playoff hører ikke til sluttspillet */
+  if(slug==='uefa.nations')ev=ev.filter(e=>e.r!==0);
   const SK={'uefa.champions':[0,8],'uefa.europa':[0,8],'uefa.europa.conf':[0,8],'uefa.nations':[3,4],'uefa.euro':[2,8],'fifa.world':[1,16]};
   const sk=!ev.length&&SK[slug];if(!ev.length&&!sk){box.innerHTML='';return}
   const rounds=sk?[sk[0]]:[...new Set(ev.map(e=>e.r))].filter(r=>r!==5).sort((a,b)=>a-b);
@@ -6488,8 +6492,14 @@ async function brkRender(slug){const box=$('fbpBrk');if(!box)return;
   const last=rounds[rounds.length-1];const all=rounds.concat([2,3,4,6].filter(r=>r>last&&(last>=1||r>=2)));
   let prevN=0,prevR=-1;const cols=all.map(r=>{let ties=brkTies(ev.filter(e=>e.r===r));if(sk&&r===sk[0])ties=Array(sk[1]).fill(null);const want=prevN?(prevR===0?prevN:Math.max(1,Math.ceil(prevN/2))):ties.length;prevR=r;
       if(r>last||ties.length<want){while(ties.length<want)ties.push(null)}prevN=ties.length;return {r,ties}});
+  /* v285: trekningen 20.11.2026 – kvartfinaler i rekkefølge og semifinaleoppsett */
+  if(slug==='uefa.nations'){const D=NL_DRAW;const nmx=t=>((t&&(t.displayName||t.shortDisplayName||t.name))||'').toLowerCase();
+    const qf=cols.find(c=>c.r===3),sf=cols.find(c=>c.r===4);
+    if(qf){const order=D.flat();const pos=x=>{if(!x)return 99;const a=nmx(x.A),b=nmx(x.B);const i=order.findIndex(pr=>pr.some(n=>a.includes(n.toLowerCase())||b.includes(n.toLowerCase())));return i<0?98:i};qf.ties.sort((x,y)=>pos(x)-pos(y))}
+    if(sf)sf.ties=sf.ties.map((t,i)=>t||(D[i]?{pend:D[i]}:null))}
   const lv=ev.some(e=>e.state==='in');
-  const tie=x=>{if(!x)return `<div class="brk-tie tbd"><div class="brk-tm tbd"><i class="brk-ph"></i><span>Avgjøres</span></div><div class="brk-tm tbd"><i class="brk-ph"></i><span>Avgjøres</span></div><small>Kommer</small></div>`;
+  const tie=x=>{if(x&&x.pend){const nn=n=>NATNO[n]||n;return `<div class="brk-tie tbd">${x.pend.map(pr=>`<div class="brk-tm tbd pend"><i class="brk-ph"></i><span>${esc(nn(pr[0]))} / ${esc(nn(pr[1]))}</span></div>`).join('')}<small>Semifinale · 9.–10. juni</small></div>`}
+    if(!x)return `<div class="brk-tie tbd"><div class="brk-tm tbd"><i class="brk-ph"></i><span>Avgjøres</span></div><div class="brk-tm tbd"><i class="brk-ph"></i><span>Avgjøres</span></div><small>Kommer</small></div>`;
     const nm=t=>(t&&(t.shortDisplayName||t.displayName))||'';const d=new Date(x.t);
     const info=x.live?'<em class="brk-lv"><i></i>DIREKTE</em>':x.done?(x.legs>1?'Sammenlagt':'Ferdig'):`${d.toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})} · ${fmtTime(x.t)}${x.legs>1?' · '+x.legs+' kamper':''}`;
     return `<div class="brk-tie${x.live?' live':''}" tabindex="0" data-find="${esc(nm(x.A)+'|'+nm(x.B)+'|'+(LEAGUES.find(l=>l.slug===slug)||{}).name)}">${brkTeam(x.A,x.ga,x.any,x.win==='A')}${brkTeam(x.B,x.gb,x.any,x.win==='B')}<small>${info}</small></div>`};
@@ -7976,6 +7986,7 @@ html body #v-home.uvhome .uv .uvf{display:none!important}
 /* v284: ingen knapper i toppruta på Filmer/Serier – trykk på bildet åpner tittelen */
 .bb .bbtn{display:none!important}
 .bb .bbs,.bb{cursor:pointer}
+.brk-tm.pend span{font-style:normal!important;color:#cfd6e4!important;opacity:.85}
 </style>
 <script id="knkjs">
 (function(){
