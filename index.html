@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=286;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=287;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3723,7 +3723,7 @@ function heroFill(root){
     const hs=root.querySelector('#hsideList');
     if(hs){
       const l=f.list.filter(e=>e.state==='in').concat(f.list.filter(e=>e.state!=='in')).slice(0,5);
-      hs.innerHTML=l.length?l.map(e=>{const b=isFavTeam(e.h)||isFavTeam(e.a);return `<div class="hm ${b?'b':''}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}"><span class="tm">${e.state==='in'?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</span><span class="tx"><b>${esc(e.h.shortDisplayName||e.h.displayName)} – ${esc(e.a.shortDisplayName||e.a.displayName)}</b><small>${esc(e.lg)} · ${new Date(e.t).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})}</small></span></div>`}).join(''):'<small>Ingen kommende kamper funnet.</small>';
+      hs.innerHTML=l.length?l.map(e=>{const b=isFavTeam(e.h)||isFavTeam(e.a);return `<div class="hm ${b?'b':''}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||'')+'|'+(e.t||''))}"><span class="tm">${e.state==='in'?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</span><span class="tx"><b>${esc(e.h.shortDisplayName||e.h.displayName)} – ${esc(e.a.shortDisplayName||e.a.displayName)}</b><small>${esc(e.lg)} · ${new Date(e.t).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})}</small></span></div>`}).join(''):'<small>Ingen kommende kamper funnet.</small>';
     }
   }).catch(()=>{const hs=root.querySelector('#hsideList');if(hs)hs.innerHTML='<small>Kunne ikke hente kamper.</small>'});
   hTimer=setInterval(()=>{if(curView!=='home'&&curView!=='fotball')return;document.querySelectorAll('[data-cd]').forEach(e=>{const t=+e.dataset.cd;if(t>Date.now())e.textContent=cd(t)})},30000);
@@ -3734,7 +3734,7 @@ const ART={"film": "<svg class=\"art\" viewBox=\"0 0 400 440\" preserveAspectRat
 const matchCard=e=>{const live=e.state==='in',b=favCls(e),nm=t=>t.shortDisplayName||t.displayName||t.name||'';
   const tm=(t,sc)=>`<div class="mtm">${t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<span>${esc(nm(t))}</span>${live?`<b>${esc(sc)}</b>`:''}</div>`;
   const today=new Date(e.t).toDateString()===new Date().toDateString();
-  return `<div class="mc ${b}" tabindex="0" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||''))}"><div class="mlg"><span>${esc(e.lg)}</span><span>${live?'<span class="liveb">LIVE</span> '+esc(e.clock):esc(today?'I dag':fmtDay(e.t))}</span></div><div class="mt">${tm(e.h,e.hs)}${tm(e.a,e.as)}</div><div class="mft"><span>${live?'Pågår nå':'kl. '+fmtTime(e.t)}</span><span class="go">▶ Se kampen</span></div></div>`};
+  return `<div class="mc ${b}" tabindex="0" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||'')+'|'+(e.t||''))}"><div class="mlg"><span>${esc(e.lg)}</span><span>${live?'<span class="liveb">LIVE</span> '+esc(e.clock):esc(today?'I dag':fmtDay(e.t))}</span></div><div class="mt">${tm(e.h,e.hs)}${tm(e.a,e.as)}</div><div class="mft"><span>${live?'Pågår nå':'kl. '+fmtTime(e.t)}</span><span class="go">▶ Se kampen</span></div></div>`};
 function tonightList(f){
   const d0=new Date().toDateString();
   const t=f.list.filter(e=>e.state==='in'||new Date(e.t).toDateString()===d0).sort((a,b)=>(b.state==='in')-(a.state==='in')||a.t-b.t);
@@ -4806,7 +4806,7 @@ function applyFilter(){
     if(g&&c.cat!==g)return false;
     if(rx&&!rx.test(c.lc))return false;
     if(liveProv>=0&&c.pv!==liveProv)return false;
-    if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(!c._fm)return false}
+    if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(liveFind.boost){const bz=liveFind.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(!c._fm)return false}
     return true;
   };
   const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&['no','se','dk','uk','us','ca','au','ie','nz'].includes(liveTab);
@@ -5445,7 +5445,7 @@ function fxRow(e,res){
   const live=e.state==='in',b=favCls(e),sc=live||res;
   const tn=(t,s)=>`<div class="tn">${t.logo?`<img src="${esc(t.logo)}" alt="" loading="lazy">`:''}<span>${esc(t.displayName||t.name)}</span>${sc?`<b style="margin-left:auto">${esc(s)}</b>`:''}</div>`;
   if(res)return `<div class="fx res ${b}"><div class="tm">FT</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}</div></div></div>`;
-  return `<div class="fx ${b}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||''))}" tabindex="0"><div class="tm">${live?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}${live?' · '+esc(e.clock):''}</div></div><span class="lk">▶ Se kampen</span></div>`;
+  return `<div class="fx ${b}" data-find="${esc((e.h.shortDisplayName||e.h.displayName)+'|'+(e.a.shortDisplayName||e.a.displayName)+'|'+(e.lg||'')+'|'+(e.t||''))}" tabindex="0"><div class="tm">${live?'<span class="liveb">LIVE</span>':fmtTime(e.t)}</div><div class="tx">${tn(e.h,e.hs)}${tn(e.a,e.as)}<div class="lgn">${esc(e.lg)}${live?' · '+esc(e.clock):''}</div></div><span class="lk">▶ Se kampen</span></div>`;
 }
 let mTimer=0,mLeague='nor.1',mOnly='all';
 async function renderMatches(force){
@@ -5726,22 +5726,49 @@ const teamTok=n=>foldS(n).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.le
 /* Hvem viser kampen i Norge (rettighetshavere) */
 function noRights(lg,a,b){const t=(lg||'')+' '+a+' '+b;
   if(/nations league|landskamp|vm-kval|em-kval|world cup|friendly|\bvm\b|\bem\b/i.test(lg||''))return /viaplay|\bv ?sport|viasport/i;
-  if(/champions|europa|conference|uefa|ucl|uel|uecl/i.test(t))return /viaplay|\bv ?sport|viasport/i;
+  /* v287: Champions League = TV 2 (2024–27). Europa/Conference League = Viaplay/V Sport (noen kamper også på TV 2 Play). */
+  if(/champions|\bucl\b/i.test(t))return /tv ?2 ?(sport|direkte|play|zebra|premium)|tv2 ?sport/i;
+  if(/europa|conference|\buel\b|\buecl\b/i.test(t))return /viaplay|\bv ?sport|viasport|tv ?2 ?(sport|play)/i;
   if(/premier league|bundesliga|\bepl\b/i.test(t))return /viaplay|\bv ?sport|viasport/i;
   if(/eliteserien|obos|norsk cup|nm[- ]?cup|toppserien/i.test(t))return /tv ?2 ?(sport|direkte|play)|tv2 ?sport/i;
   if(/la ?liga|serie a|ligue|fa cup|carabao|efl/i.test(t))return /viaplay|\bv ?sport|viasport|tv ?2 ?sport/i;
   return /viaplay|\bv ?sport|viasport|tv ?2 ?sport/i}
-function setFind(a,b,lg){
+function setFind(a,b,lg,t){
   let toks=[...new Set([...teamTok(a),...teamTok(b)])];
   if(!toks.length)toks=[foldS(a).split(' ')[0],foldS(b).split(' ')[0]].filter(x=>x&&x.length>2);
-  goLive({tab:'all',find:{label:a+' – '+b,toks,ta:teamTok(a),tb:teamTok(b),rx:noRights(lg,a,b)}});$('q').value='';
-  if(filtered.length){selectLive(filtered[0],true);toast('Spiller '+(filtered[0].nm||filtered[0].name)+(filtered.length>1?' · '+(filtered.length-1)+' andre kanaler i listen':''),3500)}
-  else toast('Fant ingen kanal for kampen ennå – prøv igjen nærmere kampstart',4500);
+  const F={label:a+' – '+b,toks,ta:teamTok(a),tb:teamTok(b),rx:noRights(lg,a,b),t:t||0,boost:null};
+  goLive({tab:'all',find:F});$('q').value='';
+  if(filtered.length){selectLive(filtered[0],true);toast('Spiller '+(filtered[0].nm||filtered[0].name)+' · sjekker programguiden …',3500)}
+  else toast('Sjekker programguiden for kampen …',3500);
+  findRefine(F).catch(()=>{});
+}
+/* v287: let i programguiden (EPG) etter kampen – riktig kanal først, kanaler med annen sport (håndball osv.) tas bort */
+const OTHER_SPORT=/h[aå]ndball|handball|golf|tennis|ishockey|hockey|\bnhl\b|sykkel|cycling|alpint|langrenn|skiskyting|hopp|biathlon|darts|boksing|boxing|\bufc\b|\bmma\b|formel|formula|motogp|nascar|\bnfl\b|\bnba\b|basket|volleyball|snooker|bandy|friidrett|athletics|curling|rally|speedway|trav|galopp/i;
+async function findRefine(F){
+  if(epgOff()||liveFind!==F)return;
+  const T=F.t||Date.now(),lo=T-100*60000,hi=T+150*60000;
+  const sportish=c=>/sport|tv ?2|viaplay|v ?sport|eurosport|\bmax\b|dazn|zebra|premium|direkte/i.test(c.lc||'');
+  const cand=[...new Set([...filtered.slice(0,30),...DB.live.filter(c=>visible(c)&&(c.no||c.lg==='no')&&sportish(c)).slice(0,40)])].slice(0,60);
+  const boost={},has=(txt,tk)=>tk&&tk.length&&tk.some(x=>txt.includes(x));
+  await Promise.all(cand.map(c=>epgGet(c).then(l=>{
+    const near=(l||[]).filter(x=>x.e>lo&&x.s<hi);if(!near.length)return;
+    let best=0,other=false;
+    for(const x of near){const txt=foldS(x.t+' '+(x.d||''));const A=has(txt,F.ta),B=has(txt,F.tb);
+      if(A&&B)best=Math.max(best,30);else if((A||B)&&/fotball|football|soccer|champions|europa|conference|liga|league|cup|vm|em\b|landskamp/i.test(txt))best=Math.max(best,18);else if(A||B)best=Math.max(best,8);
+      else if(x.s<=T+15*60000&&x.e>=T&&OTHER_SPORT.test(x.t))other=true}
+    if(best)boost[c.key]=best;else if(other)boost[c.key]=-1;
+  }).catch(()=>{})));
+  if(liveFind!==F||curView!=='live')return;
+  F.boost=boost;const was=filtered[0];applyFilter();
+  const top=filtered[0];
+  if(top&&boost[top.key]>=8){if(top!==was){selectLive(top,true)}toast('Fant kampen i programguiden: '+(top.nm||top.name),4000)}
+  else if(!filtered.length)toast('Fant ikke kampen i programguiden ennå – prøv nærmere kampstart',4500);
+  else toast('Kampen står ikke i programguiden – viser mest sannsynlige kanaler',4000);
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-back]')){goBack();return}
   const f=e.target.closest('[data-find]');
-  if(f){const [a,b,lg]=f.dataset.find.split('|');setFind(a,b,lg)}
+  if(f){const [a,b,lg,t]=f.dataset.find.split('|');setFind(a,b,lg,+t||0)}
   const fl=e.target.closest('[data-fl]');
   if(fl){spOpen=fl.dataset.fl;if(LEAGUES.some(l=>l.slug===spOpen)){fbLg=spOpen;LSset('fbLg',fbLg)}if(spOpen==='tvfb'){spOpen='fotball';goLive({tab:'fb'});return}if(curView==='fotball')renderFotball();return}
   const sg=e.target.closest('[data-seg]');
@@ -6230,7 +6257,7 @@ function uvFill(el){
     const lv=L.filter(e=>e.state==='in').length;if(sub)sub.innerHTML=lv?`<b>${lv} direkte nå</b> · ${esc(lbl)}`:`${esc(lbl)} · <b>${L.length} kamper</b>`;
     const nm=t=>t.shortDisplayName||t.displayName||t.name||'',cr=t=>cinLogo(t)?`<img src="${esc(cinLogo(t))}" alt="">`:`<span class="uvmt-ph">${esc(nm(t).slice(0,3).toUpperCase())}</span>`;
     box.innerHTML=L.map((e,i)=>{const live=e.state==='in',b=LEAGUES.find(l=>l.name===e.lg),bd=b&&LGB[b.slug]||['⚽','#335'];
-      return `<div class="uvmt-i${i?'':' on'}" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||''))}"><div class="uvmt-lg"><i style="--c:${bd[1]}">${bd[0]}</i>${esc(e.lg||'')}${live?'<span class="uvmt-live"><em></em>LIVE '+esc(e.clock||'')+'</span>':''}</div>
+      return `<div class="uvmt-i${i?'':' on'}" data-find="${esc(nm(e.h)+'|'+nm(e.a)+'|'+(e.lg||'')+'|'+(e.t||''))}"><div class="uvmt-lg"><i style="--c:${bd[1]}">${bd[0]}</i>${esc(e.lg||'')}${live?'<span class="uvmt-live"><em></em>LIVE '+esc(e.clock||'')+'</span>':''}</div>
         <div class="uvmt-row"><div class="uvmt-t">${cr(e.h)}<b>${esc(nm(e.h))}</b></div><div class="uvmt-m">${live?`<strong>${esc(e.hs)} – ${esc(e.as)}</strong>`:`<strong>${fmtTime(e.t)}</strong><small>${sd(e)?'I dag':esc(new Date(e.t).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'}))}</small>`}</div><div class="uvmt-t">${cr(e.a)}<b>${esc(nm(e.a))}</b></div></div></div>`}).join('');
     dots.innerHTML=L.length>1?L.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join(''):'';
     if(L.length>1){let k=0;const it=[...box.children],ds=[...dots.children];UV.mtNext=()=>{it[k].classList.remove('on');ds[k]&&ds[k].classList.remove('on');k=(k+1)%it.length;it[k].classList.add('on');ds[k]&&ds[k].classList.add('on')};uvI(()=>{if(document.querySelector('.uv-mt.play'))return;it[k].classList.remove('on');ds[k]&&ds[k].classList.remove('on');k=(k+1)%it.length;it[k].classList.add('on');ds[k]&&ds[k].classList.add('on')},6000)}
@@ -6355,7 +6382,7 @@ const natNo=n=>NATNO[n]||n;
 const fbNm=t=>natNo(t.shortDisplayName||t.displayName||t.name||'');
 const fbLogo=t=>cinLogo(t)||'';
 const fbCrest=(t,cls)=>fbLogo(t)?`<img class="${cls||''}" src="${esc(fbLogo(t))}" alt="" loading="lazy">`:`<span class="fbp-ph ${cls||''}">${esc(fbNm(t).slice(0,3).toUpperCase())}</span>`;
-const fbFind=e=>esc(fbNm(e.h)+'|'+fbNm(e.a)+'|'+(e.lg||''));
+const fbFind=e=>esc(fbNm(e.h)+'|'+fbNm(e.a)+'|'+(e.lg||'')+'|'+(e.t||''));
 /* v286: EM 2028-kvalifisering – alle 12 grupper fra trekningen i Belfast 6.12.2026 (UEFA). Fylles med ESPN-tabeller når kampene er i gang. */
 const EMQ_GROUPS={A:['Vinner Spania/Frankrike','Tsjekkia','Polen','Færøyene'],B:['Taper Spania/Frankrike','Irland','Nord-Makedonia','Armenia'],C:['Vinner Nederland/Portugal','Slovenia','Island','Bulgaria'],D:['Taper Norge/England','Serbia','Israel','Estland'],E:['Vinner Norge/England','Sverige','Romania','Hviterussland'],F:['Vinner Belgia/Tyskland','Wales','Georgia','Kypros'],G:['Taper Nederland/Portugal','Nord-Irland','Montenegro','Luxembourg','Litauen'],H:['Hellas','Ungarn','Ukraina','Kasakhstan','Liechtenstein'],I:['Taper Belgia/Tyskland','Tyrkia','Slovakia','San Marino','Aserbajdsjan'],J:['Danmark','Sveits','Skottland','Latvia','Malta'],K:['Italia','Bosnia-Hercegovina','Albania','Finland','Andorra'],L:['Kroatia','Østerrike','Kosovo','Moldova','Gibraltar']};
 async function emqTable(){let espn=[];try{espn=await fbTableEspn('uefa.euroq')}catch(e){}
