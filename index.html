@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=291;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=292;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2486,7 +2486,7 @@ function evTime(c){
   return dt.getTime();
 }
 const ENDED_RX=/^\W*(ended|finished|full ?time|off ?air|avsluttet|ferdig)\b|\|\s*(ended|finished)\s*\|/i;
-const isPast=c=>{if(c.t==='live'&&ENDED_RX.test(c.name||''))return true;if(!c.ev)return false;const d=c.evd&&/football|fotball|soccer|league|liga|uefa|champions|europa|conference|premier|serie a|bundesliga|eliteserien|vs\.?\s|\s-\s/i.test(c.name||'')?Math.min(c.evd,165*60000):(c.evd||0);return c.ev+d<Date.now()};
+const isPast=c=>{if(c.t==='live'&&(ENDED_RX.test(c.name||'')||/^\s*#{3,}/.test(c.name||'')))return true;if(!c.ev)return false;const d=c.evd&&/football|fotball|soccer|league|liga|uefa|champions|europa|conference|premier|serie a|bundesliga|eliteserien|vs\.?\s|\s-\s/i.test(c.name||'')?Math.min(c.evd,165*60000):(c.evd||0);return c.ev+d<Date.now()};
 let dedupeOn=LSget('dedupe',true);
 const LIVE_EN_X=new Set(['ca','au','ie','nz']);
 const langOk=c=>!c.lg||allowedLangs.has(c.lg)||((c.lg==='uk'||c.lg==='us'||(c.t==='live'&&LIVE_EN_X.has(c.lg)&&!/french|fran[cç]ais|qu[ée]bec|\btva\b|punjabi|hindi|arab/i.test((c.name||'')+' '+(c.cat||''))))&&(allowedLangs.has('uk')||allowedLangs.has('us')));
@@ -6588,7 +6588,10 @@ function fbCd(){
 const TVC=[['fav','⭐','Favoritter'],['last','🕘','Sist sett'],['no','🇳🇴','Norge'],['se','🇸🇪','Sverige'],['dk','🇩🇰','Danmark'],['uk','🇬🇧','Storbritannia'],['us','🇺🇸','USA'],['ca','🇨🇦','Canada'],['au','🇦🇺','Australia'],['ie','🇮🇪','Irland'],['nz','🇳🇿','New Zealand'],['ev','🏟','Kamper og eventer']];
 const TV_EN=new Set(['uk','us','ca','au','ie','nz']);
 const TV_NOT_EN=/latino|espa[ñn]ol|spanish|\bspa\b|univision|telemundo|unimas|galavision|french|fran[cç]ais|qu[ée]bec|\btva\b|t[ée]l[ée]-?qu|radio-canada|\bici\b|\bnoovo\b|\brds\b|punjabi|hindi|tamil|urdu|arab|korean|chinese|filipino|pinoy|desi|\bsony (sab|max)|zee |star plus|colors tv|ptc |b4u|9x|aaj|abp|ndtv/i;
-const tvIsEv=c=>!!c.ev||/\bvs\.?\s|ended\s*\|/i.test(c.name||'')||/[a-z]\s+v\s+[A-Za-z]/.test(c.name||'')||/^\W*(uefa|ppv)\s*\|/i.test(c.name||'');
+/* v292: kampkanaler/PPV-plasser («Live | A - B», «Next | …», «##### VIAPLAY PPV …») er ikke vanlige kanaler */
+const TV_SEP=/^\s*#{3,}|^\W*-{3,}|^\s*={3,}/;
+const TV_EVSLOT=/^\W*(live|next|upcoming|neste|ended|finished|replay|coming up)\s*[|:]/i;
+const tvIsEv=c=>!!c.ev||TV_SEP.test(c.name||'')||TV_EVSLOT.test(c.name||'')||/\bppv\b/i.test(c.name||'')||/\bvs\.?\s|ended\s*\|/i.test(c.name||'')||/[a-z]\s+v\s+[A-Za-z]/.test(c.name||'')||/^\W*(uefa|ppv)\s*\|/i.test(c.name||'');
 const TV_DEAD=/no event|off ?air|no stream|not live|offline|coming soon|\bplaceholder\b/i;
 const tvVis=c=>!TV_DEAD.test(c.name||'')&&!hidden.has(c.key)&&!c.dup&&!c.adult&&!c.junk&&!isPast(c)&&!(noAsia&&c.asia)&&!c.reg&&c.lg!=='xx'&&!RX_SCRIPT.test(c.name||'');
 const tvCountry=c=>{if(c.no||c.lg==='no')return 'no';const g=c.lg;if(g==='se'||g==='dk')return g;if(TV_EN.has(g))return TV_NOT_EN.test(c.name+' '+c.cat)?'':g;return ''};
