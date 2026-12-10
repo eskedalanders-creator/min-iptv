@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=287;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=288;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3024,6 +3024,15 @@ function makePlayer(video,msgEl){
       video.src=px(url);
     }
     video.addEventListener('loadedmetadata',()=>setTimeout(bestAud,1200),{once:true});
+    /* v288: frys-vakt for direkte-TV – står bildet stille i 7 s mens det skal spille, gis det beskjed (appen kobler til på nytt / bytter kilde) */
+    clearInterval(video._wd);
+    if(live){let lastT=-1,lastMove=Date.now();video._wd=setInterval(()=>{
+      if(me!==alive){clearInterval(video._wd);return}
+      if(video.paused&&video.readyState>2){lastMove=Date.now();return}
+      const ct=video.currentTime;if(Math.abs(ct-lastT)>0.12){lastT=ct;lastMove=Date.now();return}
+      if(Date.now()-t0<15000)return;
+      if(Date.now()-lastMove>7000){clearInterval(video._wd);try{dlog('play','frys '+kind+' etter '+Math.round((Date.now()-t0)/1000)+' s')}catch(x){}
+        video.dispatchEvent(new CustomEvent('ufreeze',{detail:{kind,url,forceHls:!!forceHls}}))}},1000)}
     const pr=video.play();if(pr&&pr.catch)pr.catch(()=>{});
   }
   const aud=()=>{if(hls&&hls.audioTracks&&hls.audioTracks.length>1)return{src:'hls',list:hls.audioTracks.map((t,i)=>({i,n:t.name||t.lang||'Spor '+(i+1),on:hls.audioTrack===i}))};
@@ -4853,7 +4862,17 @@ $('nowHide').onclick=()=>{if(!current)return;toggleHide(current);buildLiveUI();a
 (()=>{const v=$('v');if(!v)return;let t=0;const rec=()=>{clearTimeout(t);t=setTimeout(()=>{try{if(!current||!v.videoHeight||v.paused)return;const o=TVQM[current.key]||{};TVQM[current.key]={h:v.videoHeight,w:v.videoWidth,ts:Date.now()};
   if(o.h!==v.videoHeight){const ks=Object.keys(TVQM);if(ks.length>600)ks.sort((a,b)=>TVQM[a].ts-TVQM[b].ts).slice(0,100).forEach(k=>delete TVQM[k]);localStorage.setItem('tvQm',JSON.stringify(TVQM))}}catch(e){}},6000)};
   v.addEventListener('playing',rec);v.addEventListener('resize',rec)})();
+/* v288: håndter frys i direkte-TV – kobler til på nytt, deretter bytter til annen kilde for samme kanal, eller til HLS-strøm */
+let liveFrz=[];
+livePlayer.video.addEventListener('ufreeze',e=>{const c=current,d=e.detail||{};if(!c)return;
+  const now=Date.now();liveFrz=liveFrz.filter(t=>now-t<180000);liveFrz.push(now);
+  const g=c._grp&&c._grp.length>1?c._grp:null;
+  if(liveFrz.length===1){toast('Bildet frøs – kobler til på nytt …',2500);livePlayer.play(d.url||c.url,true,d.forceHls)}
+  else if(g){const i=Math.max(0,g.findIndex(x=>x.url===d.url));const n=g[(i+1)%g.length];liveFrz=[];toast('Bildet fryser – bytter til annen kilde ('+(((i+1)%g.length)+1)+'/'+g.length+')',3500);livePlayer.play(n.url,true)}
+  else if(!d.forceHls&&d.kind==='ts'){toast('Bildet fryser – prøver en jevnere strømtype …',3500);livePlayer.play(d.url||c.url,true,true)}
+  else{toast('Leverandøren sender ujevnt akkurat nå – kobler til på nytt …',3500);livePlayer.play(d.url||c.url,true,d.forceHls)}});
 function selectLive(c,autoplay){
+  liveFrz=[];
   current=c;localStorage.setItem('last:'+pid,String(c.id));
   $('nowName').textContent=c.nm||c.name;syncNow();
   document.querySelectorAll('.ch').forEach(x=>x.classList.toggle('active',!!x._c&&x._c.key===c.key));
