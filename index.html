@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=292;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=293;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2302,7 +2302,7 @@ html.lite [style*="blur"],html.lite .blur{filter:none!important}</style>
     <div id="stage">
       <div id="vwrap">
         <video id="v" controls playsinline autoplay></video>
-        <div id="idle"><div><h2>KVELDENS KAMP</h2><p>Velg en kanal for å starte</p></div></div>
+        <div id="idle"><div><h2>Velg en kanal</h2><p>Bruk fanene for å finne Norge, Sport, Nyheter og mer</p></div></div>
         <div class="msg" id="msg"></div>
         <div id="zapI"></div><div id="zapN"></div><div id="zapL"></div><div class="qstat" id="qsL"></div>
       </div>
@@ -4536,7 +4536,8 @@ function parseSpec(sp){const [v,rest]=sp.split(':');const o={};(rest||'').split(
 function go(sp){
   let [v,o]=parseSpec(sp);
   if(v==='norsk')return renderNorsk();
-  if(v==='live')return goLive({tab:o.tab||'all',chip:o.chip||null});
+  if(v==='live')return goLive({tab:o.tab||LSget('kgTab','no'),chip:o.chip||null});
+  if(v==='tv'&&!o.old)return goLive({tab:LSget('kgTab','no')});
   if(v==='menu'){if(window.hMenuShow)window.hMenuShow();return}
   if(v==='nrk'){AK.tab='nrk';AK.series=null;AK.q='';v='arkiv'}
   if(v==='tv2')return openApp('ap-tv2','https://play.tv2.no'+((curView==='home'&&UV.t2&&UV.t2.u)||'/'),'TV 2 Play');
@@ -4780,17 +4781,38 @@ async function backup(kind){
 }
 document.addEventListener('change',async e=>{if(e.target.id==='bkFile'&&e.target.files[0]){try{await restoreData(await e.target.files[0].text())}catch(err){toast('Kunne ikke lese filen: '+err.message,7000)}}});
 function goBack(){let p=navStack.pop();while(p&&p===curView)p=navStack.pop();showView(p||'home',true,true)}
-function goLive({tab,chip:ch,find}){liveTab=tab||'all';liveChip=ch||null;liveFind=find||null;liveProv=-1;$('q').value='';showView('live',true);buildLiveUI();applyFilter()}
+function goLive({tab,chip:ch,find}){liveTab=tab||(find?'all':LSget('kgTab','no'));liveChip=ch||null;liveFind=find||null;liveProv=-1;$('q').value='';showView('live',true);buildLiveUI();applyFilter()}
 
 /* ---------- Live ---------- */
 let liveFind=null,liveProv=-1,gCount=new Map(),lastG=null;
 let liveTab='no',liveChip=null,showHidden=false,filtered=[],shown=0,current=null;
-const TABS=[['fav','★ Favoritter'],['no','🇳🇴 Norge'],['se','🇸🇪 Sverige'],['dk','🇩🇰 Danmark'],['uk','🇬🇧 Storbritannia'],['us','🇺🇸 USA'],['ca','🇨🇦 Canada'],['au','🇦🇺 Australia'],['ie','🇮🇪 Irland'],['nz','🇳🇿 New Zealand'],['fb','⚽ Fotball'],['all','Alle']];
-const inTab=(c,t)=>t==='all'||(t==='fav'&&isFav(c))||(t==='no'&&(c.no||c.lg==='no'))||(t==='fb'&&c.fb)||((t==='se'||t==='dk'||t==='uk'||t==='us'||t==='ca'||t==='au'||t==='ie'||t==='nz')&&c.lg===t);
+/* v293: Kanalguide – faste faner, samme rekkefølge overalt */
+const TABS=[['fav','★ Favoritter'],['no','🇳🇴 Norge'],['sport','⚽ Sport'],['nyheter','📰 Nyheter'],['film','🎬 Film og serier'],['barn','🧸 Barn'],['dok','🌍 Dokumentar'],['se','🇸🇪 Sverige'],['dk','🇩🇰 Danmark'],['uk','🇬🇧 Storbritannia'],['us','🇺🇸 USA'],['other','🌐 Andre land'],['ev','🏟 Kamper'],['last','🕘 Sist sett']];
+const KG_IDS=new Set(TABS.map(t=>t[0]));
+const KG_CAT={sport:'sport',nyheter:'nyheter',film:'film',barn:'barn',dok:'dok'};
+const KG_CTRY=[['no','Norge'],['se','Sverige'],['dk','Danmark'],['uk','Storbritannia'],['us','USA']];
+const kgLive=c=>{const n=c.name||'';const now=Date.now();if(c.ev)return c.ev<=now+10*60000;if(!/^\W*live\s*[|:]/i.test(n))return false;
+  /* «Live | A - B» uten klokkeslett: bare hvis kampen faktisk pågår nå (ESPN) */
+  try{const f=foldS(n);return (fxCache.list||[]).some(e=>e.state==='in'&&[...teamTok(fbNm(e.h)),...teamTok(fbNm(e.a))].some(t=>t.length>3&&f.includes(t)))}catch(x){return false}};
+const kgNord=c=>{const k=tvCountry(c);return k==='no'||k==='se'||k==='dk'||/\b(no|nor|norge|norway)\s*:/i.test(c.name||'')};
+function kgEvents(onlyLive){const L=DB.live.filter(c=>tvIsEv(c)&&!TV_SEP.test(c.name||'')&&!TV_DEAD.test(c.name||'')&&!hidden.has(c.key)&&!c.adult&&!isPast(c)&&(!onlyLive||kgLive(c)));
+  const nord=L.filter(kgNord);const use=nord.length?nord:L.filter(c=>tvCountry(c));
+  return use.filter(c=>!/^\W*(next|upcoming|neste|coming up)\s*[|:]/i.test(c.name||'')||!onlyLive).sort((a,b)=>(kgLive(b)-kgLive(a))||((a.ev||9e15)-(b.ev||9e15))||COLL.compare(a.nm,b.nm)).slice(0,60)}
+function kgList(id){
+  let out=[];const hd=(c,h)=>(c._kh=h,c);
+  if(KG_CAT[id]){
+    if(id==='sport'){const ev=kgEvents(true);out.push(...ev.map(c=>hd(c,'Kamper som går nå')))}
+    for(const [k,lab] of KG_CTRY){const l=tvList(k).filter(c=>c._g===KG_CAT[id]);out.push(...l.map(c=>hd(c,lab)))}
+    return out}
+  if(id==='ev'){return kgEvents(false).filter(c=>kgLive(c)||(c.ev&&c.ev>Date.now())||/^\W*(next|upcoming|neste|coming up)\s*[|:]/i.test(c.name||'')).map(c=>hd(c,kgLive(c)?'Går nå':'Kommer'))}
+  if(id==='other'){const known=new Set(['no','se','dk','uk','us']);const l=tvDedupe(DB.live.filter(c=>tvVis(c)&&!tvIsEv(c)&&!known.has(tvCountry(c))&&langOk(c)));
+    return l.sort((a,b)=>COLL.compare(a.cat||'',b.cat||'')||COLL.compare(tvName(a),tvName(b))).map(c=>hd(c,(c.cat||'Andre').replace(/^\W+|\W+$/g,'')))}
+  const l=tvList(id);const T=TV_GRP;const GO=['gen','sport','nyheter','film','dok','barn','musikk'];if(id!=='last'&&id!=='fav'){const ix=new Map(l.map((c,i)=>[c,i]));l.sort((a,b)=>(GO.indexOf(a._g)-GO.indexOf(b._g))||(ix.get(a)-ix.get(b)))}return l.map(c=>hd(c,id==='fav'?({no:'Norge',se:'Sverige',dk:'Danmark',uk:'Storbritannia',us:'USA'}[tvCountry(c)]||'Andre'):id==='last'?'Sist sett':((T.find(x=>x[0]===c._g)||[0,'Kanaler'])[1])))}
+
+const inTab=(c,t)=>t==='all'||KG_CAT[t]||t==='other'||t==='ev'||t==='last'||(t==='fav'&&isFav(c))||(t==='no'&&(c.no||c.lg==='no'))||(t==='fb'&&c.fb)||((t==='se'||t==='dk'||t==='uk'||t==='us'||t==='ca'||t==='au'||t==='ie'||t==='nz')&&c.lg===t);
 function buildLiveUI(){
-  const counts={};for(const [t] of TABS)counts[t]=0;
-  for(const c of DB.live){if(!visible(c))continue;for(const [t] of TABS)if(inTab(c,t))counts[t]++}
-  $('tabs').innerHTML=TABS.filter(([t])=>counts[t]||t===liveTab||t==='fav'||t==='all').map(([t,l])=>`<button class="chip ${t===liveTab?'on':''}" data-t="${t}">${l}<small>${counts[t]}</small></button>`).join('');
+  $('tabs').innerHTML=TABS.map(([t,l])=>`<button class="chip kgt ${t===liveTab?'on':''}" data-t="${t}">${l}</button>`).join('');
+  try{const on=$('tabs').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
   $('chips').innerHTML=CHIPS.map(c=>{let n=0;for(const ch of DB.live)if(c.rx.test(ch.lc)&&visible(ch))n++;
     return `<button class="chip ${c.cls||''} ${liveChip===c.id?'on':''}" data-c="${c.id}">${c.label}<small>${n}</small></button>`}).join('');
   const pc=new Array(PROV.length).fill(0);
@@ -4804,7 +4826,7 @@ function refreshGroups(){
   const g=[...set].sort((a,b)=>a.localeCompare(b,'no'));
   $('grp').innerHTML='<option value="">Alle grupper ('+g.length+')</option>'+g.map(x=>`<option>${esc(x)}</option>`).join('');
 }
-$('tabs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;liveTab=b.dataset.t;buildLiveUI();applyFilter()};
+$('tabs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;liveTab=b.dataset.t;if(KG_IDS.has(liveTab))LSset('kgTab',liveTab);liveFind=null;liveChip=null;$('q').value='';buildLiveUI();applyFilter();$('list').scrollTop=0};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;liveChip=liveChip===b.dataset.c?null:b.dataset.c;buildLiveUI();applyFilter()};
 $('btnHidden').onclick=()=>{showHidden=!showHidden;$('btnHidden').style.borderColor=showHidden?'var(--accent2)':'';$('btnHidden').textContent=showHidden?'🚫 Skjulte (viser)':'🚫 Skjulte';applyFilter()};
 function applyFilter(){
@@ -4819,9 +4841,9 @@ function applyFilter(){
     if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(liveFind.boost){const bz=liveFind.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(liveFind.only&&!liveFind.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
     return true;
   };
-  const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&['no','se','dk','uk','us','ca','au','ie','nz'].includes(liveTab);
+  const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&KG_IDS.has(liveTab);
   liveTvMode=tvMode;
-  const arr=tvMode?tvList(liveTab).slice():(Q?skRun(DB.live,Q,filt):DB.live.filter(filt));
+  const arr=tvMode?kgList(liveTab).slice():(Q?skRun(DB.live.filter(c=>!TV_SEP.test(c.name||'')),Q,c=>{if(!visible(c))return false;return true}):DB.live.filter(filt));
   if(liveFind){arr.sort((a,b)=>(b._fm-a._fm)||(b.no-a.no)||a.nm.localeCompare(b.nm,'no'));
     {const nord=c=>c.no||['no','se','dk'].includes(c.lg)||/\b(no|nor|norge|norway)\b/i.test(c.name||'');if(arr.some(nord)){for(let i=arr.length-1;i>=0;i--)if(!nord(arr[i]))arr.splice(i,1)}}
     if(liveFind.guess&&arr.length>6)arr.length=6}
@@ -4835,7 +4857,7 @@ function applyFilter(){
   moreLive();
 }
 let liveTvMode=false;
-const gLab=c=>liveTvMode?((typeof TV_GRP!=='undefined'&&(TV_GRP.find(x=>x[0]===c._g)||[0,'Kanaler'])[1])||'Kanaler'):groupLabel(c);
+const gLab=c=>liveTvMode?(c._kh||(typeof TV_GRP!=='undefined'&&(TV_GRP.find(x=>x[0]===c._g)||[0,'Kanaler'])[1])||'Kanaler'):groupLabel(c);
 function moreLive(){
   const list=$('list');const old=$('more');if(old)old.remove();
   const frag=document.createDocumentFragment();
@@ -8059,6 +8081,42 @@ html body #v-home.uvhome .uv .uvf{display:none!important}
 .bb .bbtn{display:none!important}
 .bb .bbs,.bb{cursor:pointer}
 .brk-tm.pend span{font-style:normal!important;color:#cfd6e4!important;opacity:.85}
+/* v293: Kanalguide */
+#v-live #tabs{display:flex!important;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:8px 10px 6px!important;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+#v-live #tabs .kgt{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;white-space:nowrap;padding:8px 14px!important;height:auto!important;border-radius:999px;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif!important;color:rgba(235,235,245,.78);background:rgba(255,255,255,.06);transition:background .15s,color .15s}
+#v-live #tabs .kgt:hover{color:#fff;background:rgba(255,255,255,.12)}
+#v-live #tabs .kgt.on{background:#fff;color:#0b0b10;font-weight:800!important}
+#v-live #tabs .kgt:focus-visible,html.tvm #v-live #tabs .kgt:focus{outline:3px solid #8fb2ff;outline-offset:1px}
+#v-live #chips,#v-live #provs,#v-live #tools .row,#v-live #tvFilt,#v-live #tvHint{display:none!important}
+html.tvm #v-live #tabs{display:flex!important}
+#v-live #list .gh{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#121218 70%,rgba(18,18,24,0));padding:12px 12px 6px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#9aa3b8}
+#v-live #list .gh small{opacity:.55;margin-left:4px;letter-spacing:0}
+#v-live #list .ch{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;margin:2px 6px;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.025)}
+#v-live #list .ch:hover{background:rgba(255,255,255,.07)}
+#v-live #list .ch.active{background:rgba(120,150,255,.16);border-color:rgba(140,170,255,.55)}
+#v-live #list .ch .cl{width:64px;height:40px;border-radius:8px;background:#1c1c24;display:grid;place-items:center;overflow:hidden;position:relative}
+#v-live #list .ch .cl img{max-width:86%;max-height:80%;object-fit:contain}
+#v-live #list .ch .n{font:700 15px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-live #list .ch .g{display:none}
+#v-live #list .ch .lcp{margin-top:3px;font-size:12.5px;color:#b9c0d0}
+#v-live #list .ch .lcp .lpn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8deea}
+#v-live #list .ch .lcp .lpx{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-live #list .ch .ic.hide{display:none}
+#v-live #list .ch .ic.star{opacity:.35}#v-live #list .ch .ic.star.on{opacity:1;color:#ffd24a}
+@media (min-width:900px){
+ html body #v-live:not(.playing) #stage{display:flex!important}
+ html body #v-live #side{width:clamp(380px,30vw,560px)!important;max-width:44%!important;flex:0 0 auto}
+ html body #v-live #list{display:block!important;grid-template-columns:none!important;padding:4px 0 10px!important}
+ html body #v-live #list .ch{display:grid!important;grid-template-columns:72px minmax(0,1fr) 28px!important;align-items:center;gap:12px;padding:8px 10px!important;margin:2px 8px!important;transform:none!important;aspect-ratio:auto!important;height:auto!important}
+ html body #v-live #list .ch .cl{width:72px!important;height:44px!important;flex:none!important;aspect-ratio:auto!important;position:relative}
+ html body #v-live #list .ch .cl img{position:absolute;inset:0;margin:auto;left:0!important;top:0!important;width:80%!important;height:76%!important;object-fit:contain}
+ html body #v-live #list .ch .cl .ph{font-size:15px}
+ html body #v-live #list .ch .cl .qb{display:none}
+ html body #v-live #list .ch .cb{min-width:0;padding:0!important}
+ html body #v-live #list .ch .ic{position:static!important;opacity:.3}
+ html body #v-live #list .ch .ic.star.on{opacity:1}
+ html body #v-live #idle h2{font-size:clamp(20px,1.6vw,30px)}
+}
 </style>
 <script id="knkjs">
 (function(){
