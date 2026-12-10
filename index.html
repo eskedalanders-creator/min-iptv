@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=288;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=289;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3614,7 +3614,7 @@ let epgGet=function(c){
 let epgHold=0;
 function epgPump(){
   if(Date.now()<epgHold){if(epgQ.length)setTimeout(epgPump,Math.max(300,epgHold-Date.now()+50));return}
-  while(epgBusy<2&&epgQ.length){
+  while(epgBusy<(window.__epgPar||2)&&epgQ.length){
     const {c,res}=epgQ.shift();epgBusy++;
     xapi(c.xt,'get_short_epg','&stream_id='+c.id+'&limit=30').then(j=>{
       const ts=(x,k)=>{const v=+x[k+'_timestamp'];if(v)return v*1000;const d=Date.parse(String(x[k]||'').replace(' ','T'));return isNaN(d)?0:d};
@@ -4815,13 +4815,13 @@ function applyFilter(){
     if(g&&c.cat!==g)return false;
     if(rx&&!rx.test(c.lc))return false;
     if(liveProv>=0&&c.pv!==liveProv)return false;
-    if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(liveFind.boost){const bz=liveFind.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(!c._fm)return false}
+    if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(liveFind.boost){const bz=liveFind.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(liveFind.only&&!liveFind.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
     return true;
   };
   const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&['no','se','dk','uk','us','ca','au','ie','nz'].includes(liveTab);
   liveTvMode=tvMode;
   const arr=tvMode?tvList(liveTab).slice():(Q?skRun(DB.live,Q,filt):DB.live.filter(filt));
-  if(liveFind)arr.sort((a,b)=>(b._fm-a._fm)||(b.no-a.no)||a.nm.localeCompare(b.nm,'no'));
+  if(liveFind){arr.sort((a,b)=>(b._fm-a._fm)||(b.no-a.no)||a.nm.localeCompare(b.nm,'no'));if(liveFind.guess&&arr.length>6)arr.length=6}
   $('v-live').classList.toggle('finding',!!liveFind);
   $('findBar').innerHTML=liveFind?`<span>Kanaler for <b>${esc(liveFind.label)}</b></span><button class="chip" id="findX">✕ Fjern filter</button>`:'';
   if(liveFind)$('findX').onclick=()=>{liveFind=null;applyFilter()};
@@ -5755,11 +5755,12 @@ function noRights(lg,a,b){const t=(lg||'')+' '+a+' '+b;
 function setFind(a,b,lg,t){
   let toks=[...new Set([...teamTok(a),...teamTok(b)])];
   if(!toks.length)toks=[foldS(a).split(' ')[0],foldS(b).split(' ')[0]].filter(x=>x&&x.length>2);
-  const F={label:a+' – '+b,toks,ta:teamTok(a),tb:teamTok(b),rx:noRights(lg,a,b),t:t||0,boost:null};
+  const F={label:a+' – '+b,toks,ta:teamTok(a),tb:teamTok(b),rx:noRights(lg,a,b),t:t||0,boost:null,guess:true};
   goLive({tab:'all',find:F});$('q').value='';
-  if(filtered.length){selectLive(filtered[0],true);toast('Spiller '+(filtered[0].nm||filtered[0].name)+' · sjekker programguiden …',3500)}
-  else toast('Sjekker programguiden for kampen …',3500);
-  findRefine(F).catch(()=>{});
+  /* v289: let først i programguiden – spill bare av når vi vet hvor kampen går (maks 7 s venting) */
+  toast('Leter etter kampen i programguiden …',2500);
+  let played=false;const fb=setTimeout(()=>{if(liveFind===F&&!played&&filtered.length){played=true;selectLive(filtered[0],true)}},7000);
+  findRefine(F).then(()=>{clearTimeout(fb);if(liveFind!==F)return;const top=filtered[0];if(top&&(!played||current!==top)){played=true;selectLive(top,true)}}).catch(()=>{clearTimeout(fb)});
 }
 /* v287: let i programguiden (EPG) etter kampen – riktig kanal først, kanaler med annen sport (håndball osv.) tas bort */
 const OTHER_SPORT=/h[aå]ndball|handball|golf|tennis|ishockey|hockey|\bnhl\b|sykkel|cycling|alpint|langrenn|skiskyting|hopp|biathlon|darts|boksing|boxing|\bufc\b|\bmma\b|formel|formula|motogp|nascar|\bnfl\b|\bnba\b|basket|volleyball|snooker|bandy|friidrett|athletics|curling|rally|speedway|trav|galopp/i;
@@ -5767,7 +5768,8 @@ async function findRefine(F){
   if(epgOff()||liveFind!==F)return;
   const T=F.t||Date.now(),lo=T-100*60000,hi=T+150*60000;
   const sportish=c=>/sport|tv ?2|viaplay|v ?sport|eurosport|\bmax\b|dazn|zebra|premium|direkte/i.test(c.lc||'');
-  const cand=[...new Set([...filtered.slice(0,30),...DB.live.filter(c=>visible(c)&&(c.no||c.lg==='no')&&sportish(c)).slice(0,40)])].slice(0,60);
+  const cand=[...new Set([...filtered.slice(0,24),...DB.live.filter(c=>visible(c)&&(c.no||c.lg==='no')&&sportish(c)&&!c.dup).slice(0,30)])].slice(0,45);
+  window.__epgPar=6;
   const boost={},has=(txt,tk)=>tk&&tk.length&&tk.some(x=>txt.includes(x));
   await Promise.all(cand.map(c=>epgGet(c).then(l=>{
     const near=(l||[]).filter(x=>x.e>lo&&x.s<hi);if(!near.length)return;
@@ -5777,12 +5779,17 @@ async function findRefine(F){
       else if(x.s<=T+15*60000&&x.e>=T&&OTHER_SPORT.test(x.t))other=true}
     if(best)boost[c.key]=best;else if(other)boost[c.key]=-1;
   }).catch(()=>{})));
+  window.__epgPar=2;
   if(liveFind!==F||curView!=='live')return;
-  F.boost=boost;const was=filtered[0];applyFilter();
+  F.boost=boost;
+  /* bare kanaler der programguiden (eller kanalnavnet) viser kampen */
+  const ok=new Set(Object.keys(boost).filter(k=>boost[k]>=8));
+  F.only=ok.size?ok:null;F.guess=!ok.size;
+  applyFilter();
   const top=filtered[0];
-  if(top&&boost[top.key]>=8){if(top!==was){selectLive(top,true)}toast('Fant kampen i programguiden: '+(top.nm||top.name),4000)}
+  if(F.only&&top)toast('Kampen går på '+filtered.length+' '+(filtered.length===1?'kanal':'kanaler')+' · spiller '+(top.nm||top.name),4000);
   else if(!filtered.length)toast('Fant ikke kampen i programguiden ennå – prøv nærmere kampstart',4500);
-  else toast('Kampen står ikke i programguiden – viser mest sannsynlige kanaler',4000);
+  else toast('Kampen står ikke i programguiden – viser de mest sannsynlige kanalene',4000);
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-back]')){goBack();return}
