@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=310;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=311;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7642,10 +7642,18 @@ function spMini(){const m=$('spMini');if(!m)return;const pl=spState.pl;
   m.hidden=false;m.innerHTML=`<button class="spm-t" data-go="spotify">${spArt(pl.item,64)?`<img src="${esc(spArt(pl.item,64))}" alt="">`:SPI}<span><b>${esc(pl.item.name)}</b><small>${spArtists(pl.item)}</small></span></button><button class="spm-b" data-spc="toggle" title="Spill/pause">${pl.is_playing?'❚❚':'▶'}</button><button class="spm-b" data-spc="next" title="Neste">⏭</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-spc]');if(b){e.preventDefault();e.stopPropagation();spCmd(b.dataset.spc)}},true);
 function spDevLbl(){const el=$('spDev');if(!el)return;try{if(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper){let h=$('spHst');if(!h){h=document.createElement('div');h.id='spHst';h.style.cssText='font-size:13px;color:#9aa0b6;margin-top:8px';el.parentNode.appendChild(h)}h.textContent='PC-spiller: '+(spSdk.dev?'✓ klar ('+(spSdk.hname||'denne PC-en')+')':spSdk.err?'feil – '+spSdk.err:spSdk.hreq?'starter … ('+Math.round((Date.now()-spSdk.hreq)/1000)+' s)':'ikke startet')}}catch(e){}const pl=spState.pl,mine=localStorage.getItem('sp_devname'),act=pl&&pl.device&&pl.device.name;el.textContent='🔊 '+(mine||(spSdk.dev?'Eskedals Univers':'Velg enhet her'))+' ▾';el.title=act&&act!==mine?'Spiller nå på '+act:''}
+
+/* v311: volum for Spotify (styrer enheten som spiller – også PC-spilleren) */
+function spVolHtml(pl){const v=spVolCur(pl);if(v==null)return '';return `<span class="spvol"><button type="button" data-spv="-10" title="Lavere">🔉</button><input type="range" id="spVol" min="0" max="100" step="2" value="${v}" aria-label="Volum"><button type="button" data-spv="10" title="Høyere">🔊</button><b id="spVolN">${v}%</b></span>`}
+function spVolCur(pl){if(spSdk.volT&&Date.now()-spSdk.volT<4000&&spSdk.vol!=null)return spSdk.vol;const d=pl&&pl.device;return d&&d.volume_percent!=null?d.volume_percent:(spSdk.vol!=null?spSdk.vol:null)}
+function spVolSet(v){v=Math.max(0,Math.min(100,Math.round(v)));spSdk.vol=v;spSdk.volT=Date.now();const r=$('spVol'),n=$('spVolN');if(r&&+r.value!==v)r.value=v;if(n)n.textContent=v+'%';
+  clearTimeout(spSdk.volD);spSdk.volD=setTimeout(()=>{const d=spState.pl&&spState.pl.device;spApi('/me/player/volume?volume_percent='+v+(d&&d.id?'&device_id='+encodeURIComponent(d.id):''),{method:'PUT'}).catch(e=>toast('Volum: '+e.message,4000))},250)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-spv]');if(!b)return;e.preventDefault();e.stopPropagation();const c=spVolCur(spState.pl);spVolSet((c==null?50:c)+(+b.dataset.spv))},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='spVol')spVolSet(+e.target.value)},true);
 function spNowDraw(){const el=$('spNow');if(!el)return;const pl=spState.pl,it=pl&&pl.item;
   el.innerHTML=it?`<div class="spn-art" style="background-image:url('${esc(spArt(it,300))}')"></div><div class="spn-i"><span class="spn-k">${pl.is_playing?'NÅ SPILLES':'PAUSET'}</span><b>${esc(it.name)}</b><small>${spArtists(it)}${it.album?' · '+esc(it.album.name):''}</small>
     <i class="spn-bar"><em style="width:${it.duration_ms?Math.min(100,Math.round((pl.progress_ms||0)/it.duration_ms*100)):0}%"></em></i>
-    <div class="spn-c"><button data-spc="prev" title="Forrige">⏮</button><button class="primary" data-spc="toggle">${pl.is_playing?'❚❚ Pause':'▶ Spill'}</button><button data-spc="next" title="Neste">⏭</button><button id="spDev" data-spdev="1"></button></div></div>`
+    <div class="spn-c"><button data-spc="prev" title="Forrige">⏮</button><button class="primary" data-spc="toggle">${pl.is_playing?'❚❚ Pause':'▶ Spill'}</button><button data-spc="next" title="Neste">⏭</button><button id="spDev" data-spdev="1"></button>${spVolHtml(pl)}</div></div>`
    :`<div class="spn-art spn-e">${SPI}</div><div class="spn-i"><span class="spn-k">INGENTING SPILLES</span><b>Velg en spilleliste eller sang under</b><small>${NATIVE&&DESKTOP?'Musikken spilles i Spotify-appen på PC-en eller på en høyttaler.':NATIVE?'Musikken spilles i Spotify-appen eller på en høyttaler.':'Musikken spilles her i nettleseren, eller på en annen Spotify-enhet.'}</small><div class="spn-c"><button id="spDev" data-spdev="1"></button></div></div>`;
   spDevLbl()}
 async function spDevPick(after){const devs=await spDevices();let d=$('dlgSpDev');if(!d){d=document.createElement('dialog');d.id='dlgSpDev';d.className='spdlg';document.body.appendChild(d)}
@@ -9028,6 +9036,13 @@ body.hscr header,body.hscr:has(#v-home.on) header{background:linear-gradient(180
 @media (max-width:1100px){#v-fotball .sgrid.big{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:640px){#v-fotball .sgrid.big{grid-template-columns:1fr!important}.spl-c{flex-basis:78vw}}
 .fb-off{display:inline-block;font:800 12px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#ffd36b;background:rgba(255,200,60,.12);border:1px solid rgba(255,200,60,.3);padding:6px 10px;border-radius:6px;margin:0 8px 6px 0}
+
+/* v311: Spotify-volum */
+.spvol{display:inline-flex;align-items:center;gap:8px;margin-left:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.spvol button{background:none!important;border:0!important;padding:6px 6px!important;font-size:18px!important;min-width:0!important;box-shadow:none!important}
+.spvol button:focus{outline:2px solid #1ed760!important;border-radius:8px}
+.spvol input[type=range]{width:clamp(110px,10vw,180px);accent-color:#1ed760;cursor:pointer}
+.spvol b{font:700 13px/1 system-ui;color:#cfd3e2;min-width:38px;text-align:right}
 </style>
 <script id="knkjs">
 (function(){
