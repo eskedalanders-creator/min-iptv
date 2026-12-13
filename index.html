@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=297;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=298;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4603,13 +4603,13 @@ function origLang(langs,cur,it){const has=l=>langs.includes(l);
   if(it&&it.lg==='no')return has('no')?'no':cur;
   if(cur==='no'||!cur){if(has('en'))return 'en';const o=langs.find(l=>l&&l!=='no');if(o)return o}
   return cur}
-const MPA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:1},LSget('mpvAud',{}));
+const MPA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:1,vol:100},LSget('mpvAud',{}));
 const mpaSet=(k,v)=>{const o=MPA();o[k]=v;LSset('mpvAud',o)};
 const mpIt=ctx=>{try{return byKey.get(ctx.ref||ctx.k)||{}}catch(_){return {}}};
 const MP_TALE='@tale:lavfi=[dynaudnorm=f=200:g=11:p=0.9:m=8]';
 function mpvArgs(ctx){const a=MPA(),it=mpIt(ctx),kid=!!it.kid;
   const r=['--alang='+(kid?'nor,nob,no,nb,swe,dan,eng,en':''),'--slang=nor,nob,no,nb,nno,swe,sv,dan,da,eng,en','--subs-with-matching-audio=yes','--subs-fallback=default',
-    '--audio-channels='+(a.stereo?'stereo':'auto'),'--audio-normalize-downmix=yes','--volume=100','--volume-max=150',
+    '--audio-channels='+(a.stereo?'stereo':'auto'),'--audio-normalize-downmix=no','--volume='+(+a.vol||100),'--volume-max=200',
     '--sub-font=Segoe UI Semibold','--sub-font-size=46','--sub-border-size=3','--sub-shadow-offset=1','--sub-scale='+(+a.scale||1),'--sub-ass-override=scale'];
   if(a.spdif)r.push('--audio-spdif=ac3,eac3,dts,dts-hd,truehd');
   if(a.tale)r.push('--af='+MP_TALE);
@@ -4661,6 +4661,8 @@ async function mmBuild(){const W=window.IPTV_WIN,ctx=window.__mpvCtx;const tr=aw
     for(const t of A){const lab=[mpLang(t)||(A.length===1?'Originallyd':'Ukjent språk'),mpCodec(t),mpCh(t),mpBad(t)?'(kommentar)':''].filter(Boolean).join(' · ');
       L.push({t:lab,on:!!t.selected,act:async()=>{await W.mpvCmd(['set_property','aid',t.id]);if(ctx)ctx._audLang=mpNorm(t.lang)}})}}
   L.push({h:'INNSTILLINGER'});
+  {const cv=Math.round(+(await W.mpvCmd(['get_property','volume'])||a.vol||100));
+   L.push({t:'Volum',v:cv+' %',adj:async d=>{const n=Math.max(10,Math.min(200,cv+d*10));mpaSet('vol',n);await W.mpvCmd(['set_property','volume',n])}})}
   const sc=[0.8,1,1.2,1.4],scN=['Liten','Normal','Stor','Ekstra stor'];const si=Math.max(0,sc.indexOf(+a.scale||1));
   L.push({t:'Tekststørrelse',v:scN[si<0?1:si],adj:async d=>{const n=Math.min(3,Math.max(0,(si<0?1:si)+d));mpaSet('scale',sc[n]);await W.mpvCmd(['set_property','sub-scale',sc[n]])}});
   L.push({t:'Tekst-synk',v:(sd>0?'+':'')+sd.toFixed(2).replace('.',',')+' s',adj:async d=>{await W.mpvCmd(['add','sub-delay',d*0.25])},act:async()=>{await W.mpvCmd(['set_property','sub-delay',0])}});
@@ -4758,7 +4760,7 @@ window.addEventListener('vlcend',e=>{const ctx=window.__vlcCtx;window.__vlcCtx=n
 setTimeout(()=>{if(!vlcOk())return;const b=$('ovVlc');if(b){b.style.display='';b.onclick=()=>{const c=ovCtx;if(!c||c.type==='live')return toast('VLC brukes for filmer og serier',2500);playVlc(c,$('ovv').currentTime||c.pos||0)}}},0);
 
 /* ===== VLC på stue-PC: lyd- og tekstmeny over bildet, riktig lydspor, norsk tekst ===== */
-const VA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:100},LSget('vlcAud',{}));
+const VA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:100,vol:100},LSget('vlcAud',{}));
 const vaSet=(k,v)=>{const o=VA();o[k]=v;LSset('vlcAud',o)};
 function vlcArgs(ctx){const a=VA(),kid=!!mpIt(ctx).kid;
   const r=['--audio-language='+(kid?'nor,nob,no,swe,dan,eng':'any'),'--sub-language=nor,nob,no,nb,nno,swe,sv,dan,da,eng,en','--sub-text-scale='+(+a.scale||100),'--key-leave-fullscreen=Shift+F11','--key-quit=Esc','--key-toggle-fullscreen=F11'];
@@ -4798,6 +4800,7 @@ const vToastHtml=t=>`<div style="position:fixed;top:48px;right:56px;max-width:90
 function vToast(t,ms){const W=window.IPTV_WIN;if(!W||!W.ovlShow||VM.on)return;W.ovlShow(vToastHtml(t));clearTimeout(VM.tt);VM.tt=setTimeout(()=>{if(!VM.on)W.ovlHide()},ms||3000)}
 async function vSelLastSub(){const W=window.IPTV_WIN;try{await new Promise(r=>setTimeout(r,800));const t=await W.vlcRc('strack');const ids=[...String(t).matchAll(/^\|\s*(\d+)\s*-/gm)].map(m=>+m[1]);if(ids.length)await W.vlcRc('strack '+Math.max(...ids))}catch(_){}}
 async function vlcAfterStart(ctx,want){const W=window.IPTV_WIN;
+  try{await W.vlcHttp('volume&val='+Math.round(2.56*(+VA().vol||100)))}catch(_){}
   let T=[];for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,1000));if(window.__vlcCtx!==ctx)return;try{T=await vlcTracks()}catch(_){T=[]}if(T.some(t=>t.type==='audio'))break}
   dlog('play','VLC spor: lyd '+T.filter(t=>t.type==='audio').map(t=>(t.lang||'?')+'/'+t.codec+'/'+t.ch+(t.selected?'*':'')).join(', ')+' · tekst '+T.filter(t=>t.type==='sub').map(t=>(t.lang||'?')+(t.forced?'(f)':'')).join(', '));
   try{if(LSget('bestAudio',true)!==false){const b=vPickAudio(T,ctx),cur=T.find(t=>t.type==='audio'&&t.selected);
@@ -4826,6 +4829,8 @@ async function vmBuild(){const W=window.IPTV_WIN,ctx=window.__vlcCtx;const T=awa
   L.push({t:'Hent norsk tekst fra nett …',act:()=>vFetchSub(ctx)});
   if(A.length){L.push({h:'Lyd'});for(const t of A)L.push({t:[t.name||(A.length===1?'Originallyd':'Ukjent språk'),t.codec,t.ch,/atmos/i.test(t.title)?'Atmos':'',t.bad?'(kommentar)':''].filter(Boolean).join(' · '),on:t.selected,act:async()=>{await W.vlcRc('atrack '+t.id);ctx._audLang=t.lang}})}
   L.push({h:'Innstillinger'});
+  {let cv=+VA().vol||100;try{const st=await W.vlcStatus();if(st&&st.volume!=null)cv=Math.round(st.volume/2.56)}catch(_){}
+   L.push({t:'Volum',v:cv+' %',adj:async d=>{const n=Math.max(10,Math.min(200,cv+d*10));vaSet('vol',n);await W.vlcHttp('volume&val='+Math.round(2.56*n))}})}
   const sc=[80,100,125,150],scN=['Liten','Normal','Stor','Ekstra stor'];let si=sc.indexOf(+a.scale);if(si<0)si=1;
   L.push({t:'Tekststørrelse',v:scN[si],adj:async d=>{const n=Math.min(3,Math.max(0,si+d));if(n===si)return;vaSet('scale',sc[n]);await vRestart(ctx)}});
   const sd=+(ctx._vsd||0);L.push({t:'Tekst-synk',v:(sd>0?'+':'')+sd.toFixed(2).replace('.',',')+' s',adj:async d=>{ctx._vsd=+(sd+d*0.25).toFixed(2);await W.vlcHttp('subdelay&val='+ctx._vsd)},act:async()=>{ctx._vsd=0;await W.vlcHttp('subdelay&val=0')}});
