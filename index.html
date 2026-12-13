@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=296;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=297;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4774,7 +4774,7 @@ function vCodec(c){c=String(c||'');return /e-?ac-?3|eac3|dolby digital plus/i.te
 function vCh(c){c=String(c||'');return /3F2M2R|7\.1|8 ?ch/i.test(c)?'7.1':/3F2R|5\.1|LFE|6 ?ch/i.test(c)?'5.1':/stereo|2F|2 ?ch/i.test(c)?'stereo':/mono|1F|1 ?ch/i.test(c)?'mono':''}
 function vScore(t){let s={ 'Dolby TrueHD':60,'DTS-HD':50,'Dolby Digital Plus':42,'FLAC':40,'PCM':38,'DTS':35,'Dolby Digital':30,'AAC':20}[t.codec]||10;
   s+=t.ch==='7.1'?16:t.ch==='5.1'?12:t.ch==='stereo'?4:0;if(/atmos/i.test(t.title))s+=25;if(t.bad)s-=200;return s}
-async function vlcTracks(){const W=window.IPTV_WIN;const [st,ra,rs]=await Promise.all([W.vlcStatus(),W.vlcRc('atrack'),W.vlcRc('strack')]);
+async function vlcTracks(){const W=window.IPTV_WIN;const st=await W.vlcStatus(),ra=await W.vlcRc('atrack'),rs=await W.vlcRc('strack');
   const pr=txt=>{const L=[];String(txt||'').split(/\r?\n/).forEach(l=>{const m=l.match(/^\|\s*(-?\d+)\s*-\s*(.*?)\s*(\*)?\s*$/);if(m&&+m[1]>=0)L.push({id:+m[1],label:m[2],sel:!!m[3]})});return L};
   const A=pr(ra),S=pr(rs);
   const cat=st&&st.information&&st.information.category||{},info=[];
@@ -4787,13 +4787,16 @@ async function vlcTracks(){const W=window.IPTV_WIN;const [st,ra,rs]=await Promis
     const title=lb.replace(/\s*\[[^\]]*\]\s*$/,'').replace(/^(track|spor)\s*\d+\s*-?\s*/i,'').trim();
     return {type,id:t.id,lang,name:V_NAME[lang]||(bl||f.lang||''),codec:type==='audio'?vCodec(f.codec):'',ch:type==='audio'?vCh(f.ch):'',title:[title,f.desc].filter(Boolean).join(' '),selected:t.sel,
       forced:/forced|tvungen/i.test(lb+f.desc),bad:mpBad({title:lb+' '+f.desc}),ext:/\.srt|tekst-\d+|eskedals/i.test(lb)}};
-  return [...A.map((t,i)=>mk('audio',t,ia[i]||{})),...S.map((t,i)=>mk('sub',t,is[i]||{}))]}
+  const ctx=window.__vlcCtx,maxS=S.reduce((m,t)=>Math.max(m,t.id),-1);
+  const SS=S.map((t,i)=>{const o=mk('sub',t,is[i]||{});if(!o.lang){if(ctx&&ctx._vSubRaw&&t.id===maxS){o.name=ctx._vSubRaw.t;o.ext=true}else o.name='Undertekst '+(i+1)}return o});
+  return [...A.map((t,i)=>mk('audio',t,ia[i]||{})),...SS]}
 function vPickAudio(T,ctx){const A=T.filter(t=>t.type==='audio');if(A.length<2)return null;const it=mpIt(ctx);
   const cur=A.find(t=>t.selected)||A[0];let want=ctx._audLang||(cur&&!cur.bad?cur.lang:(A.find(t=>!t.bad)||A[0]).lang);
   if(!ctx._audLang)want=origLang(A.filter(t=>!t.bad).map(t=>t.lang),want,it);
   let C=A.filter(t=>t.lang===want);if(!C.length)C=A;return C.slice().sort((x,y)=>vScore(y)-vScore(x))[0]}
 const vToastHtml=t=>`<div style="position:fixed;top:48px;right:56px;max-width:900px;padding:18px 28px;border-radius:14px;background:rgba(14,12,20,.86);color:#fff;font-size:30px;font-weight:600;box-shadow:0 10px 40px rgba(0,0,0,.5)">${esc(t)}</div>`;
 function vToast(t,ms){const W=window.IPTV_WIN;if(!W||!W.ovlShow||VM.on)return;W.ovlShow(vToastHtml(t));clearTimeout(VM.tt);VM.tt=setTimeout(()=>{if(!VM.on)W.ovlHide()},ms||3000)}
+async function vSelLastSub(){const W=window.IPTV_WIN;try{await new Promise(r=>setTimeout(r,800));const t=await W.vlcRc('strack');const ids=[...String(t).matchAll(/^\|\s*(\d+)\s*-/gm)].map(m=>+m[1]);if(ids.length)await W.vlcRc('strack '+Math.max(...ids))}catch(_){}}
 async function vlcAfterStart(ctx,want){const W=window.IPTV_WIN;
   let T=[];for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,1000));if(window.__vlcCtx!==ctx)return;try{T=await vlcTracks()}catch(_){T=[]}if(T.some(t=>t.type==='audio'))break}
   dlog('play','VLC spor: lyd '+T.filter(t=>t.type==='audio').map(t=>(t.lang||'?')+'/'+t.codec+'/'+t.ch+(t.selected?'*':'')).join(', ')+' · tekst '+T.filter(t=>t.type==='sub').map(t=>(t.lang||'?')+(t.forced?'(f)':'')).join(', '));
@@ -4804,9 +4807,9 @@ async function vlcAfterStart(ctx,want){const W=window.IPTV_WIN;
     if(no){if(!no.selected)await W.vlcRc('strack '+no.id);vToast('Norsk tekst fra filen',2500)}
     else{vToast('Henter norsk tekst …',3000);
       const r=await withTO(autoSub(false,false,{raw:true,mt:1}).catch(()=>null),20000);if(window.__vlcCtx!==ctx)return;
-      if(r&&r.raw&&r.lang!=='en'){ctx._vSubRaw={raw:r.raw,t:r.mt?'Norsk (oversatt)':'Norsk'};const res=await W.vlcAddSub(r.raw);vToast(res&&res.ok?'✓ '+ctx._vSubRaw.t+' tekst lagt inn':'Klarte ikke å legge inn teksten',3500)}
+      if(r&&r.raw&&r.lang!=='en'){ctx._vSubRaw={raw:r.raw,t:r.mt?'Norsk (oversatt)':'Norsk'};const res=await W.vlcAddSub(r.raw);if(res&&res.ok)await vSelLastSub();vToast(res&&res.ok?'✓ '+ctx._vSubRaw.t+' tekst lagt inn':'Klarte ikke å legge inn teksten',3500)}
       else{const en=S.find(t=>t.lang==='en');if(en){if(!en.selected)await W.vlcRc('strack '+en.id);vToast('Engelsk tekst (fant ikke norsk)',3000)}
-        else if(r&&r.raw){ctx._vSubRaw={raw:r.raw,t:'Engelsk'};const res=await W.vlcAddSub(r.raw);vToast(res&&res.ok?'✓ Engelsk tekst lagt inn':'Fant ingen norsk tekst',3000)}
+        else if(r&&r.raw){ctx._vSubRaw={raw:r.raw,t:'Engelsk'};const res=await W.vlcAddSub(r.raw);if(res&&res.ok)await vSelLastSub();vToast(res&&res.ok?'✓ Engelsk tekst lagt inn':'Fant ingen norsk tekst',3000)}
         else vToast('Fant ingen undertekst til denne tittelen',3000)}}}
   if(!ctx._vHint){ctx._vHint=1;setTimeout(()=>{if(window.__vlcCtx===ctx&&!VM.on)vToast('▼ eller Meny = lyd og tekst',3500)},5000)}}
 async function vRestart(ctx){const W=window.IPTV_WIN;const st=await W.vlcStatus();const pos=Math.max(0,((st&&st.time)||ctx.pos||0)-2);
@@ -4845,7 +4848,7 @@ function vmMove(d){const L=VM.items;let i=VM.i;for(let n=0;n<L.length;n++){i=(i+
 async function vmRefresh(){const keep=VM.items[VM.i]&&VM.items[VM.i].t;await vmBuild();const j=VM.items.findIndex(r=>r.t===keep);if(j>=0)VM.i=j;vmDraw()}
 async function vFetchSub(ctx){const W=window.IPTV_WIN;vmClose();if(!ctx)return;vToast('Henter norsk tekst …',4000);
   try{const r=await autoSub(true,false,{raw:true,mt:1});if(window.__vlcCtx!==ctx)return;
-    if(r&&r.raw){ctx._vSubRaw={raw:r.raw,t:r.mt?'Norsk (oversatt)':r.lang==='en'?'Engelsk':'Norsk'};ctx._vSubPick=null;const res=await W.vlcAddSub(r.raw);vToast(res&&res.ok?'✓ '+ctx._vSubRaw.t+' tekst lagt inn':'Klarte ikke å legge inn teksten',3500)}
+    if(r&&r.raw){ctx._vSubRaw={raw:r.raw,t:r.mt?'Norsk (oversatt)':r.lang==='en'?'Engelsk':'Norsk'};ctx._vSubPick=null;const res=await W.vlcAddSub(r.raw);if(res&&res.ok)await vSelLastSub();vToast(res&&res.ok?'✓ '+ctx._vSubRaw.t+' tekst lagt inn':'Klarte ikke å legge inn teksten',3500)}
     else vToast('Fant ingen norsk tekst på nett for denne tittelen',3500)}catch(e){vToast('Undertekst: '+((e&&e.message)||e),3500)}}
 async function vInfo(){const W=window.IPTV_WIN,ctx=window.__vlcCtx;if(!ctx||VM.on)return;const st=await W.vlcStatus();if(!st)return;
   const f=x=>{x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x/60)%60,s=x%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
