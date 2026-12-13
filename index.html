@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=300;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=301;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4932,6 +4932,7 @@ async function offerVlc(){const W=window.IPTV_WIN;if(!W||!W.vlcInstall||vlcOk()|
   if(r&&r.ok){toast('✓ VLC er installert – filmer og serier spilles nå med full lyd og tekst',6000);return true}
   toast('Klarte ikke å installere VLC automatisk – last ned fra videolan.org',8000);return false}
 document.addEventListener('keydown',e=>{const W=window.IPTV_WIN;if(!W||(W.ver||0)<12)return;
+  if(!($('ov')&&$('ov').classList.contains('on')))return;
   const m=!!(window.__mpvCtx&&W.mpvCmd),v=!m&&!!(window.__vlcCtx&&W.vlcHttp);if(!m&&!v)return;
   const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',' ':'ok',Escape:'back',Backspace:'back',BrowserBack:'back',GoBack:'back',ContextMenu:'menu'}[e.key];if(!k)return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -5101,6 +5102,20 @@ setTimeout(()=>{try{livePlayer.video.addEventListener('uhealth',e=>{const c=curr
 /* Kanaler som ikke virker (nattsjekk/helsevakt) sorteres nederst og merkes */
 const chanBadNow=()=>{const b=LSget('chanBad',{}),now=Date.now();for(const k in b)if(now-b[k].t>36*3600e3)delete b[k];return b};
 
+/* -- Fjernkontroll-vakt: merker når pilene ikke flytter noe, og setter markøren der den hører hjemme -- */
+const FOC='button:not([disabled]),[tabindex]:not([tabindex="-1"]),a[href],input:not([type=hidden]),select,textarea,[data-k],[data-go],[data-act]';
+const isVis=el=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden'};
+function firstFocus(){const root=document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on')?$('aiP'):null)||$('v-'+curView)||document.body;
+  return [...root.querySelectorAll(FOC)].find(el=>isVis(el)&&!el.closest('#nfM'))||null}
+const KS={n:0,t:0};
+document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov')&&$('ov').classList.contains('on'))return;const a0=document.activeElement,y0=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
+  setTimeout(()=>{const a1=document.activeElement,y1=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
+    if(a1!==a0||Math.abs(y1-y0)>2||(a1&&/INPUT|TEXTAREA|SELECT/.test(a1.tagName))){KS.n=0;return}
+    const now=Date.now();if(now-KS.t>6000)KS.n=0;KS.t=now;KS.n++;
+    if(KS.n>=4){KS.n=0;const lost=!a1||a1===document.body||!isVis(a1);const f=firstFocus();
+      stat('n',curView,'stuck');dlog('nav','fastlåst i '+curView+' på '+(a1?(a1.id||a1.className||a1.tagName):'-')+' '+e.key);
+      if(f&&(lost||a1.closest('#nfM'))){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(_){}toast('Markøren er flyttet inn på siden – bruk pilene herfra',3500)}
+      else if(f&&a1!==f){toast('Kommer du ikke videre? Trykk Tilbake for menyen øverst',3500)}}},140)},true);
 /* -- Fjernkontroll-læring -- */
 const NV={arrows:0,t0:0,lastOk:0,lastView:''};
 document.addEventListener('keydown',e=>{try{const k=e.key;
@@ -5188,7 +5203,7 @@ function statsDlg(){let d=$('dlgStats');if(!d){d=document.createElement('dialog'
   const hrs=new Array(24).fill(0);for(const k of Object.keys(st.d))for(let h=0;h<24;h++)hrs[h]+=st.d[k]['h'+h]||0;const peak=hrs.indexOf(Math.max(...hrs));
   const top=Object.entries(st.w).sort((a,b)=>(b[1].sec||0)-(a[1].sec||0)).slice(0,10);
   const prob=Object.entries(st.c).map(([k,v])=>({k,v,n:(v.fail||0)+(v.black||0)+(v.silent||0)+(v.freeze||0)+(v.avvist||0)})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,10);
-  const nav=Object.entries(st.n).sort((a,b)=>((b[1].long||0)+(b[1].bounce||0))-((a[1].long||0)+(a[1].bounce||0))).slice(0,6);
+  const nav=Object.entries(st.n).sort((a,b)=>((b[1].long||0)+(b[1].bounce||0)+(b[1].stuck||0))-((a[1].long||0)+(a[1].bounce||0)+(a[1].stuck||0))).slice(0,6);
   const bad=Object.keys(chanBadNow()).length;
   const row=(a,b)=>`<tr><td style="padding:6px 14px 6px 0">${a}</td><td style="padding:6px 0;color:#c9b8ff">${b}</td></tr>`;
   d.innerHTML=`<h2 style="margin:0 0 14px">📊 Statistikk for denne enheten</h2>
@@ -5196,7 +5211,7 @@ function statsDlg(){let d=$('dlgStats');if(!d){d=document.createElement('dialog'
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
    <div><h3>Mest sett</h3><table>${top.map(([k,v])=>row(esc(v.nm||k),fmtH(v.sec))).join('')||'<tr><td>Ingen data ennå</td></tr>'}</table></div>
    <div><h3>Kanaler med problemer</h3><table>${prob.map(x=>row(esc(x.v.nm||x.k),[x.v.fail?x.v.fail+' feil':'',x.v.black?x.v.black+' svart':'',x.v.silent?x.v.silent+' uten lyd':'',x.v.freeze?x.v.freeze+' frys':'',x.v.avvist?x.v.avvist+' avvist':'',x.v.lowq?x.v.lowq+' lav kval.':''].filter(Boolean).join(', '))).join('')||'<tr><td>Ingen problemer registrert 👍</td></tr>'}</table></div>
-   <div><h3>Fjernkontroll</h3><table>${nav.map(([k,v])=>row(esc({home:'Forsiden',live:'Direkte-TV',movies:'Filmer',series:'Serier',settings:'Innstillinger',search:'Søk'}[k]||k),(v.long||0)+' lange letinger · '+(v.bounce||0)+' rett tilbake')).join('')||'<tr><td>Ingen data ennå</td></tr>'}</table>
+   <div><h3>Fjernkontroll</h3><table>${nav.map(([k,v])=>row(esc({home:'Forsiden',live:'Direkte-TV',movies:'Filmer',series:'Serier',settings:'Innstillinger',search:'Søk'}[k]||k),(v.long||0)+' lange letinger · '+(v.bounce||0)+' rett tilbake'+(v.stuck?' · '+v.stuck+' fastlåst':''))).join('')||'<tr><td>Ingen data ennå</td></tr>'}</table>
      <p class="muted">${document.body.classList.contains('bigfocus')?'Tydelig markering er slått på fordi det letes mye.':'Appen gjør markeringen tydeligere hvis den merker mye leting.'}</p></div>
    <div><h3>Handlinger</h3><button class="primary" id="stChk">🔎 Sjekk kanalene nå</button> <button id="stDiag">🐞 Send diagnose</button> <button id="stReset" class="danger">Nullstill</button></div></div>
    <div style="text-align:right;margin-top:16px"><button id="stX" class="primary">Lukk</button></div>`;
@@ -6638,6 +6653,7 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
     if(i>=0){
       if(k==='ArrowRight'||k==='ArrowLeft'){stop();const b=B[Math.max(0,Math.min(B.length-1,i+(k==='ArrowRight'?1:-1)))];b.focus({preventScroll:true});try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(x){}return}
       if(k==='ArrowDown'&&curView==='home'){const h=document.querySelector('#v-home .uvt.uv-mt');if(h){stop();h.focus({preventScroll:true})}return}
+      if(k==='ArrowDown'){const f=firstFocus();if(f){stop();f.focus({preventScroll:false});try{f.scrollIntoView({block:'nearest'})}catch(x){}}return}
       if(k==='ArrowUp'){stop();return}
       return}
     if(curView==='home'&&k==='ArrowUp'&&a&&a.closest&&a.closest('#v-home .uvt.uv-mt')&&!a.closest('.uvpill')){stop();(document.querySelector('#nfM .nfm-b.on')||B[0]).focus({preventScroll:true})}
