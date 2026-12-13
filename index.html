@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=306;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=307;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3190,7 +3190,7 @@ async function fsPush(){const ph=localStorage.getItem('sync_phrase');if(!ph)retu
 async function fsFetch(ph){const {id,key}=await fsDerive(ph);const d=await syncGet(id);if(!d||!d.ct)return null;
   let t;try{t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(d.iv)},key,b64u8(d.ct)))}catch(e){throw new Error('Kunne ikke dekryptere')}
   return{ts:d.ts,text:t,id}}
-let fsT=0;const fsSoon=ms=>{if(!localStorage.getItem('sync_phrase'))return;clearTimeout(fsT);fsT=setTimeout(()=>fsPush().catch(()=>{}),ms||30000)};
+let fsT=0;const fsSoon=ms=>{if(!localStorage.getItem('sync_phrase'))return;clearTimeout(fsT);fsT=setTimeout(()=>fsAuto('push').catch(()=>{}),ms||30000)};
 async function fsConnect(ph,create){
   const {id,n}=await fsDerive(ph);
   if(create){localStorage.setItem('sync_phrase',n);localStorage.setItem('sync_id',id);localStorage.removeItem('sync_code');await fsPush();return 'push'}
@@ -3283,10 +3283,68 @@ function fsMergeUsers(text){
     LSset('profiles_del',del);
     if(ch){profiles=np;LSset('profiles',profiles);if(!profiles.find(p=>p.id===pid)){switchProfile(profiles[0].id)}try{renderProfiles()}catch(e){}if(curView==='home')try{renderHome()}catch(e){}}
     return ch}catch(e){return false}}
+
+/* ===================== v307: helautomatisk synk ===================== */
+/* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
+const FS_LOCAL=/^(remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
+let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
+function fsReloadIdle(){if(window.__fsRl)return;window.__fsRl=setInterval(()=>{
+  const busy=($('ov')&&$('ov').classList.contains('on'))||document.querySelector('dialog[open]')||(document.visibilityState==='visible'&&Date.now()-fsLastAct<120000);
+  if(busy)return;clearInterval(window.__fsRl);try{dlog('fsauto','laster inn nye innstillinger fra andre enheter')}catch(e){}location.reload()},15000)}
+/* hent → flett (3-veis mot forrige synk) → last opp. Endringer gjort lokalt vinner over gamle verdier fra skyen. */
+async function fsAuto(why){
+  const ph=localStorage.getItem('sync_phrase');if(!ph||fsAuto.busy)return;fsAuto.busy=1;
+  try{
+    const r=await fsFetch(ph).catch(()=>null);
+    let snap=null;try{snap=JSON.parse(localStorage.getItem('sync_fts_snap')||'null')}catch(e){}
+    const fts=+localStorage.getItem('sync_fts')||0;let changed=[],srcAdd=0,users=false,localDirty=!snap;
+    if(snap){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;if(snap[k]!==fsH(localStorage.getItem(k))){localDirty=true;break}}}
+    if(r){const j=JSON.parse(r.text),ls=(j&&j.ls)||{};
+      if(r.ts>fts){
+        for(const k in ls){if(FS_LOCAL.test(k))continue;const rv=ls[k],lv=localStorage.getItem(k);if(rv===lv)continue;
+          if(/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue; /* flettes med union under */
+          const lChanged=snap?(lv==null?snap[k]!=null:fsH(lv)!==snap[k]):(lv!=null); /* ny tilkobling: behold egne verdier, hent bare det som mangler */
+          if(!lChanged){try{localStorage.setItem(k,rv);changed.push(k)}catch(e){}}}
+        try{const have=new Set((await dbAll()).map(x=>x.id));for(const x of (j.src||[])){if(!x||!x.id||have.has(x.id))continue;await dbPut({id:x.id,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});srcAdd++}}catch(e){}
+        localStorage.setItem('sync_fts',String(r.ts))}
+      users=fsMergeUsers(r.text)}
+    if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
+    if(localDirty||users||!r||why==='push'||why==='link'){await fsPush()}
+    fsSnapNow();
+    if(changed.length){try{dlog('fsauto',why+': '+changed.length+' innstillinger fra andre enheter ('+changed.slice(0,6).join(',')+')')}catch(e){}fsReloadIdle()}
+    const st=$('syncSta');if(st)st.textContent='Synket '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
+  }finally{fsAuto.busy=0}
+}
+/* Finn hverandre uten kode: en kryptert «peker» lagres under hver IPTV-konto. Bare den som har kontoen kan lese den. */
+async function fsAccKeys(){const out=new Set();try{for(const x of await dbAll()){
+    if(x.xt&&x.xt.host&&x.xt.user)out.add('auto'+fsNorm(String(x.xt.host).replace(/^https?:\/\//,'').replace(/[:\/].*$/,''))+fsNorm(x.xt.user)+fsNorm(x.xt.pass||''));
+    else if(x.url){try{const u=new URL(x.url),us=u.searchParams.get('username'),pw=u.searchParams.get('password');if(us)out.add('auto'+fsNorm(u.hostname)+fsNorm(us)+fsNorm(pw||''))}catch(e){}}}}catch(e){}
+  return [...out].filter(k=>k.length>=14)}
+async function fsLinkGet(k){const {id,key}=await fsDerive(k);const d=await syncGet('L'+id).catch(()=>null);if(!d||!d.ct)return null;
+  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(d.iv)},key,b64u8(d.ct))))}catch(e){return null}}
+async function fsLinkPut(k,ph){const {id,key}=await fsDerive(k);const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({ph,ts:Date.now(),by:dlDev}))));
+  await syncPut('L'+id,{v:1,iv:u8b64(iv),ct:u8b64(ct)})}
+async function fsAutoLink(){
+  if(!(window.crypto&&crypto.subtle))return;const keys=await fsAccKeys();if(!keys.length)return;
+  let ph=localStorage.getItem('sync_phrase');
+  /* finnes det allerede en felles synk for kontoen? Da bruker alle enheter den – også de som hadde en egen kode */
+  let found=null;for(const k of keys){const l=await fsLinkGet(k);if(l&&l.ph&&fsNorm(l.ph).length>=10){found=fsNorm(l.ph);break}}
+  if(found&&found!==ph){const {id}=await fsDerive(found);const had=!!ph;ph=found;localStorage.setItem('sync_phrase',ph);localStorage.setItem('sync_id',id);localStorage.removeItem('sync_fts_snap');localStorage.removeItem('sync_fts');
+    try{dlog('fsauto',(had?'byttet til felles synk':'koblet til')+' automatisk via IPTV-kontoen')}catch(e){}toast('🔄 Koblet til de andre enhetene dine automatisk',4500);
+    await fsAuto('link')}
+  else if(!ph){const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(14));ph=[...r].map(x=>a[x%a.length]).join('');
+    await fsConnect(ph,true);fsSnapNow();try{dlog('fsauto','opprettet automatisk synk')}catch(e){}}
+  for(const k of keys){try{const l=await fsLinkGet(k);if(!l||!l.ph)await fsLinkPut(k,ph)}catch(e){}}
+  if(curView==='settings')try{renderSettings()}catch(e){}
+}
 async function fsUsersPull(){try{const ph=localStorage.getItem('sync_phrase');if(!ph)return;const r=await fsFetch(ph);if(!r||!(await dbAll()).length)return;const ch=fsMergeUsers(r.text);if(ch)fsSoon(4000)}catch(e){}}
-setInterval(fsUsersPull,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){clearTimeout(window.__fup);window.__fup=setTimeout(fsUsersPull,2500)}});
+setInterval(()=>fsAuto('tid').catch(()=>{}),5*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){clearTimeout(window.__fup);window.__fup=setTimeout(()=>fsAuto('synlig').catch(()=>{}),2500)}});
 setTimeout(async()=>{try{const ph=localStorage.getItem('sync_phrase');if(!ph)return;const r=await fsFetch(ph);if(r){if((await dbAll()).length&&fsMergeUsers(r.text))fsSoon(4000)}if(r&&r.ts>(+localStorage.getItem('sync_fts')||0)){
-  const fresh=!(await dbAll()).length;if(fresh){await restoreData(r.text);localStorage.setItem('sync_fts',String(r.ts))}else toast('Nyere oppsett finnes i skyen – Innstillinger → Synk → Hent fra skyen',7000)}}catch(e){}},4000);
+  const fresh=!(await dbAll()).length;if(fresh){await restoreData(r.text);localStorage.setItem('sync_fts',String(r.ts))}else fsAuto('start').catch(()=>{})}else if(r)fsAuto('start').catch(()=>{})}catch(e){}},4000);
+setTimeout(()=>fsAutoLink().catch(e=>{try{dlog('fsauto','link: '+(e&&e.message||e))}catch(x){}}),6500);
 
 
 let ovCtx=null,lastSave=0;
@@ -5759,7 +5817,7 @@ function renderSettings(){
    <div class="card"><h3>🚫 Skjulte</h3><p>${hidden.size} skjulte kanaler, filmer og serier.</p><button data-act="unhide" ${hidden.size?'':'disabled'}>Vis alle igjen</button></div>
    ${accList().length>1?`<div class="card"><h3>🔀 Konto for avspilling</h3><p>Hver konto tåler én strøm om gangen. «Auto» velger en ledig konto og bytter hvis den valgte er i bruk (også på andre enheter). Favoritter, innstillinger og «Fortsett å se» er felles for alle kontoer.</p><button data-act="acc:auto" class="${accPref()==='auto'?'primary':''}">🔄 Auto</button> ${accList().map(a=>`<button data-act="acc:${a.id}" class="${accPref()===a.id?'primary':''}">${esc(a.name)} ${accBusy(a.id,'x')?'🔴':'🟢'}</button>`).join(' ')}<p><small>🟢 ledig · 🔴 i bruk${accList().some(a=>accBusy(a.id,'x'))?' ('+accList().filter(a=>accBusy(a.id,'x')).map(a=>esc(a.name)+': '+esc(accBusy(a.id,'x'))).join(', ')+')':''}</small></p></div>`:''}
    ${accList().length?`<div class="card"><h3>🌐 Reserveadresser</h3><p>Hvis hovedadressen ikke svarer, prøver appen reserveadressene automatisk. ${accList().map(a=>esc(a.name)+': '+(acctAlts()[a.id]||[]).length+' reserve').join(' · ')}</p><button data-act="altsopen">Rediger reserveadresser</button></div>`:''}
-   <div class="card"><h3>🔑 Full synk (kilder, favoritter, innstillinger)</h3><p>${localStorage.getItem('sync_phrase')?'Koblet til. Kode: <b>'+esc(fsFmt(localStorage.getItem('sync_phrase')))+'</b> – skriv den inn på nye enheter, så kommer alt av seg selv.':'Opprett en kode én gang, og skriv den inn på nye enheter – da hentes M3U-lister, innlogging, favoritter og brukere automatisk (kryptert).'}</p><button class="primary" data-act="fsopen">${localStorage.getItem('sync_phrase')?'Vis kode':'Koble til / opprett kode'}</button> ${localStorage.getItem('sync_phrase')?'<button data-act="fspush">Last opp nå</button> <button data-act="fspull">Hent fra skyen</button> <button data-act="fsoff">Koble fra</button>':''}</div>
+   <div class="card"><h3>🔑 Full synk (kilder, favoritter, innstillinger)</h3><p>${localStorage.getItem('sync_phrase')?'<b style="color:#7fd88a">✓ Automatisk</b> – alle enheter med samme IPTV-konto holdes like av seg selv: favoritter, brukere, kilder og innstillinger. '+(localStorage.getItem('sync_fts')?'Sist synket '+esc(new Date(+localStorage.getItem('sync_fts')).toLocaleString('nb-NO',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+'. ':'')+'<small style="opacity:.7">Kode (trengs bare på enheter uten IPTV-kilde): '+esc(fsFmt(localStorage.getItem('sync_phrase')))+'</small>':'Skjer automatisk så snart en IPTV-kilde er lagt inn – alle enheter med samme konto finner hverandre selv (kryptert). Du kan også bruke en kode.'}</p><button class="primary" data-act="fsopen">${localStorage.getItem('sync_phrase')?'Vis kode':'Koble til / opprett kode'}</button> ${localStorage.getItem('sync_phrase')?'<button data-act="fspush">Last opp nå</button> <button data-act="fspull">Hent fra skyen</button> <button data-act="fsoff">Koble fra</button>':''}</div>
    <div class="card"><h3>🔄 Synk mellom enheter</h3><p>«Fortsett å se» deles automatisk mellom enhetene dine (bobil, hjemme, TV). Status: <b id="syncSta">${syncCode()?esc(syncSta||'på'):'av'}</b></p><button class="primary" data-act="syncnow">Synk nå</button> <button data-act="synctog">${syncCode()?'Slå av':'Slå på'}</button></div>
    <div class="card"><h3>🕘 Fortsett å se</h3><p>${hist.length} oppføringer i historikken.</p><button data-act="clearhist" ${hist.length?'':'disabled'}>Tøm historikk</button></div>
    <div class="card"><h3>💾 Sikkerhetskopi / flytt til annen enhet</h3><p>Lagre kilder, favoritter, brukere og innstillinger i én fil, og last den inn på TV-boksen i stedet for å skrive inn alt med fjernkontrollen. <b>Filen inneholder innlogging til IPTV – slett den etterpå.</b></p><button class="primary" data-act="bk:save">Lagre til fil</button> <button data-act="bk:copy">Kopier som tekst</button> <button data-act="bk:load">Last inn fra fil …</button><input id="bkFile" type="file" accept=".json,.txt,application/json" hidden></div>
