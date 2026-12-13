@@ -7650,7 +7650,7 @@ function spVolSet(v){v=Math.max(0,Math.min(100,Math.round(v)));spSdk.vol=v;spSdk
   clearTimeout(spSdk.volD);spSdk.volD=setTimeout(()=>{const d=spState.pl&&spState.pl.device;spApi('/me/player/volume?volume_percent='+v+(d&&d.id?'&device_id='+encodeURIComponent(d.id):''),{method:'PUT'}).catch(e=>toast('Volum: '+e.message,4000))},250)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-spv]');if(!b)return;e.preventDefault();e.stopPropagation();const c=spVolCur(spState.pl);spVolSet((c==null?50:c)+(+b.dataset.spv))},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='spVol')spVolSet(+e.target.value)},true);
-function spNowDraw(){const el=$('spNow');if(!el)return;const pl=spState.pl,it=pl&&pl.item;
+function spNowDraw(){const el=$('spNow');if(!el)return;if(document.activeElement&&document.activeElement.id==='spVol'&&Date.now()-(spSdk.volT||0)<3000)return;const pl=spState.pl,it=pl&&pl.item;
   el.innerHTML=it?`<div class="spn-art" style="background-image:url('${esc(spArt(it,300))}')"></div><div class="spn-i"><span class="spn-k">${pl.is_playing?'NÅ SPILLES':'PAUSET'}</span><b>${esc(it.name)}</b><small>${spArtists(it)}${it.album?' · '+esc(it.album.name):''}</small>
     <i class="spn-bar"><em style="width:${it.duration_ms?Math.min(100,Math.round((pl.progress_ms||0)/it.duration_ms*100)):0}%"></em></i>
     <div class="spn-c"><button data-spc="prev" title="Forrige">⏮</button><button class="primary" data-spc="toggle">${pl.is_playing?'❚❚ Pause':'▶ Spill'}</button><button data-spc="next" title="Neste">⏭</button><button id="spDev" data-spdev="1"></button>${spVolHtml(pl)}</div></div>`
