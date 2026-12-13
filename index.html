@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=309;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=310;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7601,6 +7601,7 @@ if(DESKTOP){window.__spAccess=()=>spAccess();
     else if(o.err){spSdk.err=o.err;try{dlog('sp','PC-spiller feil: '+o.err)}catch(e){}}
     else spSdk.dev=null;
     if(curView==='spotify')try{spDevLbl()}catch(e){}}}
+setInterval(()=>{if(DESKTOP&&curView==='spotify')try{spDevLbl()}catch(e){}},2000);
 function spHelperEnsure(wait){if(!(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper)||!spOn())return Promise.resolve(false);
   if(!spSdk.hreq||Date.now()-spSdk.hreq>20000){spSdk.hreq=Date.now();IPTV_WIN.spHelper(true).then(r=>{if(r==='noedge'){spSdk.err='Fant ikke Microsoft Edge';toast('Spotify på PC-en trenger Microsoft Edge',6000)}}).catch(()=>{})}
   if(!wait||spSdk.dev)return Promise.resolve(!!spSdk.dev);
@@ -7640,7 +7641,7 @@ function spMini(){const m=$('spMini');if(!m)return;const pl=spState.pl;
   if(!spOn()||!pl||!pl.item){m.hidden=true;return}
   m.hidden=false;m.innerHTML=`<button class="spm-t" data-go="spotify">${spArt(pl.item,64)?`<img src="${esc(spArt(pl.item,64))}" alt="">`:SPI}<span><b>${esc(pl.item.name)}</b><small>${spArtists(pl.item)}</small></span></button><button class="spm-b" data-spc="toggle" title="Spill/pause">${pl.is_playing?'❚❚':'▶'}</button><button class="spm-b" data-spc="next" title="Neste">⏭</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-spc]');if(b){e.preventDefault();e.stopPropagation();spCmd(b.dataset.spc)}},true);
-function spDevLbl(){const el=$('spDev');if(!el)return;const pl=spState.pl,mine=localStorage.getItem('sp_devname'),act=pl&&pl.device&&pl.device.name;el.textContent='🔊 '+(mine||(spSdk.dev?'Eskedals Univers':'Velg enhet her'))+' ▾';el.title=act&&act!==mine?'Spiller nå på '+act:''}
+function spDevLbl(){const el=$('spDev');if(!el)return;try{if(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper){let h=$('spHst');if(!h){h=document.createElement('div');h.id='spHst';h.style.cssText='font-size:13px;color:#9aa0b6;margin-top:8px';el.parentNode.appendChild(h)}h.textContent='PC-spiller: '+(spSdk.dev?'✓ klar ('+(spSdk.hname||'denne PC-en')+')':spSdk.err?'feil – '+spSdk.err:spSdk.hreq?'starter … ('+Math.round((Date.now()-spSdk.hreq)/1000)+' s)':'ikke startet')}}catch(e){}const pl=spState.pl,mine=localStorage.getItem('sp_devname'),act=pl&&pl.device&&pl.device.name;el.textContent='🔊 '+(mine||(spSdk.dev?'Eskedals Univers':'Velg enhet her'))+' ▾';el.title=act&&act!==mine?'Spiller nå på '+act:''}
 function spNowDraw(){const el=$('spNow');if(!el)return;const pl=spState.pl,it=pl&&pl.item;
   el.innerHTML=it?`<div class="spn-art" style="background-image:url('${esc(spArt(it,300))}')"></div><div class="spn-i"><span class="spn-k">${pl.is_playing?'NÅ SPILLES':'PAUSET'}</span><b>${esc(it.name)}</b><small>${spArtists(it)}${it.album?' · '+esc(it.album.name):''}</small>
     <i class="spn-bar"><em style="width:${it.duration_ms?Math.min(100,Math.round((pl.progress_ms||0)/it.duration_ms*100)):0}%"></em></i>
