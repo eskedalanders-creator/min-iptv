@@ -5410,7 +5410,7 @@ function applyFilter(){
     if(g&&c.cat!==g)return false;
     if(rx&&!rx.test(c.lc))return false;
     if(liveProv>=0&&c.pv!==liveProv)return false;
-    if(liveFind){const f=foldS(c.lc);c._fm=liveFind.toks.filter(t=>f.includes(t)).length?1:0;if(liveFind.ta&&liveFind.ta.length&&liveFind.tb&&liveFind.tb.length?(liveFind.ta.some(t=>f.includes(t))&&liveFind.tb.some(t=>f.includes(t))):liveFind.toks.filter(t=>f.includes(t)).length>=2)c._fm=10;else if(liveFind.rx&&(c.no||c.lg==='no')&&liveFind.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(liveFind.boost){const bz=liveFind.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(liveFind.only&&!liveFind.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
+    if(liveFind){const L=liveFind,f=nrmT(c.lc),A=hasT(f,L.ta),B=hasT(f,L.tb);c._fm=(A||B)?1:0;if(A&&B)c._fm=10;else if(!(A||B)&&otherMatch(c.lc,L))return false;else if(L.rx&&(c.no||c.lg==='no')&&!isEvtCh(c)&&L.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(L.boost){const bz=L.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(L.only&&!L.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
     return true;
   };
   const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&KG_IDS.has(liveTab);
@@ -6365,6 +6365,24 @@ if(/Android.*(TV|AFT|BRAVIA|Chromecast|SHIELD)/i.test(navigator.userAgent))docum
 const foldS=x=>String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss');
 const STOPW=new Set('sk fk if bk il fc ac cf sc as rb vfl vfb tsg fsv ik sv real club the de la los las del and og united city'.split(' '));
 const teamTok=n=>foldS(n).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!STOPW.has(w));
+/* v302: smartere kampsøk – lagnavn-aliaser (Man Utd = Manchester United osv.), hele-ord-treff, og kanaler som viser en ANNEN kamp tas bort */
+const nrmT=s=>' '+foldS(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const hasT=(txt,l)=>!!(l&&l.length&&l.some(p=>txt.includes(' '+p+' ')));
+const AMBIG=new Set('manchester united city west athletic sporting borussia olympique dynamo sheffield queens park rangers real inter paris saint hotspur town county rovers wanderers albion'.split(' '));
+const TEAM_AL=[['manchester united','man united','man utd','manchester utd','mufc','man u'],['manchester city','man city','mcfc'],['crystal palace','c palace','palace','cpfc'],['tottenham','tottenham hotspur','spurs'],['wolverhampton','wolves'],['nottingham forest','nottm forest','nott m forest','notts forest','n forest'],['west ham','west ham united'],['west brom','west bromwich','west bromwich albion','wba'],['sheffield united','sheff utd','sheffield utd'],['sheffield wednesday','sheff wed'],['queens park rangers','qpr'],['brighton','brighton hove albion'],['newcastle','newcastle united'],['leeds','leeds united'],['leicester','leicester city'],['ipswich','ipswich town'],['bournemouth','afc bournemouth'],['aston villa','villa'],['bayern','bayern munchen','bayern munich','fc bayern'],['dortmund','borussia dortmund','bvb'],['monchengladbach','gladbach','m gladbach'],['leverkusen','bayer leverkusen'],['psg','paris saint germain','paris sg','paris st germain'],['atletico madrid','atletico','atleti','atl madrid'],['real madrid'],['inter','inter milan','internazionale'],['ac milan','milan'],['bodo glimt','bodo','glimt'],['rosenborg','rbk'],['brann','sk brann'],['molde'],['mainz','mainz 05'],['freiburg','sc freiburg']];
+function teamAl(n){const k=nrmT(n).trim(),o=new Set();if(k&&k.length>2)o.add(k);
+  const x=k.replace(/\bman\b/g,'manchester').replace(/\butd\b/g,'united');if(x!==k)o.add(x);
+  for(const g of TEAM_AL)if(g.some(a=>a===k||a===x||(' '+k+' ').includes(' '+a+' ')&&a.length>=6))g.forEach(a=>o.add(a));
+  teamTok(n).filter(w=>!AMBIG.has(w)).forEach(w=>o.add(w));
+  return [...o].filter(a=>a.length>=3&&!AMBIG.has(a))}
+/* tekst som tydelig er en annen kamp: «Mainz - Freiburg», «X v Y», «X vs Y» uten noen av lagene våre */
+const VS_SKIP=/^(hd|fhd|uhd|sd|raw|backup|live|direkte|studio|oppvarming|magasin|highlights|hoydepunkter|sending|preview|ekstra|extra|news|nyheter|show|kveld|kanal|multi|replay|reprise)$/;
+const FB_KW=/fotball|football|soccer|liga|league|bundesliga|serie a|ligue|cup|pokal|eredivisie|championship|uefa|premier|ppv|event|next|live/;
+function otherMatch(raw,F){const f=foldS(raw||'');if(!FB_KW.test(f))return false;
+  const re=/([a-z]{3,})\s+(?:-|–|—|v|vs\.?)\s+([a-z]{3,})/g;let m,hit=false;
+  while((m=re.exec(f))){if(!VS_SKIP.test(m[1])&&!VS_SKIP.test(m[2])){hit=true;break}}
+  if(!hit)return false;const n=nrmT(raw);return !hasT(n,F.ta)&&!hasT(n,F.tb)}
+const isEvtCh=c=>/\bppv\b|\bevent|\bevt\b|\bkamp ?\d/i.test(c.lc||'');
 /* Hvem viser kampen i Norge (rettighetshavere) */
 function noRights(lg,a,b){const t=(lg||'')+' '+a+' '+b;
   if(/nations league|landskamp|vm-kval|em-kval|world cup|friendly|\bvm\b|\bem\b/i.test(lg||''))return /viaplay|\bv ?sport|viasport/i;
@@ -6377,14 +6395,15 @@ function noRights(lg,a,b){const t=(lg||'')+' '+a+' '+b;
   return /viaplay|\bv ?sport|viasport|tv ?2 ?sport/i}
 function setFind(a,b,lg,t,st){
   if(st==='post'||(t&&Date.now()>t+170*60000)){toast('Kampen er ferdig – kampkanalene sender ikke lenger',4500);return}
-  let toks=[...new Set([...teamTok(a),...teamTok(b)])];
-  if(!toks.length)toks=[foldS(a).split(' ')[0],foldS(b).split(' ')[0]].filter(x=>x&&x.length>2);
-  const F={label:a+' – '+b,toks,ta:teamTok(a),tb:teamTok(b),rx:noRights(lg,a,b),t:t||0,boost:null,guess:true};
+  const ta=teamAl(a),tb=teamAl(b),toks=[...new Set([...ta,...tb])];
+  const F={label:a+' – '+b,toks,ta,tb,rx:noRights(lg,a,b),t:t||0,boost:null,guess:true};
   goLive({tab:'all',find:F});$('q').value='';
   /* v289: let først i programguiden – spill bare av når vi vet hvor kampen går (maks 7 s venting) */
   toast('Leter etter kampen i programguiden …',2500);
-  let played=false;const fb=setTimeout(()=>{if(liveFind===F&&!played&&filtered.length){played=true;selectLive(filtered[0],true)}},7000);
-  findRefine(F).then(()=>{clearTimeout(fb);if(liveFind!==F)return;const top=filtered[0];if(top&&(!played||current!==top)){played=true;selectLive(top,true)}}).catch(()=>{clearTimeout(fb)});
+  /* v302: start aldri en tilfeldig PPV-/eventkanal. Spill av før søket er ferdig bare når kanalnavnet viser begge lagene. */
+  let played=false;const fb=setTimeout(()=>{const top=filtered[0];if(liveFind===F&&!played&&top&&top._fm>=10){played=true;selectLive(top,true)}},7000);
+  findRefine(F).then(()=>{clearTimeout(fb);if(liveFind!==F)return;const top=filtered[0];if(!top||(played&&current===top))return;
+    if(F.only||!isEvtCh(top)){played=true;selectLive(top,true)}else toast('Fant ikke kampen sikkert – velg kanal i listen',4500)}).catch(()=>{clearTimeout(fb)});
 }
 /* v287: let i programguiden (EPG) etter kampen – riktig kanal først, kanaler med annen sport (håndball osv.) tas bort */
 const OTHER_SPORT=/h[aå]ndball|handball|golf|tennis|ishockey|hockey|\bnhl\b|sykkel|cycling|alpint|langrenn|skiskyting|hopp|biathlon|darts|boksing|boxing|\bufc\b|\bmma\b|formel|formula|motogp|nascar|\bnfl\b|\bnba\b|basket|volleyball|snooker|bandy|friidrett|athletics|curling|rally|speedway|trav|galopp/i;
@@ -6392,15 +6411,18 @@ async function findRefine(F){
   if(epgOff()||liveFind!==F)return;
   const T=F.t||Date.now(),lo=T-100*60000,hi=T+150*60000;
   const sportish=c=>/sport|tv ?2|viaplay|v ?sport|eurosport|\bmax\b|dazn|zebra|premium|direkte/i.test(c.lc||'');
-  const cand=[...new Set([...filtered.slice(0,24),...DB.live.filter(c=>visible(c)&&(c.no||c.lg==='no')&&sportish(c)&&!c.dup).slice(0,30)])].slice(0,45);
-  window.__epgPar=6;
-  const boost={},has=(txt,tk)=>tk&&tk.length&&tk.some(x=>txt.includes(x));
+  /* v302: let gjennom alle aktuelle sportskanaler og PPV-/eventkanaler, ikke bare de 30 første */
+  const pri=c=>(hasT(nrmT(c.lc),F.toks)?4:0)+(F.rx&&F.rx.test(c.lc)?2:0)+(isEvtCh(c)?1:0);
+  const pool=DB.live.filter(c=>visible(c)&&!c.dup&&((c.no||c.lg==='no')&&sportish(c)||isEvtCh(c)&&/viaplay|v ?sport|tv ?2|\bno\b|nordic/i.test(c.lc))).sort((x,y)=>pri(y)-pri(x));
+  const cand=[...new Set([...filtered.slice(0,24),...pool.slice(0,80)])].slice(0,100);
+  window.__epgPar=8;
+  const boost={},has=(txt,tk)=>hasT(txt,tk);
   await Promise.all(cand.map(c=>epgGet(c).then(l=>{
     const near=(l||[]).filter(x=>x.e>lo&&x.s<hi);if(!near.length)return;
     let best=0,other=false;
-    for(const x of near){const txt=foldS(x.t+' '+(x.d||''));const A=has(txt,F.ta),B=has(txt,F.tb);
+    for(const x of near){const txt=nrmT(x.t+' '+(x.d||''));const A=has(txt,F.ta),B=has(txt,F.tb);
       if(A&&B)best=Math.max(best,30);else if((A||B)&&/fotball|football|soccer|champions|europa|conference|liga|league|cup|vm|em\b|landskamp/i.test(txt))best=Math.max(best,18);else if(A||B)best=Math.max(best,8);
-      else if(x.s<=T+15*60000&&x.e>=T&&OTHER_SPORT.test(x.t))other=true}
+      else if(x.s<=T+15*60000&&x.e>=T&&(OTHER_SPORT.test(x.t)||otherMatch(x.t,F)))other=true}
     if(best)boost[c.key]=best;else if(other)boost[c.key]=-1;
   }).catch(()=>{})));
   window.__epgPar=2;
