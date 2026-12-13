@@ -4761,7 +4761,7 @@ setTimeout(()=>{if(!vlcOk())return;const b=$('ovVlc');if(b){b.style.display='';b
 const VA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:100},LSget('vlcAud',{}));
 const vaSet=(k,v)=>{const o=VA();o[k]=v;LSset('vlcAud',o)};
 function vlcArgs(ctx){const a=VA(),kid=!!mpIt(ctx).kid;
-  const r=['--audio-language='+(kid?'nor,nob,no,swe,dan,eng':'any'),'--sub-language=nor,nob,no,nb,nno,swe,sv,dan,da,eng,en','--sub-text-scale='+(+a.scale||100)];
+  const r=['--audio-language='+(kid?'nor,nob,no,swe,dan,eng':'any'),'--sub-language=nor,nob,no,nb,nno,swe,sv,dan,da,eng,en','--sub-text-scale='+(+a.scale||100),'--key-leave-fullscreen=Shift+F11','--key-quit=Esc','--key-toggle-fullscreen=F11'];
   if(a.spdif)r.push('--spdif','--mmdevice-passthrough=2');
   if(a.stereo)r.push('--stereo-mode=1');
   if(a.tale)r.push('--audio-filter=compressor','--compressor-rms-peak=0.2','--compressor-attack=25','--compressor-release=100','--compressor-threshold=-18','--compressor-ratio=3','--compressor-knee=4','--compressor-makeup-gain=6');
