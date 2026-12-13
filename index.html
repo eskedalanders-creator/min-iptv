@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=308;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=309;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7582,7 +7582,8 @@ async function spLogin(){const cid=spCid();if(!cid)return toast('Spotify-nøkkel
 function spQR(el,text){const draw=()=>{try{el.innerHTML='';new QRCode(el,{text,width:240,height:240,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L})}catch(e){el.innerHTML='<span class="muted">QR-kode utilgjengelig – bruk «Logg inn her».</span>'}};
   if(window.QRCode)return draw();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=draw;s.onerror=()=>{el.innerHTML='<span class="muted">QR-kode utilgjengelig – bruk «Logg inn her».</span>'};document.head.appendChild(s)}
 /* avspilling i nettleseren (krever Widevine – virker i Chrome/Edge, ikke i Android-appen eller Windows-appen) */
-function spSdkInit(){if(NATIVE||!spOn()||spSdk.player||spSdk.loading)return;spSdk.loading=true;
+function spSdkInit(){if(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper){if(curView==='spotify')spHelperEnsure();return}
+  if(NATIVE||!spOn()||spSdk.player||spSdk.loading)return;spSdk.loading=true;
   window.onSpotifyWebPlaybackSDKReady=()=>{try{const p=new Spotify.Player({name:'Eskedals Univers'+(TVM?' (TV)':''),getOAuthToken:cb=>spAccess().then(cb).catch(()=>{}),volume:.8});
     p.addListener('ready',({device_id})=>{spSdk.dev=device_id;spSdk.err='';if(curView==='spotify')spDevLbl()});
     p.addListener('not_ready',()=>{spSdk.dev=null});
@@ -7590,6 +7591,20 @@ function spSdkInit(){if(NATIVE||!spOn()||spSdk.player||spSdk.loading)return;spSd
     p.addListener('player_state_changed',()=>spPoll(true));
     p.connect();spSdk.player=p}catch(e){spSdk.err=e.message}};
   const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{spSdk.err='kunne ikke laste';spSdk.loading=false};document.head.appendChild(s)}
+
+/* v309: Windows-appen spiller Spotify selv – via en usynlig Edge-spiller som appen starter */
+if(DESKTOP){window.__spAccess=()=>spAccess();
+  window.__spHelperState=o=>{o=o||{};if(o.dev){spSdk.dev=o.dev;spSdk.err='';spSdk.hname=o.name;
+      if(!localStorage.getItem('sp_dev_helper')){spRemember(o.dev,o.name);localStorage.setItem('sp_dev_helper','1')}
+      else if(localStorage.getItem('sp_devname')===o.name)localStorage.setItem('sp_dev',o.dev);
+      try{dlog('sp','PC-spiller klar')}catch(e){}}
+    else if(o.err){spSdk.err=o.err;try{dlog('sp','PC-spiller feil: '+o.err)}catch(e){}}
+    else spSdk.dev=null;
+    if(curView==='spotify')try{spDevLbl()}catch(e){}}}
+function spHelperEnsure(wait){if(!(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper)||!spOn())return Promise.resolve(false);
+  if(!spSdk.hreq||Date.now()-spSdk.hreq>20000){spSdk.hreq=Date.now();IPTV_WIN.spHelper(true).then(r=>{if(r==='noedge'){spSdk.err='Fant ikke Microsoft Edge';toast('Spotify på PC-en trenger Microsoft Edge',6000)}}).catch(()=>{})}
+  if(!wait||spSdk.dev)return Promise.resolve(!!spSdk.dev);
+  return new Promise(res=>{const t0=Date.now(),iv=setInterval(()=>{if(spSdk.dev||Date.now()-t0>wait){clearInterval(iv);res(!!spSdk.dev)}},300)})}
 /* enheter og avspilling */
 async function spDevices(){try{const j=await spApi('/me/player/devices');spState.devs=(j&&j.devices)||[]}catch(e){spState.devs=spState.devs||[]}return spState.devs}
 /* v223: spill alltid på DENNE enheten – valget huskes per enhet (synkes ikke) */
@@ -7602,7 +7617,7 @@ async function spTarget(){const devs=await spDevices();const pref=localStorage.g
   if(spIsPhone()){const ph=devs.filter(x=>/smartphone|tablet/i.test(x.type));if(ph.length===1){spRemember(ph[0].id,ph[0].name);return{id:ph[0].id}}}
   return{ask:true}}
 function spRemember(id,name){try{localStorage.setItem('sp_dev',id);localStorage.setItem('sp_devname',name||'')}catch(e){}}
-async function spPlay(body){try{const t=await spTarget();
+async function spPlay(body){try{if(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.spHelper&&!spSdk.dev)await spHelperEnsure(9000);const t=await spTarget();
     if(t.ask){toast('Velg hvor musikken skal spille på denne skjermen – appen husker valget',5000);spDevPick(()=>spPlay(body));return}
     if(t.missing){toast('Spotify er ikke åpen på «'+t.missing+'». Åpne Spotify der – eller velg en annen enhet.',7000);spDevPick(()=>spPlay(body));return}
     await spApi('/me/player/play?device_id='+encodeURIComponent(t.id),{method:'PUT',body});
