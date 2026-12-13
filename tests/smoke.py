@@ -31,6 +31,7 @@ setTimeout(async function(){
     /* 3: hovedsider */
     for(const v of ['home','live','movies','series','fotball','settings']){
       try{showView(v,true);await wait(250);const el=document.getElementById('v-'+v);ok('side '+v,el&&el.classList.contains('on'))}catch(e){ok('side '+v,false,String(e))}}
+    try{spOpen=null;showView('fotball',true);await wait(300);ok('sport: kamp-rad finnes',!!document.getElementById('spLive'))}catch(e){ok('sport: kamp-rad',false,String(e))}
     showView('home',true);await wait(300);
     /* 5a: pil ned fra toppmenyen */
     try{const b=document.querySelector('#nfM .nfm-b');b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await wait(400);
