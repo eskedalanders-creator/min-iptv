@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=311;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=312;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7805,16 +7805,28 @@ function rdPlay(s){if(!s)return;rdStop();rdCur=s;rdStat='Kobler til …';
   if((s.hls||/\.m3u8(\?|$)/i.test(u))&&!rdAud.canPlayType('application/vnd.apple.mpegurl')&&window.Hls&&Hls.isSupported()){rdHls=new Hls();rdHls.loadSource(u);rdHls.attachMedia(rdAud)}else rdAud.src=u;
   rdAud.play().catch(e=>{if(!rdCur||rdCur!==s)return;rdStat=e&&e.name==='NotAllowedError'?'Trykk på kanalen en gang til for å starte':'Kanalen svarer ikke akkurat nå – prøv en annen';rdNowDraw()});
   try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio',artwork:s.favicon?[{src:s.favicon}]:[]})}catch(e){}
-  try{localStorage.setItem('radio_last',JSON.stringify({stationuuid:s.stationuuid,name:s.name,url_resolved:s.url_resolved,favicon:s.favicon,hls:s.hls}))}catch(e){}
+  try{const o={stationuuid:s.stationuuid,name:s.name,url_resolved:s.url_resolved,favicon:s.favicon,hls:s.hls,tags:s.tags,g:s.g,cc:s.cc};localStorage.setItem('radio_last',JSON.stringify(o));let h=[];try{h=JSON.parse(localStorage.getItem('radio_last_h')||'[]')}catch(x){}h=[o].concat(h.filter(x=>x.stationuuid!==o.stationuuid)).slice(0,14);localStorage.setItem('radio_last_h',JSON.stringify(h))}catch(e){}
+  try{if(rdAud)rdAud.volume=rdVolGet()/100}catch(e){}
   rdMini();rdNowDraw()}
 document.addEventListener('play',e=>{if(e.target&&e.target.tagName==='VIDEO'&&rdCur)rdStop()},true);
-const rdLogo=(s,c)=>s.favicon?`<span class="${c}" style="background-image:url('${esc(s.favicon)}')"></span>`:`<span class="${c} rd-e">${RDI}</span>`;
+const rdIni=n=>{const w=String(n||'').replace(/^(radio|the)\s+/i,'').split(/[\s\-–|]+/).filter(Boolean);return (w[0]&&/^(nrk|bbc|p\d+)$/i.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0]||'R').slice(0,9)};
+const rdHue=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))%360;return h};
+const rdLogo=(s,c)=>`<span class="${c} rdlg" style="--h:${rdHue(s.name)}"><i>${esc(rdIni(s.name))}</i>${s.favicon?`<em style="background-image:url('${esc(s.favicon)}')"></em>`:''}</span>`;
 function rdMini(){const m=$('rdMini');if(!m)return;if(!rdCur){m.hidden=true;return}m.hidden=false;
   m.innerHTML=`<button class="spm-t" data-go="radio">${rdLogo(rdCur,'rdm-l')}<span><b>${esc(rdCur.name)}</b><small>Radio · direkte</small></span></button><button class="spm-b" data-rdstop="1" title="Stopp">■</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rdstop]');if(b){e.preventDefault();e.stopPropagation();rdStop()}},true);
-function rdNowDraw(){const el=$('rdNow');if(!el)return;const s=rdCur;
-  el.innerHTML=s?`${rdLogo(s,'rdn-l')}<div class="spn-i"><span class="spn-k" style="color:#ff8a3d">${rdStat?esc(rdStat):'● DIREKTE'}</span><b>${esc(s.name)}</b><small>${esc((s.tags||'').split(',').slice(0,4).join(' · '))}</small><div class="spn-c"><button class="primary" data-rdstop="1">■ Stopp</button><button data-rdfav="${esc(s.stationuuid)}">${rdFav().includes(s.stationuuid)?'★ Favoritt':'☆ Legg til favoritt'}</button></div></div>`
-   :`<span class="rdn-l rd-e">${RDI}</span><div class="spn-i"><span class="spn-k" style="color:#ff8a3d">RADIO</span><b>Velg en kanal under</b><small>NRK, P4, Radio Norge og mange flere – direkte over nettet.</small></div>`}
+function rdVolGet(){const v=+localStorage.getItem('radio_vol');return isFinite(v)&&localStorage.getItem('radio_vol')!=null?v:80}
+function rdVolSet(v){v=Math.max(0,Math.min(100,Math.round(v)));try{localStorage.setItem('radio_vol',String(v))}catch(e){}try{if(rdAud)rdAud.volume=v/100}catch(e){}const r=$('rdVol'),n=$('rdVolN');if(r&&+r.value!==v)r.value=v;if(n)n.textContent=v+'%'}
+function rdNowDraw(){const el=$('rdNow');if(!el)return;const s=rdCur;el.classList.toggle('on',!!s);el.classList.toggle('busy',!!(s&&rdStat));
+  const vol=`<span class="spvol rdvol"><button type="button" data-rdv="-10" title="Lavere">🔉</button><input type="range" id="rdVol" min="0" max="100" step="2" value="${rdVolGet()}" aria-label="Volum"><button type="button" data-rdv="10" title="Høyere">🔊</button><b id="rdVolN">${rdVolGet()}%</b></span>`;
+  if(s){el.style.setProperty('--h',rdHue(s.name));el.innerHTML=`<div class="rdn-bg"${s.favicon?` style="background-image:url('${esc(s.favicon)}')"`:''}></div>${rdLogo(s,'rdn-l')}<div class="spn-i"><span class="spn-k rdn-k">${rdStat?esc(rdStat):'<i class="rdeq"><i></i><i></i><i></i><i></i></i> DIREKTE'}</span><b>${esc(s.name)}</b><small>${esc(rdSub(s)||(s.tags||'').split(',').slice(0,3).join(' · '))}</small><div class="spn-c"><button class="primary" data-rdstop="1">■ Stopp</button><button data-rdfav="${esc(s.stationuuid)}">${rdFav().includes(s.stationuuid)?'★ Favoritt':'☆ Favoritt'}</button>${vol}</div></div>`;return}
+  let last=null;try{last=JSON.parse(localStorage.getItem('radio_last')||'null')}catch(e){}
+  el.style.removeProperty('--h');
+  el.innerHTML=last&&last.stationuuid?`<div class="rdn-bg"${last.favicon?` style="background-image:url('${esc(last.favicon)}')"`:''}></div>${rdLogo(last,'rdn-l')}<div class="spn-i"><span class="spn-k rdn-k">FORTSETT DER DU SLAPP</span><b>${esc(last.name)}</b><small>Trykk for å høre direkte – eller velg en kanal under</small><div class="spn-c"><button class="primary" data-rdlast="1">▶ Spill ${esc(last.name)}</button>${vol}</div></div>`
+   :`<span class="rdn-l rd-e">${RDI}</span><div class="spn-i"><span class="spn-k rdn-k">RADIO</span><b>Velg en kanal under</b><small>NRK, P4, Radio Norge og mange flere – direkte over nettet.</small></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rdv]');if(b){e.preventDefault();e.stopPropagation();rdVolSet(rdVolGet()+(+b.dataset.rdv));return}
+  const l=e.target.closest('[data-rdlast]');if(l){e.preventDefault();e.stopPropagation();try{const o=JSON.parse(localStorage.getItem('radio_last')||'null');const f=(rdList||[]).find(x=>x.stationuuid===o.stationuuid)||o;rdPlay(f)}catch(x){}}},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rdVol')rdVolSet(+e.target.value)},true);
 const rdCard=s=>`<button class="spc rdc" data-rd="${esc(s.stationuuid)}">${rdLogo(s,'spc-a rdc-l')}<b>${esc(s.name)}</b><small>${esc(rdSub(s))}</small></button>`;
 let rdTab=localStorage.getItem('radio_tab')||'alle';
 async function renderRadio(){const el=$('v-radio');if(!el)return;
@@ -7841,9 +7853,19 @@ async function renderRadio(){const el=$('v-radio');if(!el)return;
       no:()=>sec('NRK',nrk)+sec('P4-gruppen',p4)+sec('Andre norske kanaler',no,q?999:120),
       en:()=>sec('BBC',bbc)+sec('Storbritannia og Irland',uk,q?999:80)+sec('USA',us,q?999:80)+sec('Australia og Canada',en,q?999:40),
       jul:()=>julS||'<p class="muted">Ingen julekanaler funnet.</p>'};
-    T.alle=()=>sec('★ Dine favoritter',fav)+(julTid?julS:'')+T.no()+T.en()+(julTid?'':julS);
+    const row=(t,a,max,tab)=>a.length?`<div class="rdsec"><div class="rdsec-h"><h3>${t}</h3>${tab&&a.length>(max||18)?`<button class="rdall" data-rtab2="${tab}">Vis alle ${a.length} ›</button>`:''}</div><div class="rdrow">${a.slice(0,max||18).map(rdCard).join('')}</div></div>`:'';
+    const hist=(()=>{try{return JSON.parse(localStorage.getItem('radio_last_h')||'[]').map(o=>L.find(x=>x.stationuuid===o.stationuuid)||o).filter(hit)}catch(e){return[]}})();
+    const TOP=['nrk p1','nrk p3','p4 norge','nrk p2','radio norge','p5 hits','p7 klem','nrk mp3','nrk alltid nyheter','p9 retro','nrk sport','radio rock','p10 country','nrk jazz','nrk klassisk','p8 pop','nrk p3 musikk','nrk folkemusikk'];
+    const top=TOP.map(n=>H.find(s=>s.g==='no'&&s.name.toLowerCase()===n)).filter(Boolean);
+    const dd=a=>{const seen=new Map(),out=[];for(const s of a){const k=(s.favicon||'')+'|'+s.name.toLowerCase().replace(/[^a-z]/g,'').slice(0,10);const n=seen.get(s.favicon||s.name)||0;if(seen.has(k)||n>=2)continue;seen.set(k,1);seen.set(s.favicon||s.name,n+1);out.push(s)}return out};
+    const julR=row('🎄 Jul på radio',dd(jul),24,'jul');
+    T.alle=()=>q?(sec('★ Dine favoritter',fav)+T.no()+T.en()+julS):(
+      row('★ Dine favoritter',fav,30)+row('🕘 Sist hørt',hist,14)+row('🔥 Mest populære i Norge',top,18)+(julTid?julR:'')
+      +row('NRK',nrk,18,'no')+row('P4-gruppen',p4,18,'no')+row('Andre norske kanaler',no,18,'no')
+      +row('BBC',bbc,18,'en')+row('Storbritannia og Irland',uk,18,'en')+row('USA',us,18,'en')+(julTid?'':julR));
     B.innerHTML=(T[rdTab]||T.alle)()||'<p class="muted">Ingen kanaler funnet.</p>'};
   draw('');let qt=0;$('rdQ').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>draw(e.target.value),200)};
+  $('rdBody').addEventListener('click',e=>{const b=e.target.closest('[data-rtab2]');if(!b)return;e.stopPropagation();const t=$('rdTabs').querySelector(`[data-rtab="${b.dataset.rtab2}"]`);if(t)t.click();$('v-radio').scrollTo({top:0,behavior:'smooth'})},true);
   $('rdTabs').onclick=e=>{const b=e.target.closest('[data-rtab]');if(!b)return;rdTab=b.dataset.rtab;try{localStorage.setItem('radio_tab',rdTab)}catch(x){}$('rdTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw($('rdQ').value)};
   el.onclick=e=>{const fb=e.target.closest('[data-rdfav]');if(fb){const id=fb.dataset.rdfav,f=rdFav(),i=f.indexOf(id);if(i<0)f.push(id);else f.splice(i,1);localStorage.setItem('radio_fav',JSON.stringify(f));try{fsSoon&&fsSoon()}catch(x){}rdNowDraw();draw($('rdQ').value);return}
     const c=e.target.closest('[data-rd]');if(!c)return;const s=L.find(x=>x.stationuuid===c.dataset.rd);if(s)rdPlay(s)}}
@@ -9043,6 +9065,36 @@ body.hscr header,body.hscr:has(#v-home.on) header{background:linear-gradient(180
 .spvol button:focus{outline:2px solid #1ed760!important;border-radius:8px}
 .spvol input[type=range]{width:clamp(110px,10vw,180px);accent-color:#1ed760;cursor:pointer}
 .spvol b{font:700 13px/1 system-ui;color:#cfd3e2;min-width:38px;text-align:right}
+
+/* ===================== v312: radio ===================== */
+.rdlg{position:relative;overflow:hidden;background:linear-gradient(145deg,hsl(var(--h) 55% 30%),hsl(calc(var(--h) + 40) 60% 16%))!important;display:grid!important;place-items:center}
+.rdlg>i{font:900 clamp(13px,1.1vw,18px)/1.05 system-ui;font-style:normal;color:#fff;text-align:center;padding:0 8px;letter-spacing:.02em;text-shadow:0 2px 8px rgba(0,0,0,.4);word-break:break-word}
+.rdlg>em{position:absolute;inset:0;background:#fff center/cover no-repeat}
+.rdsec{margin:8px 0 22px}
+.rdsec-h{display:flex;align-items:baseline;gap:14px;margin:0 0 2px}
+.rdsec-h h3{margin:0;font:800 clamp(18px,1.35vw,24px)/1.2 system-ui;color:#fff}
+.rdall{background:none!important;border:0!important;color:#ff9a55!important;font:700 14px/1 system-ui!important;padding:6px 8px!important;cursor:pointer;box-shadow:none!important}
+.rdall:focus,.rdall:hover{color:#fff!important;text-decoration:underline}
+.rdrow{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;padding:12px 4px 16px;scrollbar-width:none;scroll-behavior:smooth}
+.rdrow::-webkit-scrollbar{display:none}
+.rdrow .rdc{flex:0 0 clamp(140px,9.6vw,176px)}
+.rdc{transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,border-color .2s}
+.rdc:hover,.rdc:focus{transform:translateY(-3px) scale(1.05);border-color:#fff!important;box-shadow:0 0 0 3px #fff,0 16px 34px rgba(0,0,0,.5)!important;outline:none!important;z-index:2}
+.rdc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* «nå spilles» */
+#rdNow{position:relative;overflow:hidden;isolation:isolate}
+#rdNow .rdn-bg{position:absolute;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(50px) saturate(1.4);opacity:.35;transform:scale(1.2)}
+#rdNow.on{background:linear-gradient(120deg,hsl(var(--h,24) 60% 22% / .9),rgba(12,13,20,.92) 60%)!important;border-color:hsl(var(--h,24) 70% 50% / .45)!important}
+#rdNow .rdn-l{box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.rdn-k{color:#ff8a3d!important;display:inline-flex;align-items:center;gap:8px}
+.rdeq{display:inline-flex;align-items:flex-end;gap:2px;height:14px;font-style:normal}
+.rdeq i{width:3px;background:#ff8a3d;border-radius:1px;animation:rdEq 1s ease-in-out infinite}
+.rdeq i:nth-child(2){animation-delay:-.4s}.rdeq i:nth-child(3){animation-delay:-.7s}.rdeq i:nth-child(4){animation-delay:-.2s}
+@keyframes rdEq{0%,100%{height:3px}50%{height:14px}}
+#rdNow.busy .rdeq{display:none}
+.rdvol input[type=range]{accent-color:#ff8a3d}
+.rdvol button:focus{outline-color:#ff8a3d!important}
 </style>
 <script id="knkjs">
 (function(){
