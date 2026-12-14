@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=313;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=314;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5181,7 +5181,11 @@ const chanBadNow=()=>{const b=LSget('chanBad',{}),now=Date.now();for(const k in 
 const FOC='button:not([disabled]),[tabindex]:not([tabindex="-1"]),a[href],input:not([type=hidden]),select,textarea,[data-k],[data-go],[data-act]';
 const isVis=el=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden'};
 function firstFocus(){const root=document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on')?$('aiP'):null)||$('v-'+curView)||document.body;
-  return [...root.querySelectorAll(FOC)].find(el=>isVis(el)&&!el.closest('#nfM'))||null}
+  const hb=(document.querySelector('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  const ok=el=>isVis(el)&&!el.closest('#nfM,header')&&el.getAttribute('tabindex')!=='-1'&&!el.closest('[aria-hidden="true"]')&&!(el.classList.contains('ic')&&el.closest('.ch'));
+  const L=[...root.querySelectorAll(FOC)].filter(ok);
+  const f=L.find(el=>el.getBoundingClientRect().top>=hb-4)||L[0]||null;
+  if(f&&f.tabIndex<0)f.tabIndex=0;return f}
 const KS={n:0,t:0};
 document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov')&&$('ov').classList.contains('on'))return;const a0=document.activeElement,y0=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
   setTimeout(()=>{const a1=document.activeElement,y1=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
@@ -5191,6 +5195,29 @@ document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov
       stat('n',curView,'stuck');dlog('nav','fastlåst i '+curView+' på '+(a1?(a1.id||a1.className||a1.tagName):'-')+' '+e.key);
       if(f&&(lost||a1.closest('#nfM'))){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(_){}toast('Markøren er flyttet inn på siden – bruk pilene herfra',3500)}
       else if(f&&a1!==f){toast('Kommer du ikke videre? Trykk Tilbake for menyen øverst',3500)}}},140)},true);
+
+/* ===================== v314: fjernkontroll overalt ===================== */
+/* Innstillinger i to kolonner: ned fra bunnen av venstre kolonne går til toppen av høyre, og opp tilbake */
+window.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;const t=document.activeElement;if(!t||!t.classList||!t.classList.contains('setrow'))return;
+  const rows=[...t.parentElement.querySelectorAll('.setrow')].filter(x=>x.offsetParent),i=rows.indexOf(t),r=t.getBoundingClientRect();
+  if(e.key==='ArrowDown'){const below=rows.find(x=>{const q=x.getBoundingClientRect();return q.top>r.top+4&&Math.abs(q.left-r.left)<40});if(below)return;const n=rows[i+1];if(n){e.preventDefault();e.stopImmediatePropagation();n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}}
+  else{const above=rows.find(x=>{const q=x.getBoundingClientRect();return q.top<r.top-4&&Math.abs(q.left-r.left)<40});if(above)return;const p=rows[i-1];if(p&&p.getBoundingClientRect().left<r.left-40){e.preventDefault();e.stopImmediatePropagation();p.focus({preventScroll:true});p.scrollIntoView({block:'nearest'})}}},true);
+/* Fokus-vakt: blir siden tegnet på nytt mens du blar (nye kanaler, oppdatering), settes markøren tilbake der du var – i stedet for å forsvinne */
+(function(){let last=null,info=null,lastKey=0;
+  addEventListener('keydown',e=>{if(/^(Arrow|Enter)/.test(e.key))lastKey=Date.now()},true);
+  const keyOf=t=>{const d=t.dataset||{};return ['k','key','find','rd','pcs','pce','go','rtab','spc','act'].map(a=>d[a]?'[data-'+a+'="'+CSS.escape(d[a])+'"]':'').find(Boolean)||''};
+  document.addEventListener('focusin',e=>{const t=e.target;if(!t||t===document.body||!t.getBoundingClientRect)return;last=t;
+    const s=t.closest('section,.rdsec,.spl,.sgrid,#list,.dx-more,.spn-c,.pcel,#setList,.nfrow');const h=s&&s.querySelector('h2,h3');const c=String(t.className||'').split(' ')[0];
+    const r=t.getBoundingClientRect();info={id:t.id,key:keyOf(t),sec:s?(s.id?'#'+s.id:'')||(h?h.textContent.trim():''):'',cls:c,idx:s&&c?[...s.querySelectorAll('.'+CSS.escape(c))].indexOf(t):-1,x:r.left+r.width/2,y:r.top+r.height/2,view:curView}},true);
+  setInterval(()=>{const a=document.activeElement;if(a&&a!==document.body)return;if(!last||!info||Date.now()-lastKey>90000)return;
+    if(last.isConnected&&isVis(last))return;if($('ov')&&$('ov').classList.contains('on'))return;if(info.view!==curView){last=null;return}
+    const root=document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on')?$('aiP'):null)||$('v-'+curView);if(!root)return;
+    let f=null;try{if(info.id)f=root.querySelector('#'+CSS.escape(info.id));if(!f&&info.key)f=root.querySelector(info.key);
+      if(!f&&info.sec&&info.cls){const secs=[...root.querySelectorAll('section,.rdsec,.spl,.sgrid,#list,.dx-more,.spn-c,.pcel,#setList,.nfrow')];const s=secs.find(x=>(x.id&&'#'+x.id===info.sec)||((x.querySelector('h2,h3')||{}).textContent||'').trim()===info.sec);
+        if(s){const L=[...s.querySelectorAll('.'+CSS.escape(info.cls))];f=L[Math.min(Math.max(info.idx,0),L.length-1)]||null}}
+      if(!f){const p=document.elementFromPoint(info.x,info.y);f=p&&p.closest&&p.closest(FOC)}}catch(x){}
+    if(!f||!isVis(f))f=firstFocus();if(!f)return;if(f.tabIndex<0&&!/BUTTON|A|INPUT|SELECT|TEXTAREA/.test(f.tagName))f.tabIndex=0;
+    f.focus({preventScroll:true});try{f.scrollIntoView({block:'nearest',inline:'nearest'})}catch(x){}try{dlog('nav','fokus gjenopprettet i '+curView)}catch(x){}},400)})();
 /* -- Fjernkontroll-læring -- */
 const NV={arrows:0,t0:0,lastOk:0,lastView:''};
 document.addEventListener('keydown',e=>{try{const k=e.key;
@@ -6347,7 +6374,7 @@ document.addEventListener('keyup',e=>{if(e.key==='Enter'&&enT){const t=document.
 document.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.keyCode===82){const t=document.activeElement;if(t&&t.classList&&t.classList.contains('ch')){e.preventDefault();tvActions(t)}}});
 function tvMove(dir){
   const root=tvRoot(),cur=document.activeElement&&root.contains(document.activeElement)&&document.activeElement!==document.body?document.activeElement:null;
-  const vis=[...root.querySelectorAll(TVSEL)].filter(el=>{if(el.disabled||el.hidden||el.closest('[hidden]'))return false;{const rr=el.getBoundingClientRect();if(rr.width<2&&rr.height<2)return false;if(el.checkVisibility&&!el.checkVisibility({visibilityProperty:true,opacityProperty:true}))return false}if(TVM&&root===document.body&&el.classList.contains('ic')&&el.closest('.ch'))return false;if(TVM&&root===document.body&&(el.tagName==='SELECT'||(el.tagName==='INPUT'&&!/checkbox|file|button|radio/.test(el.type))))return false;if(TVM&&(dir==='ArrowUp'||dir==='ArrowDown')&&el.classList.contains('chip')&&el!==cur){const pr=el.parentElement,st=pr&&(pr.querySelector('.chip.on')||pr.querySelector('.chip'));if(el!==st)return false}const r=el.getBoundingClientRect();if(r.width<8||r.height<8)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none'});
+  const vis=[...root.querySelectorAll(TVSEL)].filter(el=>{if(el.disabled||el.hidden||el.closest('[hidden]'))return false;{const rr=el.getBoundingClientRect();if(rr.width<2&&rr.height<2)return false;if(el.checkVisibility&&!el.checkVisibility({visibilityProperty:true,opacityProperty:true}))return false}if(root===document.body&&el.classList.contains('ic')&&el.closest('.ch'))return false;if(TVM&&root===document.body&&(el.tagName==='SELECT'||(el.tagName==='INPUT'&&!/checkbox|file|button|radio/.test(el.type))))return false;if(TVM&&(dir==='ArrowUp'||dir==='ArrowDown')&&el.classList.contains('chip')&&el!==cur){const pr=el.parentElement,st=pr&&(pr.querySelector('.chip.on')||pr.querySelector('.chip'));if(el!==st)return false}const r=el.getBoundingClientRect();if(r.width<8||r.height<8)return false;const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none'});
   if(!cur){const f=(root===document.body&&hdrT())||vis.find(el=>el.getBoundingClientRect().top>=0)||vis[0];if(f){if(!f.hasAttribute('tabindex')&&!/BUTTON|A|INPUT|SELECT/.test(f.tagName))f.tabIndex=0;f.focus();}return}
   if(root===document.body&&curView==='live'&&!document.querySelector('#vwrap.pfs')){
     const chs=()=>[...document.querySelectorAll('#list .ch')],tm=()=>[...document.querySelectorAll('#tvMenu .tmi')];
