@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=316;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=317;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2952,7 +2952,7 @@ async function refreshSource0(s,quiet){
     toast(quiet?'Kilden er oppdatert ✔':'',quiet?3500:0);
     if(!quiet)ssta('Oppdatert. '+warn.join(' · '),true);
     return true;
-  }catch(e){toast('');if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+30*60000));epgHold=Date.now()+30*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om 30 min.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else toast('Kunne ikke oppdatere kilden: '+cleanErr(e.message)+''+dg,20000);return false}
+  }catch(e){toast('');if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+30*60000));epgHold=Date.now()+30*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om 30 min.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else{try{dlog('src','oppdatering feilet: '+(e&&e.message)+dg)}catch(x){}toast('Kunne ikke oppdatere kanallista akkurat nå – bruker den lagrede. ('+cleanErr(e.message).slice(0,80)+')',7000)}return false}
 }
 $('srcAdd').onclick=async()=>{
   const name=$('sName').value.trim()||'Kilde';
@@ -4664,6 +4664,7 @@ function go(sp){
   try{showView(v,true)}catch(e){toast('Feil: '+e.message,8000)}
 }
 function appBack(){
+  {const mm=document.getElementById('mobMore');if(mm&&!mm.hidden&&window.mobCloseMore){window.mobCloseMore();return true}}
   if(window.hMenuOpen&&window.hMenuOpen()){window.hMenuClose();return true}
   {const kt=document.getElementById('kbTestD');if(kt&&kt.open)return true}
   {const cx=document.getElementById('ctxD');if(cx&&cx.open){cx.close();return true}}
@@ -5195,6 +5196,43 @@ document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov
       stat('n',curView,'stuck');dlog('nav','fastlåst i '+curView+' på '+(a1?(a1.id||a1.className||a1.tagName):'-')+' '+e.key);
       if(f&&(lost||a1.closest('#nfM'))){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(_){}toast('Markøren er flyttet inn på siden – bruk pilene herfra',3500)}
       else if(f&&a1!==f){toast('Kommer du ikke videre? Trykk Tilbake for menyen øverst',3500)}}},140)},true);
+
+
+/* ===================== v317: mobil og nettbrett (Galaxy Z Fold og andre Android) ===================== */
+(function(){
+  const MQ=matchMedia('(max-width:1000px) and (pointer:coarse), (max-width:600px)');
+  const TABS=[['home','Start','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
+    ['tv','TV','<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/>'],
+    ['movies','Filmer','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/>'],
+    ['series','Serier','<rect x="2" y="7" width="20" height="13" rx="2"/><path d="M6 3h12"/>'],
+    ['fotball','Sport','<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>'],
+    ['more','Mer','<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
+  const VMAP={home:'home',live:'tv',tv:'tv',movies:'movies',series:'series',fotball:'fotball'};
+  const nb=k=>document.querySelector('#nfM [data-nfk="'+k+'"]');
+  function build(){if($('mobTab'))return;
+    const t=document.createElement('nav');t.id='mobTab';t.setAttribute('aria-label','Hovedmeny');
+    t.innerHTML=TABS.map(([k,l,p])=>`<button type="button" data-mt="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg><span>${l}</span></button>`).join('');
+    document.body.appendChild(t);
+    const sh=document.createElement('div');sh.id='mobMore';sh.hidden=true;document.body.appendChild(sh);
+    t.addEventListener('click',e=>{const b=e.target.closest('[data-mt]');if(!b)return;const k=b.dataset.mt;
+      if(k==='more'){openMore();return}closeMore();const n=nb(k);if(n)n.click();setTimeout(mark,50)});
+    sh.addEventListener('click',e=>{if(e.target===sh){closeMore();return}const b=e.target.closest('[data-mm]');if(!b)return;closeMore();const k=b.dataset.mm;
+      const n=k.startsWith('#')?document.querySelector(k):nb(k);if(n)n.click();setTimeout(mark,50)})}
+  function openMore(){const sh=$('mobMore');const items=[...document.querySelectorAll('#nfM .nfm-b[data-nfk]')].filter(b=>!VMAP[b.dataset.nfk]&&b.dataset.nfk!=='home');
+    const IC={nrk:'📺',spotify:'🎵',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
+    sh.innerHTML=`<div class="mm-s"><i class="mm-h"></i><div class="mm-g">${items.map(b=>`<button type="button" data-mm="${b.dataset.nfk}"><b>${IC[b.dataset.nfk]||'•'}</b><span>${esc(b.textContent.trim())}</span></button>`).join('')}
+      <button type="button" data-mm="#nfAi"><b>🔍</b><span>Søk</span></button><button type="button" data-mm="#nfUser"><b>👤</b><span>Bytt bruker</span></button><button type="button" data-mm="#nfRl"><b>⟳</b><span>Oppdater appen</span></button></div></div>`;
+    sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));const f=sh.querySelector('button');if(f)f.focus({preventScroll:true})}
+  function closeMore(){const sh=$('mobMore');if(!sh||sh.hidden)return;sh.classList.remove('on');setTimeout(()=>{sh.hidden=true},200)}
+  window.mobCloseMore=closeMore;
+  function mark(){const t=$('mobTab');if(!t)return;const k=VMAP[curView]||'more';t.querySelectorAll('[data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===k))}
+  function apply(){const on=MQ.matches&&!(typeof TVM!=='undefined'&&TVM);document.body.classList.toggle('mob',on);if(on){build();mark()}else closeMore()}
+  try{MQ.addEventListener('change',apply)}catch(e){MQ.addListener&&MQ.addListener(apply)}
+  addEventListener('resize',()=>{clearTimeout(window.__mobR);window.__mobR=setTimeout(apply,150)});
+  setInterval(()=>{if(document.body.classList.contains('mob'))mark()},600);
+  addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack')&&$('mobMore')&&!$('mobMore').hidden){e.preventDefault();e.stopImmediatePropagation();closeMore()}},true);
+  apply();
+})();
 
 /* ===================== v314: fjernkontroll overalt ===================== */
 /* Innstillinger i to kolonner: ned fra bunnen av venstre kolonne går til toppen av høyre, og opp tilbake */
@@ -9240,6 +9278,49 @@ body.hscr header,body.hscr:has(#v-home.on) header{background:linear-gradient(180
 .pcn-pr .spn-bar{flex:1;margin:0!important}
 .pcn-pr .spn-bar em{background:#ff8a3d!important;transition:width .3s linear}
 .pcn-pr small{color:#cfd3e2;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ===================== v317: mobil og nettbrett ===================== */
+#mobTab{display:none}
+body.mob #mobTab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:4000;justify-content:space-around;align-items:stretch;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(8,9,14,.94);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid rgba(255,255,255,.08)}
+#mobTab button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none!important;border:0!important;color:#8d93a8;font:600 11px/1.1 system-ui;padding:6px 0!important;box-shadow:none!important;min-width:0}
+#mobTab svg{width:24px;height:24px}
+#mobTab button.on{color:#fff}
+#mobTab button.on svg{filter:drop-shadow(0 0 8px rgba(139,124,255,.6))}
+#mobTab button.on span{color:#fff}
+body.mob #nfM .nfm-b:not(.nfm-ic),body.mob #nfM .nfm-sep,body.mob #nfFs,body.mob #clock,body.mob #nav,body.mob #moreWrap{display:none!important}
+body.mob #nfAi span,body.mob #nfAi i{display:none}
+body.mob header{flex-wrap:nowrap!important}
+body.mob #nfM{margin-left:auto!important;flex:0 0 auto!important;width:auto!important;overflow:visible!important}
+body.mob .view{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+body.mob .toast,body.mob #toast{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+#mobMore{position:fixed;inset:0;z-index:4100;background:rgba(0,0,0,0);transition:background .2s}
+#mobMore.on{background:rgba(0,0,0,.5)}
+#mobMore .mm-s{position:absolute;left:0;right:0;bottom:0;background:#12141d;border-radius:20px 20px 0 0;padding:10px 16px calc(96px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.7,.2,1);border-top:1px solid rgba(255,255,255,.08)}
+#mobMore.on .mm-s{transform:none}
+#mobMore .mm-h{display:block;width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 14px}
+#mobMore .mm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;max-width:720px;margin:0 auto}
+#mobMore .mm-g button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px!important;border-radius:14px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;color:#fff;font:600 13px/1.2 system-ui}
+#mobMore .mm-g button b{font-size:24px;line-height:1}
+#mobMore .mm-g button:active{background:rgba(255,255,255,.14)!important}
+/* smal skjerm (Fold ytre skjerm og vanlige telefoner) */
+@media (max-width:600px){
+  .logo b,#logo b,.brand b{font-size:14px!important}
+  #list{grid-template-columns:1fr!important;gap:8px!important;padding:8px!important}
+  #setList{grid-template-columns:1fr!important;padding:6px 8px!important}
+  .setrow{gap:12px!important;padding:12px 8px!important}
+  .setrow small{white-space:normal!important}
+  .setrow b{font-size:17px!important}
+  #v-home .uvt.uv-mt{min-height:0!important;max-height:36vh}
+  #v-home .uv{height:auto!important;min-height:0!important;padding-bottom:8px!important}
+  html body:has(#v-home.on) #v-home .uv .uvg,html body #v-home .uv .uvg{height:auto!important;min-height:0!important;grid-template-rows:auto!important;grid-auto-rows:0!important}
+  #v-fotball .sph{height:200px!important}
+  .rdrow .rdc{flex-basis:118px!important}
+  .spl-c{flex-basis:76vw!important}
+  .dx5 .dx-info h2{font-size:34px!important}
+  .pch{gap:16px}.pch-a{width:120px}
+}
+@media (max-width:420px){.logo b span,#logo b span{display:none}}
 </style>
 <script id="knkjs">
 (function(){
