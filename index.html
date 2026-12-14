@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=312;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=313;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7799,7 +7799,7 @@ async function rdFetchAll(){
   return out}
 const rdSub=s=>{const t=(s.tags||'').split(',').map(x=>x.trim()).filter(x=>x&&x.length<18&&!/^(norway|norge|norwegian|uk|usa|english|radio|fm)$/i.test(x)).slice(0,2).join(' · ');return t||({no:'Norge',uk:s.cc==='IE'?'Irland':'Storbritannia',us:'USA',en:s.cc==='AU'?'Australia':s.cc==='CA'?'Canada':'Engelsk',jul:'Julemusikk'}[s.g]||'')};
 function rdStop(){try{if(rdHls){rdHls.destroy();rdHls=null}if(rdAud){rdAud.pause();rdAud.removeAttribute('src');rdAud.load()}}catch(e){}rdCur=null;rdStat='';rdMini();rdNowDraw()}
-function rdPlay(s){if(!s)return;rdStop();rdCur=s;rdStat='Kobler til …';
+function rdPlay(s){if(!s)return;try{podPause()}catch(e){}rdStop();rdCur=s;rdStat='Kobler til …';
   if(!rdAud){rdAud=new Audio();rdAud.preload='none';rdAud.addEventListener('playing',()=>{rdStat='';rdMini();rdNowDraw()});rdAud.addEventListener('waiting',()=>{rdStat='Laster …';rdNowDraw()});rdAud.addEventListener('error',()=>{if(rdCur){rdStat='Kanalen svarer ikke – prøv en annen';rdNowDraw()}})}
   let u=s.url_resolved;const up=location.protocol==='https:'&&/^http:/i.test(u);if(up)u='https:'+u.slice(5);s._u=u;
   if((s.hls||/\.m3u8(\?|$)/i.test(u))&&!rdAud.canPlayType('application/vnd.apple.mpegurl')&&window.Hls&&Hls.isSupported()){rdHls=new Hls();rdHls.loadSource(u);rdHls.attachMedia(rdAud)}else rdAud.src=u;
@@ -7812,12 +7812,12 @@ document.addEventListener('play',e=>{if(e.target&&e.target.tagName==='VIDEO'&&rd
 const rdIni=n=>{const w=String(n||'').replace(/^(radio|the)\s+/i,'').split(/[\s\-–|]+/).filter(Boolean);return (w[0]&&/^(nrk|bbc|p\d+)$/i.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0]||'R').slice(0,9)};
 const rdHue=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))%360;return h};
 const rdLogo=(s,c)=>`<span class="${c} rdlg" style="--h:${rdHue(s.name)}"><i>${esc(rdIni(s.name))}</i>${s.favicon?`<em style="background-image:url('${esc(s.favicon)}')"></em>`:''}</span>`;
-function rdMini(){const m=$('rdMini');if(!m)return;if(!rdCur){m.hidden=true;return}m.hidden=false;
+function rdMini(){const m=$('rdMini');if(!m)return;if(!rdCur){if(window.pcCur){podMini();return}m.hidden=true;return}m.hidden=false;
   m.innerHTML=`<button class="spm-t" data-go="radio">${rdLogo(rdCur,'rdm-l')}<span><b>${esc(rdCur.name)}</b><small>Radio · direkte</small></span></button><button class="spm-b" data-rdstop="1" title="Stopp">■</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rdstop]');if(b){e.preventDefault();e.stopPropagation();rdStop()}},true);
 function rdVolGet(){const v=+localStorage.getItem('radio_vol');return isFinite(v)&&localStorage.getItem('radio_vol')!=null?v:80}
 function rdVolSet(v){v=Math.max(0,Math.min(100,Math.round(v)));try{localStorage.setItem('radio_vol',String(v))}catch(e){}try{if(rdAud)rdAud.volume=v/100}catch(e){}const r=$('rdVol'),n=$('rdVolN');if(r&&+r.value!==v)r.value=v;if(n)n.textContent=v+'%'}
-function rdNowDraw(){const el=$('rdNow');if(!el)return;const s=rdCur;el.classList.toggle('on',!!s);el.classList.toggle('busy',!!(s&&rdStat));
+function rdNowDraw(){const el=$('rdNow');if(!el)return;if(!rdCur&&window.pcCur){podNowDraw();return}const s=rdCur;el.classList.toggle('on',!!s);el.classList.toggle('busy',!!(s&&rdStat));
   const vol=`<span class="spvol rdvol"><button type="button" data-rdv="-10" title="Lavere">🔉</button><input type="range" id="rdVol" min="0" max="100" step="2" value="${rdVolGet()}" aria-label="Volum"><button type="button" data-rdv="10" title="Høyere">🔊</button><b id="rdVolN">${rdVolGet()}%</b></span>`;
   if(s){el.style.setProperty('--h',rdHue(s.name));el.innerHTML=`<div class="rdn-bg"${s.favicon?` style="background-image:url('${esc(s.favicon)}')"`:''}></div>${rdLogo(s,'rdn-l')}<div class="spn-i"><span class="spn-k rdn-k">${rdStat?esc(rdStat):'<i class="rdeq"><i></i><i></i><i></i><i></i></i> DIREKTE'}</span><b>${esc(s.name)}</b><small>${esc(rdSub(s)||(s.tags||'').split(',').slice(0,3).join(' · '))}</small><div class="spn-c"><button class="primary" data-rdstop="1">■ Stopp</button><button data-rdfav="${esc(s.stationuuid)}">${rdFav().includes(s.stationuuid)?'★ Favoritt':'☆ Favoritt'}</button>${vol}</div></div>`;return}
   let last=null;try{last=JSON.parse(localStorage.getItem('radio_last')||'null')}catch(e){}
@@ -7827,11 +7827,100 @@ function rdNowDraw(){const el=$('rdNow');if(!el)return;const s=rdCur;el.classLis
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rdv]');if(b){e.preventDefault();e.stopPropagation();rdVolSet(rdVolGet()+(+b.dataset.rdv));return}
   const l=e.target.closest('[data-rdlast]');if(l){e.preventDefault();e.stopPropagation();try{const o=JSON.parse(localStorage.getItem('radio_last')||'null');const f=(rdList||[]).find(x=>x.stationuuid===o.stationuuid)||o;rdPlay(f)}catch(x){}}},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='rdVol')rdVolSet(+e.target.value)},true);
+
+/* ===================== v313: podkaster ===================== */
+var pcCur=null,pcA=null,pcShowCur=null;window.pcCur=null;
+const PC_ROWS=[['🇳🇴 Topp i Norge','__top'],['NRK','NRK'],['🔎 Krim','krim'],['😂 Humor','humor'],['⚽ Fotball og sport','fotball'],['📰 Nyheter og samfunn','nyheter'],['🧠 Historie og kunnskap','historie']];
+const pcMem={};
+const pcLS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
+const pcSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pcFollow=()=>pcLS('pod_follow',[]);
+const pcPos=()=>pcLS('pod_pos',{});
+async function pcGet(url,json){if(pcMem[url]&&Date.now()-pcMem[url].t<30*60000)return pcMem[url].v;const r=await netReq('GET',url);if(!r.ok)throw new Error('HTTP '+r.status);const v=json?JSON.parse(r.text):r.text;pcMem[url]={t:Date.now(),v};return v}
+const pcShowOf=r=>({id:String(r.collectionId||r.id||''),name:r.collectionName||r.name||'',author:r.artistName||'',art:(r.artworkUrl600||r.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/400x400bb.'),feed:r.feedUrl||'',genre:r.primaryGenreName||(r.genres&&r.genres[0]&&r.genres[0].name)||''});
+async function pcSearch(term,limit){const j=await pcGet('https://itunes.apple.com/search?media=podcast&entity=podcast&country=NO&limit='+(limit||24)+'&term='+encodeURIComponent(term),true);return (j.results||[]).map(pcShowOf).filter(x=>x.feed)}
+async function pcTop(){let L=[];try{const j=await pcGet('https://itunes.apple.com/no/rss/toppodcasts/limit=30/json',true);L=((j.feed&&j.feed.entry)||[]).map(e=>({id:String(e.id&&e.id.attributes&&e.id.attributes['im:id']||''),name:e['im:name']&&e['im:name'].label||'',author:e['im:artist']&&e['im:artist'].label||'',art:(e['im:image']&&e['im:image'].length?e['im:image'][e['im:image'].length-1].label:'').replace(/\/\d+x\d+bb\./,'/400x400bb.'),feed:'',genre:''})).filter(x=>x.id)}catch(e){}
+  if(!L.length){const j=await pcGet('https://rss.applemarketingtools.com/api/v2/no/podcasts/top/30/podcasts.json',true);L=(j.feed&&j.feed.results||[]).map(pcShowOf)}
+  try{const lk=await pcGet('https://itunes.apple.com/lookup?id='+L.map(x=>x.id).join(','),true);const m={};(lk.results||[]).forEach(r=>{m[String(r.collectionId)]=r});L.forEach(x=>{const r=m[x.id];if(r){x.feed=r.feedUrl||'';x.art=(r.artworkUrl600||x.art).replace(/\/\d+x\d+bb\./,'/400x400bb.');x.genre=r.primaryGenreName||x.genre}})}catch(e){}
+  return L.filter(x=>x.feed)}
+function pcDur(v){if(!v)return 0;v=String(v).trim();if(/^\d+$/.test(v))return +v;const p=v.split(':').map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:0}
+const pcFmt=t=>{t=Math.max(0,Math.round(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):m+':'+String(s).padStart(2,'0')};
+const pcMin=t=>{t=Math.round((t||0)/60);return t>=60?Math.floor(t/60)+' t '+(t%60)+' min':t+' min'};
+async function pcFeed(show){const x=await pcGet(show.feed,false);const d=new DOMParser().parseFromString(x,'text/xml');
+  const tx=(n,sel)=>{const e=n.getElementsByTagName(sel)[0];return e?e.textContent.trim():''};
+  const ch=d.getElementsByTagName('channel')[0];if(!ch)throw new Error('Ugyldig feed');
+  const chImg=(()=>{const i=ch.getElementsByTagName('itunes:image')[0];return i&&i.getAttribute('href')||tx(ch.getElementsByTagName('image')[0]||ch,'url')})();
+  const eps=[...d.getElementsByTagName('item')].map(it=>{const enc=it.getElementsByTagName('enclosure')[0];const u=enc&&enc.getAttribute('url');if(!u)return null;const im=it.getElementsByTagName('itunes:image')[0];
+    return{guid:(tx(it,'guid')||u).slice(0,200),title:tx(it,'title'),date:Date.parse(tx(it,'pubDate'))||0,dur:pcDur(tx(it,'itunes:duration')),url:u,img:im&&im.getAttribute('href')||'',desc:tx(it,'itunes:summary')||tx(it,'description')}}).filter(Boolean).sort((a,b)=>b.date-a.date);
+  if(!show.art&&chImg)show.art=chImg;if(!show.name)show.name=tx(ch,'title');return eps}
+const pcCard=x=>`<button class="spc rdc pcc" data-pcs="${esc(x.id||x.feed)}">${x.art?`<span class="spc-a rdc-l rdlg" style="--h:${rdHue(x.name)}"><i>${esc(x.name.slice(0,14))}</i><em style="background-image:url('${esc(x.art)}')"></em></span>`:`<span class="spc-a rdc-l rdlg" style="--h:${rdHue(x.name)}"><i>${esc(x.name.slice(0,14))}</i></span>`}<b>${esc(x.name)}</b><small>${esc(x.author||x.genre||'')}</small></button>`;
+const pcKnown={};const pcRemember=a=>{a.forEach(x=>{pcKnown[x.id||x.feed]=x});return a};
+const pcRow=(t,a,id)=>`<div class="rdsec" ${id?`id="${id}"`:''}><div class="rdsec-h"><h3>${t}</h3></div><div class="rdrow">${a&&a.length?a.map(pcCard).join(''):'<div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div>'}</div></div>`;
+function pcDateTxt(d){if(!d)return '';const t=new Date(d),n=new Date(),days=Math.floor((n-t)/864e5);return days<1?'I dag':days<2?'I går':days<7?t.toLocaleDateString('nb-NO',{weekday:'long'}):t.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:t.getFullYear()!==n.getFullYear()?'numeric':undefined})}
+function pcEpRow(e,show){const p=pcPos()[e.guid],done=p===-1,pr=done?100:(p&&e.dur?Math.min(100,Math.round(p/e.dur*100)):0);const playing=pcCur&&pcCur.ep.guid===e.guid;
+  return `<button class="pce${playing?' on':''}${done?' done':''}" data-pce="${esc(e.guid)}" data-pcsid="${esc(show.id||show.feed)}"><span class="pce-p">${playing&&pcA&&!pcA.paused?'❚❚':'▶'}</span><span class="pce-i"><b>${esc(e.title)}</b><small>${esc(pcDateTxt(e.date))}${e.dur?' · '+pcMin(e.dur):''}${done?' · ✓ hørt':p>0?' · '+pcMin(Math.max(0,e.dur-p))+' igjen':''}</small>${pr?`<i class="pce-bar"><em style="width:${pr}%"></em></i>`:''}</span></button>`}
+async function podDraw(q){const B=$('rdBody');if(!B)return;q=(q||'').trim();pcShowCur=null;
+  if(q){B.innerHTML='<p class="muted">Søker …</p>';try{const r=pcRemember(await pcSearch(q,36));if($('rdQ')&&$('rdQ').value.trim()!==q)return;B.innerHTML=r.length?`<h3 class="sech">Treff på «${esc(q)}»</h3><div class="spg">${r.map(pcCard).join('')}</div>`:'<p class="muted">Ingen podkaster funnet.</p>'}catch(e){B.innerHTML='<p class="muted">Fikk ikke søkt: '+esc(e.message)+'</p>'}pcBind();return}
+  const fol=pcRemember(pcFollow());
+  B.innerHTML=(fol.length?pcRow('★ Podkaster du følger',fol)+'<div class="rdsec" id="pcNew"><div class="rdsec-h"><h3>🆕 Nye episoder</h3></div><div class="pcnew"><p class="muted">Henter …</p></div></div>':'<p class="muted pc-tip">Tips: åpne en podkast og trykk <b>☆ Følg</b>, så samles nye episoder øverst her – på alle enhetene dine.</p>')
+    +PC_ROWS.map(([t,k],i)=>pcRow(t,null,'pcR'+i)).join('');
+  pcBind();
+  if(fol.length)(async()=>{const all=[];await Promise.all(fol.slice(0,15).map(async sh=>{try{const e=await pcFeed(sh);e.slice(0,3).forEach(x=>all.push([x,sh]))}catch(x){}}));all.sort((a,b)=>b[0].date-a[0].date);const el=$('pcNew');if(!el)return;
+    el.querySelector('.pcnew').innerHTML=all.length?`<div class="pcel">${all.slice(0,8).map(([e,sh])=>pcEpRow(e,sh).replace('<span class="pce-i">',`<span class="pce-a" style="background-image:url('${esc(e.img||sh.art)}')"></span><span class="pce-i"><span class="pce-s">${esc(sh.name)}</span>`)).join('')}</div>`:'<p class="muted">Ingen nye episoder.</p>';
+    all.forEach(([e,sh])=>{pcEpCache[e.guid]=[e,sh]})})();
+  PC_ROWS.forEach(([t,k],i)=>{(k==='__top'?pcTop():pcSearch(k,18)).then(a=>{pcRemember(a);const el=$('pcR'+i);if(el)el.querySelector('.rdrow').innerHTML=a.length?a.map(pcCard).join(''):'<p class="muted">Ingen treff.</p>'}).catch(e=>{const el=$('pcR'+i);if(el)el.querySelector('.rdrow').innerHTML='<p class="muted">Fikk ikke hentet ('+esc(e.message)+')</p>'})})}
+const pcEpCache={};
+async function podShow(show){const B=$('rdBody');if(!B)return;pcShowCur=show;const fl=pcFollow().some(x=>(x.id||x.feed)===(show.id||show.feed));
+  B.innerHTML=`<div class="pch"><button class="pch-b" data-pcback="1">‹ Tilbake</button><span class="pch-a" style="background-image:url('${esc(show.art||'')}')"></span><div class="pch-i"><span class="spn-k rdn-k">PODKAST${show.genre?' · '+esc(show.genre.toUpperCase()):''}</span><h2>${esc(show.name)}</h2><small>${esc(show.author||'')}</small><div class="spn-c"><button class="primary" data-pcplay1="1">▶ Spill nyeste</button><button data-pcfol="1">${fl?'★ Følger':'☆ Følg'}</button></div></div></div><div class="pcel" id="pcEps"><p class="muted">Henter episoder …</p></div>`;
+  pcBind();$('v-radio').scrollTo({top:0,behavior:'smooth'});
+  try{const eps=await pcFeed(show);eps.forEach(e=>{pcEpCache[e.guid]=[e,show]});show._eps=eps;if(pcShowCur!==show)return;const el=$('pcEps');if(el)el.innerHTML=eps.length?eps.slice(0,80).map(e=>pcEpRow(e,show)).join(''):'<p class="muted">Ingen episoder.</p>';
+    const f=B.querySelector('[data-pcplay1]');if(f){const pp=pcPos(),nx=eps.find(e=>pp[e.guid]>0)||eps[0];if(nx&&pp[nx.guid]>0)f.textContent='▶ Fortsett «'+nx.title.slice(0,40)+'»';f._ep=nx}}
+  catch(e){const el=$('pcEps');if(el)el.innerHTML='<p class="muted">Fikk ikke hentet episodene: '+esc(e.message)+'</p>'}}
+function pcBind(){const B=$('rdBody');if(!B||B._pcb)return;B._pcb=1;
+  B.addEventListener('click',e=>{if(rdTab!=='pod')return;
+    const c=e.target.closest('[data-pcs]');if(c){e.stopPropagation();const sh=pcKnown[c.dataset.pcs];if(sh)podShow(sh);return}
+    if(e.target.closest('[data-pcback]')){e.stopPropagation();podDraw($('rdQ')?$('rdQ').value:'');return}
+    if(e.target.closest('[data-pcfol]')){e.stopPropagation();const sh=pcShowCur;if(!sh)return;let f=pcFollow();const k=sh.id||sh.feed;if(f.some(x=>(x.id||x.feed)===k))f=f.filter(x=>(x.id||x.feed)!==k);else f.unshift({id:sh.id,name:sh.name,author:sh.author,art:sh.art,feed:sh.feed,genre:sh.genre});pcSave('pod_follow',f);try{fsSoon&&fsSoon()}catch(x){}e.target.closest('[data-pcfol]').textContent=f.some(x=>(x.id||x.feed)===k)?'★ Følger':'☆ Følg';return}
+    const p1=e.target.closest('[data-pcplay1]');if(p1){e.stopPropagation();if(p1._ep&&pcShowCur)podPlay(p1._ep,pcShowCur);return}
+    const ep=e.target.closest('[data-pce]');if(ep){e.stopPropagation();const x=pcEpCache[ep.dataset.pce];if(!x)return;if(pcCur&&pcCur.ep.guid===x[0].guid&&pcA){pcA.paused?pcA.play().catch(()=>{}):pcA.pause();return}podPlay(x[0],x[1])}},true)}
+function podPlay(ep,show){try{rdStop()}catch(e){}
+  if(!pcA){pcA=new Audio();pcA.preload='auto';
+    pcA.addEventListener('timeupdate',()=>{if(!pcCur)return;const now=Date.now();if(!pcA._t||now-pcA._t>5000){pcA._t=now;pcSavePos()}pcProg()});
+    ['play','pause','playing','waiting'].forEach(t=>pcA.addEventListener(t,()=>{if(t==='pause')pcSavePos(true);podNowDraw();podMini();pcMarkList()}));
+    pcA.addEventListener('ended',()=>{if(!pcCur)return;const pp=pcPos();pp[pcCur.ep.guid]=-1;pcSave('pod_pos',pp);try{fsSoon&&fsSoon()}catch(e){}
+      const eps=pcCur.show._eps||[];const i=eps.findIndex(e=>e.guid===pcCur.ep.guid);const nx=i>0?eps[i-1]:null;if(nx){toast('Neste episode: '+nx.title,4000);podPlay(nx,pcCur.show)}else{pcMarkList();podNowDraw()}});
+    pcA.addEventListener('error',()=>{if(pcCur)toast('Episoden kunne ikke spilles',4000)})}
+  pcCur={ep,show};window.pcCur=pcCur;pcA.src=ep.url;pcA.playbackRate=+localStorage.getItem('pod_rate')||1;pcA.volume=rdVolGet()/100;
+  const p=pcPos()[ep.guid];if(p>30&&(!ep.dur||p<ep.dur-30)){pcA.addEventListener('loadedmetadata',function f(){pcA.removeEventListener('loadedmetadata',f);try{pcA.currentTime=p}catch(e){}})}
+  pcA.play().catch(()=>{});try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:ep.title,artist:show.name,artwork:[{src:ep.img||show.art||''}]});
+    navigator.mediaSession.setActionHandler('seekbackward',()=>podSkip(-15));navigator.mediaSession.setActionHandler('seekforward',()=>podSkip(30))}}catch(e){}
+  try{stat&&stat('c','pod',show.name)}catch(e){}
+  podNowDraw();podMini();pcMarkList()}
+function pcSavePos(force){if(!pcCur||!pcA||!isFinite(pcA.currentTime)||pcA.currentTime<5)return;const pp=pcPos();if(pp[pcCur.ep.guid]===-1&&!force)return;pp[pcCur.ep.guid]=Math.round(pcA.currentTime);
+  const ks=Object.keys(pp);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete pp[k]);pcSave('pod_pos',pp);if(force)try{fsSoon&&fsSoon()}catch(e){}}
+function podPause(){if(pcA&&!pcA.paused)pcA.pause()}
+function podStop(){if(pcA){pcSavePos(true);pcA.pause();pcA.removeAttribute('src');pcA.load()}pcCur=null;window.pcCur=null;podMini();try{rdNowDraw()}catch(e){}pcMarkList()}
+function podSkip(d){if(pcA&&isFinite(pcA.currentTime))pcA.currentTime=Math.max(0,pcA.currentTime+d)}
+function pcMarkList(){document.querySelectorAll('#rdBody [data-pce]').forEach(b=>{const on=pcCur&&b.dataset.pce===pcCur.ep.guid;b.classList.toggle('on',!!on);const pp=b.querySelector('.pce-p');if(pp)pp.textContent=on&&pcA&&!pcA.paused?'❚❚':'▶'})}
+function pcProg(){const b=$('pcBar'),t=$('pcTime');if(!pcA)return;const d=pcA.duration||(pcCur&&pcCur.ep.dur)||0;if(b&&d)b.style.width=Math.min(100,pcA.currentTime/d*100)+'%';if(t)t.textContent=pcFmt(pcA.currentTime)+(d?' / '+pcFmt(d):'')}
+function podNowDraw(){const el=$('rdNow');if(!el||rdCur)return;if(!pcCur){return}const {ep,show}=pcCur,pl=pcA&&!pcA.paused,rate=+localStorage.getItem('pod_rate')||1;
+  el.classList.add('on');el.classList.remove('busy');el.style.setProperty('--h',rdHue(show.name));
+  el.innerHTML=`<div class="rdn-bg" style="background-image:url('${esc(ep.img||show.art||'')}')"></div><span class="rdn-l rdlg" style="--h:${rdHue(show.name)}"><i>${esc(show.name.slice(0,12))}</i><em style="background-image:url('${esc(ep.img||show.art||'')}')"></em></span><div class="spn-i"><span class="spn-k rdn-k">${pl?'<i class="rdeq"><i></i><i></i><i></i><i></i></i> ':''}PODKAST · ${esc(show.name)}</span><b class="pcn-t">${esc(ep.title)}</b>
+    <div class="pcn-pr"><i class="spn-bar"><em id="pcBar"></em></i><small id="pcTime"></small></div>
+    <div class="spn-c"><button data-pcc="b" title="15 sek tilbake">↺ 15</button><button class="primary" data-pcc="t">${pl?'❚❚ Pause':'▶ Spill'}</button><button data-pcc="f" title="30 sek fram">30 ↻</button><button data-pcc="r" title="Hastighet">${rate}×</button><button data-pcc="s" title="Stopp">■</button><span class="spvol rdvol"><button type="button" data-rdv="-10">🔉</button><input type="range" id="rdVol" min="0" max="100" step="2" value="${rdVolGet()}"><button type="button" data-rdv="10">🔊</button><b id="rdVolN">${rdVolGet()}%</b></span></div></div>`;pcProg()}
+function podMini(){const m=$('rdMini');if(!m||rdCur)return;if(!pcCur){m.hidden=true;return}m.hidden=false;const pl=pcA&&!pcA.paused;
+  m.innerHTML=`<button class="spm-t" data-go="radio"><span class="rdm-l rdlg" style="--h:${rdHue(pcCur.show.name)}"><em style="background-image:url('${esc(pcCur.show.art||'')}')"></em></span><span><b>${esc(pcCur.ep.title)}</b><small>${esc(pcCur.show.name)}</small></span></button><button class="spm-b" data-pcc="t" title="Spill/pause">${pl?'❚❚':'▶'}</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pcc]');if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.pcc;if(!pcA||!pcCur)return;
+  if(c==='t')pcA.paused?pcA.play().catch(()=>{}):pcA.pause();else if(c==='b')podSkip(-15);else if(c==='f')podSkip(30);else if(c==='s')podStop();
+  else if(c==='r'){const R=[1,1.25,1.5,1.75,2,.8],cur=+localStorage.getItem('pod_rate')||1,n=R[(R.indexOf(cur)+1)%R.length];localStorage.setItem('pod_rate',String(n));pcA.playbackRate=n;podNowDraw()}},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rdVol'&&pcA)pcA.volume=Math.max(0,Math.min(1,+e.target.value/100))},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-rdv]')&&pcA)setTimeout(()=>{pcA.volume=rdVolGet()/100},0)},true);
+
 const rdCard=s=>`<button class="spc rdc" data-rd="${esc(s.stationuuid)}">${rdLogo(s,'spc-a rdc-l')}<b>${esc(s.name)}</b><small>${esc(rdSub(s))}</small></button>`;
 let rdTab=localStorage.getItem('radio_tab')||'alle';
 async function renderRadio(){const el=$('v-radio');if(!el)return;
   const julTid=(()=>{const d=new Date(),m=d.getMonth();return m===10||m===11||(m===0&&d.getDate()<7)})();
-  const TABS=[['alle','Alle'],['fav','★ Favoritter'],['no','🇳🇴 Norge'],['en','🇬🇧🇺🇸 Engelske'],['jul','🎄 Jul']];
+  const TABS=[['alle','Alle'],['fav','★ Favoritter'],['no','🇳🇴 Norge'],['en','🇬🇧🇺🇸 Engelske'],['pod','🎙 Podkaster'],['jul','🎄 Jul']];
   el.innerHTML=`<div class="spw"><div class="sptop"><h2 class="rdh">${RDI} Radio</h2><span class="sp"></span></div><div class="spnow rdnow" id="rdNow"></div>
    <div class="rdtabs" id="rdTabs">${TABS.map(([k,t])=>`<button data-rtab="${k}" class="${rdTab===k?'on':''}">${t}</button>`).join('')}</div>
    <div class="spsrch"><input id="rdQ" placeholder="Søk etter kanal (f.eks. P4, BBC, Bergen, jazz) …" autocomplete="off"></div><div id="rdBody"><p class="muted">Henter kanaler …</p></div></div>`;
@@ -7839,7 +7928,7 @@ async function renderRadio(){const el=$('v-radio');if(!el)return;
   try{L=await rdLoad()}catch(e){try{L=rdList=(JSON.parse(localStorage.getItem('radio_cache2')||'null')||JSON.parse(localStorage.getItem('radio_cache')||'{}')).l||null}catch(x){}if(!L){$('rdBody').innerHTML='<p class="muted">Fikk ikke hentet radiokanaler: '+esc(e.message)+'</p>';return}}
   const sec=(t,a,max)=>a.length?`<h3 class="sech">${t} <small class="muted">${a.length}</small></h3><div class="spg">${a.slice(0,max||999).map(rdCard).join('')}</div>`:'';
   const byV=(a,b)=>(b.votes||0)-(a.votes||0);
-  const draw=q=>{const B=$('rdBody');if(!B)return;const f=rdFav();q=(q||'').trim().toLowerCase();
+  const draw=q=>{const B=$('rdBody');if(!B)return;const qi=$('rdQ');if(qi)qi.placeholder=rdTab==='pod'?'Søk etter podkast (f.eks. Friminutt, krim, fotball, NRK) …':'Søk etter kanal (f.eks. P4, BBC, Bergen, jazz) …';if(rdTab==='pod'){podDraw(q);return}const f=rdFav();q=(q||'').trim().toLowerCase();
     const hit=s=>!q||(s.name+' '+(s.tags||'')).toLowerCase().includes(q);const H=L.filter(hit);
     const fav=H.filter(s=>f.includes(s.stationuuid));
     const nrk=H.filter(s=>s.g==='no'&&rdNrk(s)).sort((a,b)=>rdRank(a)-rdRank(b)||byV(a,b));
@@ -9095,6 +9184,35 @@ body.hscr header,body.hscr:has(#v-home.on) header{background:linear-gradient(180
 #rdNow.busy .rdeq{display:none}
 .rdvol input[type=range]{accent-color:#ff8a3d}
 .rdvol button:focus{outline-color:#ff8a3d!important}
+
+/* ===================== v313: podkaster ===================== */
+.pc-tip{margin:6px 0 18px;font-size:15px}
+.pch{display:flex;align-items:flex-end;gap:28px;margin:6px 0 22px;position:relative;flex-wrap:wrap}
+.pch-b{position:absolute;top:-4px;right:0}
+.pch-a{width:clamp(160px,13vw,230px);aspect-ratio:1;border-radius:16px;background:#1a1b2a center/cover;box-shadow:0 18px 44px rgba(0,0,0,.55);flex:none}
+.pch-i{min-width:0;flex:1}
+.pch-i h2{margin:.15em 0 .1em;font:900 clamp(28px,2.6vw,48px)/1.05 system-ui;letter-spacing:-.01em}
+.pch-i small{color:#aeb4c8;font-size:16px}
+.pch-i .spn-c{margin-top:16px}
+.pcel{display:flex;flex-direction:column;gap:8px}
+.pce{display:flex!important;align-items:center;gap:16px;text-align:left;padding:12px 16px!important;border-radius:12px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.07)!important;color:#fff;width:100%;cursor:pointer;transition:background .15s,border-color .15s}
+.pce:hover,.pce:focus{background:rgba(255,255,255,.1)!important;border-color:#fff!important;outline:none!important}
+.pce.on{border-color:#ff8a3d!important;background:rgba(255,138,61,.1)!important}
+.pce.done .pce-i b{color:#9aa0b6}
+.pce-p{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:15px}
+.pce.on .pce-p,.pce:focus .pce-p{background:#ff8a3d;color:#111}
+.pce-a{width:58px;height:58px;border-radius:10px;flex:none;background:#1a1b2a center/cover}
+.pce-i{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.pce-s{font:800 11px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#ff9a55}
+.pce-i b{font:700 16px/1.3 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pce-i small{color:#9aa0b6;font-size:13px}
+.pce-bar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;max-width:420px}
+.pce-bar em{display:block;height:100%;background:#ff8a3d}
+.pcn-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcn-pr{display:flex;align-items:center;gap:12px;margin:10px 0 2px;max-width:560px}
+.pcn-pr .spn-bar{flex:1;margin:0!important}
+.pcn-pr .spn-bar em{background:#ff8a3d!important;transition:width .3s linear}
+.pcn-pr small{color:#cfd3e2;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 <script id="knkjs">
 (function(){
