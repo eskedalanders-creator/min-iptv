@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=333;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=335;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5800,6 +5800,14 @@ function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
 
 
 
+
+/* v335: innebygde apper (YouTube) i Windows-appen – toppmenyen synes, og et klikk i menyen lukker appen */
+addEventListener('appviewclosed',()=>{document.body.classList.remove('appview')});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('appview'))return;const h=e.target.closest('header');if(!h)return;
+  const yt=e.target.closest('#nfYt');document.body.classList.remove('appview');try{IPTV_WIN.appViewClose()}catch(x){}if(yt||e.target.closest('#appX')){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('resize',()=>{if(document.body.classList.contains('appview')&&window.IPTV_WIN&&IPTV_WIN.appViewTop){const hb=Math.ceil(document.querySelector('header').getBoundingClientRect().bottom);IPTV_WIN.appViewTop(hb)}});
+(function(){const m=$('nfM');if(m&&!$('appX')){const b=document.createElement('button');b.id='appX';b.className='nfm-b nfm-ic';b.type='button';b.title='Lukk appen';b.innerHTML='✕ <span>Lukk</span>';m.insertBefore(b,m.querySelector('.nfm-sep'))}})();
+
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}},true);
 
@@ -6419,7 +6427,7 @@ function appSheet(id,name,url,x){
 const INAPP=new Set(['ap-yt','youtube','ap-nrk','ap-vg']);
 function openApp(id,url,name){
   const x=APPX[id]||{};
-  if(DESKTOP&&INAPP.has(id)&&window.IPTV_WIN&&IPTV_WIN.appView){toast((name||'Appen')+' åpnes her · Tilbake = tilbake · Hjem = lukk',4500);IPTV_WIN.appView(url);return}
+  if(DESKTOP&&INAPP.has(id)&&window.IPTV_WIN&&IPTV_WIN.appView){if(IPTV_WIN.ver>=15){const hb=Math.ceil((document.querySelector('header')||{getBoundingClientRect:()=>({bottom:64})}).getBoundingClientRect().bottom);document.body.classList.add('appview');document.body.dataset.appname=name||'Appen';IPTV_WIN.appView(url,hb);toast((name||'Appen')+' åpnet · klikk en meny øverst eller ✕ for å gå tilbake',4000)}else{toast((name||'Appen')+' åpnes her · Tilbake = tilbake · Hjem = lukk',4500);IPTV_WIN.appView(url)}return}
   if(NATIVE){if(DESKTOP){toast('Åpner '+(name||'appen')+' i fullskjerm – trykk 🏠 Hjem (F8) for å komme tilbake',6000);window.open(url,'_blank')}else location.href=url;return}
   if(isAnd){
     const u=new URL(url),fb=x.pkg?'https://play.google.com/store/apps/details?id='+x.pkg:url;
@@ -9524,6 +9532,24 @@ html body #v-home.view{background:#07080f!important}
 /* v330 */
 .vnrk .akw{padding:0!important}
 .vnrk .aktop{margin-top:0!important}
+
+/* v334: rader skal bare rulle sidelengs (ikke opp/ned inni raden) */
+.nfrow .rs,.rail .rs,.nftopr .rs{overflow-y:hidden!important;overscroll-behavior-y:none}
+.nftopr .rs{padding-top:14px!important;padding-bottom:14px!important}
+/* v334: Filmer/Serier – toppbildet fortsetter bak første rad og fader ut, som på forsiden */
+@media (min-width:761px){
+  #vbb:not(:empty){position:relative;z-index:0;margin-bottom:-15vh!important}
+  #vbb:not(:empty) .bb{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,rgba(0,0,0,.75) 68%,rgba(0,0,0,.35) 84%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 52%,rgba(0,0,0,.75) 68%,rgba(0,0,0,.35) 84%,transparent 100%)}
+  #vbb:not(:empty) .bbs::after{background:linear-gradient(90deg,rgba(4,5,10,.9),transparent 65%)!important}
+  #vbb:not(:empty) .bbs{padding-bottom:22vh!important}
+  #vbb:not(:empty) ~ *{position:relative;z-index:2}
+  #vbb:not(:empty) .bbd{bottom:17vh!important}
+}
+
+/* v335 */
+#appX{display:none!important}
+body.appview #appX{display:inline-flex!important;align-items:center;gap:6px;background:#e1261c!important;color:#fff!important;border-radius:999px!important;padding:6px 14px!important;font-weight:800}
+body.appview #nfYt{background:rgba(255,255,255,.14);border-radius:999px}
 </style>
 <script id="knkjs">
 (function(){
