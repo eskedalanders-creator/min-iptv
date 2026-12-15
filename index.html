@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=331;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=332;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8355,11 +8355,21 @@ function renderArkiv(){const el=akRoot();if(!el)return;if(el!==$('v-arkiv')&&$('
 function nkFail(e){const B=$('akBody');if(!B)return;dlog&&dlog('nrk','feil '+((e&&e.message)||e));
   B.innerHTML=`<p class="muted">Fikk ikke hentet NRK-arkivet direkte (${esc((e&&e.message)||String(e))}).</p><button class="primary" data-akweb="nrk">Åpne NRK TV i stedet</button>`}
 async function nkHome(){const B=$('akBody');if(!B)return;AK.items={};
-  B.innerHTML=`<div class="spsrch"><input id="nkQ" placeholder="Søk i hele NRK-arkivet – serier, filmer, dokumentarer …" autocomplete="off" value="${esc(AK.q)}"></div><div class="akcats" id="nkCats"></div><div id="nkMain"><p class="muted">Henter fra NRK …</p></div>`;
+  B.innerHTML=`<div class="spsrch"><input id="nkQ" placeholder="Søk i hele NRK-arkivet – serier, filmer, dokumentarer …" autocomplete="off" value="${esc(AK.q)}"></div><div id="nkMain"><p class="muted">Henter fra NRK …</p></div><div id="nkMore"></div>`;
   const q=$('nkQ');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{AK.q=q.value.trim();AK.q.length>1?nkSearch(AK.q):nkPage(AK.page)},450)};
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(tm);AK.q=q.value.trim();if(AK.q)nkSearch(AK.q)}};
-  try{const pl=await nkGet('/tv/pages',36e5);const C=$('nkCats');if(C)C.innerHTML=[['frontpage','Forsiden']].concat((pl.pageListItems||[]).filter(p=>p.id!=='barn'&&p.id!=='samisk').map(p=>[p.id,p.title])).map(([id,t])=>`<button class="chip${AK.page===id?' on':''}" data-nkpage="${esc(id)}">${esc(t)}</button>`).join('')}catch(e){}
-  AK.q.length>1?nkSearch(AK.q):nkPage(AK.page)}
+  AK.page='frontpage';
+  if(AK.q.length>1)nkSearch(AK.q);else nkPage('frontpage').then(()=>nkCatRows()).catch(()=>{})}
+/* v332: kategoriene (Serier, Film, Dokumentar, Humor …) som rader nedover siden i stedet for knapper øverst */
+async function nkCatRows(){const box=$('nkMore');if(!box)return;box.innerHTML='';
+  let pl;try{pl=await nkGet('/tv/pages',36e5)}catch(e){return}
+  const pages=(pl.pageListItems||[]).filter(p=>p.id&&!/^(barn|samisk|frontpage)$/.test(p.id));
+  box.innerHTML=pages.map(p=>`<div class="nkcat" data-nkcat="${esc(p.id)}"><section class="rail"><div class="rh"><h3>${esc(p.title)}</h3></div><div class="rs"><div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div></div></section></div>`).join('');
+  let i=0;const work=async()=>{while(i<pages.length){const p=pages[i++];const slot=box.querySelector(`[data-nkcat="${CSS.escape(p.id)}"]`);if(!slot)continue;
+      try{const j=await nkGet('/tv/pages/'+encodeURIComponent(p.id));const seen=new Set(),a=[];
+        for(const se of (j.sections||[])){if(se.type!=='included'||!se.included||/logg deg på/i.test(se.included.title||''))continue;for(const pg of (se.included.plugs||[])){const o=nkPlug(pg);if(!o||o.kind==='page'||seen.has(o.id))continue;seen.add(o.id);a.push(o)}if(a.length>=24)break}
+        if(!$('nkMore'))return;slot.innerHTML=a.length?nkRail(p.title,a.slice(0,24)):''}catch(e){slot.innerHTML=''}}};
+  await Promise.all([work(),work(),work()])}
 async function nkPage(id){const M=$('nkMain');if(!M)return;AK.page=id;
   document.querySelectorAll('#nkCats .chip').forEach(b=>b.classList.toggle('on',b.dataset.nkpage===id));
   M.innerHTML='<p class="muted">Henter fra NRK …</p>';
