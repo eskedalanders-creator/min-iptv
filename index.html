@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=330;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=331;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5722,7 +5722,7 @@ function renderVodShell(kind){
     ${kind==='ser'?`<button class="chip ${vf.nrk?'on':''}" data-f="nrk"><span style="color:#0a8cff">●</span> NRK TV<small>gratis</small></button>`:''}
     ${kind==='ser'?`<button class="chip ${vf.vg?'on':''}" data-f="vg"><span style="color:#e1261c">●</span> VGTV<small>gratis</small></button>`:''}
   </div>
-  ${Object.keys(gcnt).length?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
+  ${Object.keys(gcnt).length&&!vf.nrk&&!vf.vg?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
   <div id="vrails"></div><div class="grid" id="vgrid"></div><div id="vmore"></div></div></div>`;
   vsideBuild(cats);
   $('vq').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{vf.q=$('vq').value;updateGrid()},180)};
