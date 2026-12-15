@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=322;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=323;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9378,6 +9378,16 @@ body.mob .toast,body.mob #toast{bottom:calc(88px + env(safe-area-inset-bottom))!
 #v-home .uv,body:has(#v-home.on) #v-home .uv{background:radial-gradient(55% 60% at 12% 0%,rgba(110,90,255,.20),transparent 70%),radial-gradient(45% 55% at 100% 20%,rgba(40,140,255,.14),transparent 72%),linear-gradient(180deg,#0e1122 0%,#0a0c17 55%,#07080f 100%)!important}
 .uv::before{background:radial-gradient(55% 60% at 12% 0%,rgba(110,90,255,.22),transparent 70%),radial-gradient(45% 55% at 100% 20%,rgba(40,140,255,.15),transparent 72%),linear-gradient(180deg,#0e1122 0%,#0a0c17 55%,#07080f 100%)!important}
 #v-home .uvt{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 45%,rgba(90,80,200,.08) 70%,rgba(255,255,255,.05))!important;border-color:rgba(255,255,255,.12)!important}
+
+/* v323: myk, filmatisk overgang fra toppfeltet til radene på forsiden */
+#v-home{background:#07080f}
+#v-home .uv{position:relative;isolation:isolate}
+#v-home .uv .uvg{position:relative;z-index:2}
+#v-home .uv::after{content:""!important;display:block!important;position:absolute;left:0;right:0;bottom:-2px;height:min(46%,360px);pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,rgba(7,8,15,0) 0%,rgba(7,8,15,.35) 30%,rgba(7,8,15,.78) 62%,#07080f 100%)!important}
+#v-home .nfr{position:relative;z-index:3;margin-top:-28px!important;padding-top:6px;background:linear-gradient(180deg,rgba(7,8,15,0) 0,#07080f 40px)}
+@media (max-width:760px){#v-home .nfr{margin-top:10px!important}#v-home .uv::after{height:90px}}
+#v-home .nfr>.rail:first-child .rh h3,#v-home .nfr>section:first-child h3{text-shadow:0 2px 16px rgba(0,0,0,.6)}
 </style>
 <script id="knkjs">
 (function(){
