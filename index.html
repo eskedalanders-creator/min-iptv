@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=317;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=318;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -608,6 +608,7 @@ header::after{display:none!important}
 .rh h3,.sech{font:700 20px/1.2 var(--ff);letter-spacing:-.01em;text-transform:none;margin:0}
 .rh .lk{background:none;border:0;color:var(--accent2);font-size:13px;font-weight:600;opacity:0;transition:.2s;padding:4px 8px}
 .rail:hover .rh .lk,.rh .lk:focus-visible{opacity:1}
+.rh .lk:focus{opacity:1!important;outline:3px solid #fff;outline-offset:2px;border-radius:8px;background:rgba(255,255,255,.12);transform:scale(1.12)}
 .rs{gap:10px;padding:14px 0 30px;scrollbar-width:none;scroll-snap-type:none}
 .rs::-webkit-scrollbar{display:none}
 .pc{flex:0 0 clamp(140px,12.5vw,200px);width:clamp(140px,12.5vw,200px);transition:transform .22s cubic-bezier(.2,.7,.3,1)}
@@ -5196,6 +5197,12 @@ document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov
       stat('n',curView,'stuck');dlog('nav','fastlåst i '+curView+' på '+(a1?(a1.id||a1.className||a1.tagName):'-')+' '+e.key);
       if(f&&(lost||a1.closest('#nfM'))){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(_){}toast('Markøren er flyttet inn på siden – bruk pilene herfra',3500)}
       else if(f&&a1!==f){toast('Kommer du ikke videre? Trykk Tilbake for menyen øverst',3500)}}},140)},true);
+/* Pil opp fra øverste rad (Serier, Filmer og andre sider): går rett til toppmenyen i stedet for å stå fast */
+document.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'||e.altKey||e.ctrlKey)return;const a0=document.activeElement,v=$('v-'+curView);
+  if(!a0||!v||!v.contains(a0)||/INPUT|TEXTAREA|SELECT/.test(a0.tagName)||document.querySelector('dialog[open],.pfs')||($('ov')&&$('ov').classList.contains('on')))return;
+  setTimeout(()=>{if(document.activeElement!==a0||document.querySelector('dialog[open],.pfs'))return;
+    const m=document.querySelector('#nfM .nfm-b.on')||document.querySelector('#nfM .nfm-b')||hdrT();if(!m||!isVis(m))return;
+    m.focus({preventScroll:true});try{v.scrollTo({top:0,behavior:'smooth'})}catch(_){}KS.n=0},90)});
 
 
 /* ===================== v317: mobil og nettbrett (Galaxy Z Fold og andre Android) ===================== */
@@ -6924,6 +6931,10 @@ addEventListener('keydown',e=>{if(curView!=='home')return;const k=e.key;if(!/^Ar
   const hero=document.querySelector('#v-home .uvt.uv-mt');
   if(k==='ArrowDown'&&a&&hero&&hero.contains(a)&&!a.closest('.uvpill')){const f=R.querySelector('[data-k]');if(f){stop();fc(f)}return}
   if(!a||!R.contains(a))return;const row=a.closest('.rail');if(!row)return;const cards=[...row.querySelectorAll('.rs>[data-k],.rs>[tabindex]')];const i=cards.indexOf(a);
+  /* «Se alle ›» kan nås med fjernkontrollen: pil opp fra en rad går til knappen, pil ned går tilbake til raden */
+  const seeAll=row.querySelector('.rh .lk[data-go]');
+  if(a===seeAll){stop();if(k==='ArrowDown'){fc(row._lastCard&&row.contains(row._lastCard)?row._lastCard:cards[0]);return}if(k!=='ArrowUp')return;}
+  else if(k==='ArrowUp'&&seeAll&&i>=0){stop();row._lastCard=a;seeAll.focus({preventScroll:true});try{row.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}return}
   if(k==='ArrowRight'||k==='ArrowLeft'){stop();fc(cards[Math.max(0,Math.min(cards.length-1,i+(k==='ArrowRight'?1:-1)))]);return}
   const rows=[...R.querySelectorAll('.rail')].filter(r=>r.querySelector('.rs>[data-k],.rs>[tabindex]'));const ri=rows.indexOf(row);
   if(k==='ArrowUp'&&ri===0){stop();if(hero){hero.focus({preventScroll:true});$('v-home').scrollTo({top:0,behavior:'smooth'})}return}

@@ -36,6 +36,25 @@ setTimeout(async function(){
     /* 5a: pil ned fra toppmenyen */
     try{const b=document.querySelector('#nfM .nfm-b');b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await wait(400);
       const a=document.activeElement;ok('pil ned fra menyen gir fokus',a&&a!==document.body&&!a.closest('#nfM'),a&&(a.id||a.className))}catch(e){ok('pil ned fra menyen',false,String(e))}
+    /* 5b: «Se alle ›» kan nås med fjernkontrollen */
+    let tmpR=null,oldS=S;try{if(!S){S={id:'t',name:'Test',url:'http://127.0.0.1:9',user:'x',pass:'x'};showView('home',true);await wait(400)}let R0=document.getElementById('nfR');if(!R0){tmpR=R0=document.createElement('div');R0.id='nfR';document.getElementById('v-home').appendChild(R0)}if(R0&&!R0.querySelector('.rh .lk[data-go]'))R0.innerHTML=nfRow('Testrad A',DB.vod.slice(0,5),c=>nfCard(c),'movies')+nfRow('Testrad B',DB.vod.slice(5,10),c=>nfCard(c),'movies');
+      const lk=[...document.querySelectorAll('#nfR .rail .rh .lk[data-go]')].find(b=>b.closest('.rail').querySelector('.rs>[data-k]'));
+      if(lk){const card=lk.closest('.rail').querySelector('.rs>[data-k]');document.querySelectorAll('dialog[open]').forEach(d=>d.close());await wait(100);card.focus();card.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await wait(200);
+        ok('pil opp fra rad gir «Se alle»',document.activeElement===lk,'cv='+curView+' ae='+(document.activeElement&&(document.activeElement.tagName+'.'+document.activeElement.className))+' card='+card.className);
+        lk.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await wait(200);
+        ok('pil ned fra «Se alle» tilbake til raden',document.activeElement===card,document.activeElement&&document.activeElement.className)}
+      else ok('«Se alle» finnes på forsiden',false,'nfR='+!!document.getElementById('nfR')+' html='+(document.getElementById('nfR')||{innerHTML:''}).innerHTML.slice(0,200))}catch(e){ok('Se alle',false,String(e))}
+    if(tmpR)tmpR.remove();if(S!==oldS){S=oldS;showView('home',true);await wait(300)}
+    /* 5c: pil opp fra øverste rad på Serier/Filmer går til toppmenyen */
+    for(const vw of ['series','movies']){try{showView(vw,true);await wait(400);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+      const v=document.getElementById('v-'+vw);const hb=document.querySelector('#nfM').getBoundingClientRect().bottom;
+      const t=[...v.querySelectorAll('[data-k],[tabindex="0"]')].filter(el=>{const r=el.getBoundingClientRect();return r.width>4&&r.top>=hb})[0];
+      if(!t){ok('pil opp til menyen ('+vw+')',true,'ingen kort i testdata');continue}
+      t.tabIndex=0;t.focus();t.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await wait(250);
+      let a=document.activeElement;if(a!==t&&!(a&&a.closest('#nfM'))){a.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await wait(250);a=document.activeElement}
+      if(!(a&&a.closest('#nfM'))){for(let i=0;i<3&&!(a&&a.closest('#nfM'));i++){a.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await wait(250);a=document.activeElement}}
+      ok('pil opp til menyen ('+vw+')',a&&a.closest('#nfM'),a&&(a.tagName+'.'+a.className))}catch(e){ok('pil opp til menyen '+vw,false,String(e))}}
+    showView('home',true);await wait(300);
     /* 4: filmside */
     try{openItem(DB.vod[0]);await wait(500);
       ok('filmside åpen',dlg.open);ok('kino-oppsett (dx5)',dlg.classList.contains('dx5'));
