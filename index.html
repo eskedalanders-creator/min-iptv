@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=318;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=319;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2722,6 +2722,7 @@ const RXC_NO=/^\W*(NORGE|NORSK|NORWAY|NORWEGIAN)\b/i, RXC_SE=/^\W*(SVENSK|SVENSK
 const RXC_KIDS=/\b(barn|børn|kids?|kinder|kinderen|enfants|children|infantil(es)?|bambini|dzieci|krakkar|lapset|[cç]ocuk|ni[ñn]as?|family|familie|families)\b|animation|animaci|animazione|anim[ée]e\b|animação|cartoon|tegnefilm|nickelodeon|dreamworks|pixar|ghibli|كرتون|أطفال|اطفال|ΠΑΙΔΙΚΑ|ДЕЦА|کارتون|PËR FËMIJË/i;
 const RXC_NOTKIDS=/anime|manga|adult|horror|terror|horreur|stand-?up|adult-?swim|for adults|للكبار/i;
 const RXN_NOTKIDS=/family guy|bob'?s burgers|simpsons|south park|american dad|futurama|rick and morty|\barcher\b|big mouth|bojack|f is for family|beavis|king of the hill|harley quinn|invincible|castlevania|blue eye samurai|disenchantment|solar opposites|the boys|hazbin|helluva|velma|krapopolis|central park|inside job|paradise pd|brickleberry|digman|clone high|mr\. pickles/i;
+const RXC_DOC=/dokument|documentar|docu|\bdoku|\bdocs?\b|true crime/i,RXP_DOC=/dokumentar|documentary|dokumentär|dokumentarisk|docuseries|dokuserie/i;
 const RXC_XMAS=/christmas|weihnacht|kerst|navidad|no[ëe]l\b|[śs]wi[ąa]teczn|الكريسماس|\bjul\b|julefilm/i;
 const RXN_XMAS=/\bjul(e|en|eaften|ekalender|enisse|enissen|etre|esang|emusikk|estjernen|efortelling|ehjerte|egave|eønske|ekveld|enatt|ebord|emorgen)?\b|\bjulen\b|christmas|xmas|x-mas|navidad|natale|weihnacht|\bsanta\b|\bnissen?e?\b|grinch|rudolph|reindeer|nutcracker|nøtteknekker|home alone|alene hjemme|polar express|krampus|scrooge|snømann|frosty|jingle|mistletoe|\bnoel\b(?! fielding)|^elf\b|\belf \(2003\)|yule|\bjulestjern|blåfjell|månetoppen|tre nøtter til askepott|snekker andersen|skomakergata|grevinnen og hovmesteren|dinner for one|putti plutti|julekalender|bjarne betjent|jul i/i;
 const RXN_NOJUL=/blåfjell|månetoppen|tre nøtter til askepott|snekker andersen|skomakergata|reisen til julestjernen|julestjernen|putti plutti|julenatt|jul på|nissene|stargate.*jul|juleønsket|kalle og englene|teodor|olsenbanden.*jul|grevinnen og hovmesteren|jul i (skomakergata|blåfjell)|en jul|jul for|norsk jul|julekalender|nrk.*jul|tv ?2.*jul|bjarne betjent/i;
@@ -2743,6 +2744,7 @@ function vodClass(c){
   c.kid=(RXC_KIDS.test(cat)&&!RXC_NOTKIDS.test(cat)&&!RXN_NOTKIDS.test(hayT))?1:0;
   c.xm=(RXC_XMAS.test(cat)||RXN_XMAS.test(hayT))?1:0;
   c.njul=c.xm&&(c.no||RXN_NOJUL.test(hayT))?1:0;
+  c.doc=(RXC_DOC.test(cat+' '+(c.genre||''))||RXP_DOC.test(c.pl||''))?1:0;
   c.xtra=(RXC_EXTRA.test(cat)||RXN_EXTRA.test(nm))?1:0;
   c.asia=((cc&&RXA_CC.test(cc))||RXA_CAT.test(cat))?1:0;
   c.svp='';for(const t of tk){if(SVPFX[t]){c.svp=SVPFX[t];break}}
@@ -2810,7 +2812,7 @@ function buildItems0(s){
     return {
       live:(d.live||[]).map(a=>fin({t:'live',id:a[0],name:a[1],logo:a[2],cat:a[3],url:xtUrl(x,'live',a[0],'ts')})),
       vod:(d.vod||[]).map(a=>fin({t:'vod',id:a[0],name:a[1],logo:a[2],cat:a[3],ext:a[4]||'mp4',rt:parseFloat(a[5])||0,ad:+a[6]||0,url:xtUrl(x,'movie',a[0],a[4]||'mp4')})),
-      ser:(d.ser||[]).map(a=>fin({t:'ser',id:a[0],name:a[1],logo:a[2],cat:a[3],rt:parseFloat(a[4])||0,ad:+a[5]||0,pl:a[6]||''}))
+      ser:(d.ser||[]).map(a=>fin({t:'ser',id:a[0],name:a[1],logo:a[2],cat:a[3],rt:parseFloat(a[4])||0,ad:+a[5]||0,pl:a[6]||'',genre:a[7]||''}))
     };
   }
   return parseM3U(s.text||'');
@@ -2922,7 +2924,7 @@ async function fetchAll(x,onP){
   const jobs=[
     ()=>pp('kanaler','get_live_categories','get_live_streams',(s,c)=>[s.stream_id,cl(s.name),cl(s.stream_icon),c]),
     ()=>pp('filmer','get_vod_categories','get_vod_streams',(s,c)=>[s.stream_id,cl(s.name),cl(s.stream_icon),c,s.container_extension||'mp4',s.rating||s.rating_5based||0,s.added||0]),
-    ()=>pp('serier','get_series_categories','get_series',(s,c)=>[s.series_id,cl(s.name),cl(s.cover),c,s.rating||s.rating_5based||0,s.last_modified||0,cl(s.plot).slice(0,300)])];
+    ()=>pp('serier','get_series_categories','get_series',(s,c)=>[s.series_id,cl(s.name),cl(s.cover),c,s.rating||s.rating_5based||0,s.last_modified||0,cl(s.plot).slice(0,300),cl(s.genre||'')])];
   let live,vod,ser;
   if(NATIVE){live=await jobs[0]();vod=await jobs[1]();ser=await jobs[2]()}
   else [live,vod,ser]=await Promise.all(jobs.map(f=>f()));
@@ -4661,7 +4663,7 @@ function go(sp){
   if(v==='nrk'){AK.tab='nrk';AK.series=null;AK.q='';v='arkiv'}
   if(v==='tv2')return openApp('ap-tv2','https://play.tv2.no'+((curView==='home'&&UV.t2&&UV.t2.u)||'/'),'TV 2 Play');
   if(v==='netflix')return openApp('ap-nf','https://www.netflix.com/browse','Netflix');
-  if(v==='movies'||v==='series'){vf={svc:o.svc||'',cat:'',q:'',en:!!o.en,no:!!o.no,kids:!!o.kids,all:!!o.all,xmas:!!o.xmas,njul:!!o.njul,nt:!!o.nt,sort:'new'};}
+  if(v==='movies'||v==='series'){vf={svc:o.svc||'',cat:'',q:'',en:!!o.en,no:!!o.no,kids:!!o.kids,all:!!o.all,xmas:!!o.xmas,njul:!!o.njul,nt:!!o.nt,doc:!!o.doc,sort:'new'};}
   try{showView(v,true)}catch(e){toast('Feil: '+e.message,8000)}
 }
 function appBack(){
@@ -5696,6 +5698,7 @@ function renderVodShell(kind){
     <button class="chip ${vf.nt?'on':''}" data-f="nt">💬 Nordisk tekst</button>
     <button class="chip ${vf.kids?'on':''}" data-f="kids">🧸 Barn</button>
     <button class="chip ${vf.njul?'on':''}" data-f="njul">🎅 Norsk jul</button>
+    <button class="chip ${vf.doc?'on':''}" data-f="doc">🎥 Norske dokumentarer</button>
     <button class="chip ${vf.xmas?'on':''}" data-f="xmas">🎄 Jul</button>
     ${SERV.filter(s=>cnt[s.id]).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
   </div>
@@ -5705,9 +5708,9 @@ function renderVodShell(kind){
   $('vcat').onchange=e=>{vf.cat=e.target.value;updateGrid();vsideBuild(cats)};
   $('vsort').onchange=e=>{vf.sort=e.target.value;updateGrid();vsideBuild(cats)};
   $('vchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;
-    if(f==='all'){vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.all=false;vf.q='';vf.cat=''}
+    if(f==='all'){vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.all=false;vf.q='';vf.cat=''}
     else if(f==='grid'){vf.all=!vf.all}
-    else if(f==='no')vf.no=!vf.no;else if(f==='en')vf.en=!vf.en;else if(f==='kids')vf.kids=!vf.kids;else if(f==='xmas'){vf.xmas=!vf.xmas;if(vf.xmas)vf.njul=false}else if(f==='njul'){vf.njul=!vf.njul;if(vf.njul)vf.xmas=false}else if(f==='nt')vf.nt=!vf.nt;
+    else if(f==='no')vf.no=!vf.no;else if(f==='en')vf.en=!vf.en;else if(f==='kids')vf.kids=!vf.kids;else if(f==='xmas'){vf.xmas=!vf.xmas;if(vf.xmas)vf.njul=false}else if(f==='njul'){vf.njul=!vf.njul;if(vf.njul)vf.xmas=false}else if(f==='nt')vf.nt=!vf.nt;else if(f==='doc')vf.doc=!vf.doc;
     else{const s=f.split(':')[1];vf.svc=vf.svc===s?'':s}
     vf.cat='';renderVodShell(vkind)};
   updateGrid();
@@ -5775,6 +5778,7 @@ function vodRails(kind){
     rail('🆕 Nylig lagt til',newest.slice(0,24),pcard,pg+':all=1')+
     rail('🇺🇸 Nytt på engelsk',newest.filter(c=>c.en&&c.logo).slice(0,30),pcard,pg+':en=1')+
     rail('🇳🇴 Norsk',newest.filter(c=>c.no).slice(0,24),pcard,pg+':no=1')+
+    rail('🎥 Norske dokumentarer',newest.filter(c=>c.no&&c.doc&&c.logo).slice(0,30),pcard,pg+':doc=1')+
     rail('🇺🇸 Best likt på engelsk',arr.filter(c=>c.en&&c.logo&&c.rt>=7).sort(byNew).slice(0,200).sort((a,b)=>b.rt-a.rt).slice(0,30),pcard,pg+':en=1')+
     (julTid?julR:'')+
     rail('🧸 For barna',newest.filter(c=>c.kid).slice(0,24),pcard,pg+':kids=1')+
@@ -5784,12 +5788,12 @@ function vodRails(kind){
 }
 function updateGrid(){
   const q=vf.q.trim().toLowerCase();
-  const vpred=c=>visible(c)&&(!vf.svc||c.sv===vf.svc)&&(!vf.cat||c.cat===vf.cat)&&(!vf.no||c.no)&&(!vf.en||c.en)&&(!vf.kids||c.kid)&&(!vf.xmas||(c.xm&&!c.njul))&&(!vf.njul||c.njul)&&(!vf.nt||c.nt);
+  const vpred=c=>visible(c)&&(!vf.svc||c.sv===vf.svc)&&(!vf.cat||c.cat===vf.cat)&&(!vf.no||c.no)&&(!vf.en||c.en)&&(!vf.kids||c.kid)&&(!vf.xmas||(c.xm&&!c.njul))&&(!vf.njul||c.njul)&&(!vf.nt||c.nt)&&(!vf.doc||(c.doc&&c.no));
   vlist=q?skRun(DB[vkind],skq(q),vpred):DB[vkind].filter(vpred);
   if(vf.sort==='az')vlist.sort((a,b)=>a.name.localeCompare(b.name,'no'));
   else if(vf.sort==='rt')vlist.sort((a,b)=>b.rt-a.rt);
   else vlist.sort(byNew);
-  const browse=!(vf.svc||vf.en||vf.no||vf.kids||vf.xmas||vf.njul||vf.nt||vf.cat||q||vf.all);
+  const browse=!(vf.svc||vf.en||vf.no||vf.kids||vf.xmas||vf.njul||vf.nt||vf.doc||vf.cat||q||vf.all);
   {const vm=document.querySelector('#'+(vkind==='vod'?'v-movies':'v-series')+' .vmain');if(vm)vm.classList.toggle('browse',browse)}
   stopSlider();
   $('vbb').innerHTML=browse?vodSlider(vkind):'';

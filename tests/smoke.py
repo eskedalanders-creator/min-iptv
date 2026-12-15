@@ -28,6 +28,13 @@ setTimeout(async function(){
     /* testdata */
     const now=Date.now()/1000;
     for(let i=0;i<12;i++){const c={key:'v:t'+i,t:'vod',id:'t'+i,name:'EN - Testfilm '+i+' (2026) (US)',nm:'Testfilm '+i,cat:'Testkategori',rt:5+i/3,ad:now-i*3600,logo:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',url:'http://127.0.0.1:9/x.mp4'};DB.vod.push(c);byKey.set(c.key,c)}
+    /* 8: norske dokumentarer */
+    try{const d1=fin({t:'ser',id:'d1',name:'NO - Testdok',logo:'x',cat:'NO - Dokumentar',rt:7,ad:now,pl:''});
+      const d2=fin({t:'ser',id:'d2',name:'NO - Testserie',logo:'x',cat:'NO - Viaplay',rt:7,ad:now,pl:'En norsk dokumentarserie om fiske.'});
+      const d3=fin({t:'ser',id:'d3',name:'NO - Farmen',logo:'x',cat:'NO - Reality',rt:7,ad:now,pl:'Realityserie.'});
+      ok('dokumentar fra kategori',d1.doc&&d1.no,JSON.stringify({doc:d1.doc,no:d1.no}));ok('dokumentar fra omtale',d2.doc,d2.doc);ok('reality er ikke dokumentar',!d3.doc,d3.doc);
+      for(const c of [d1,d2,d3]){DB.ser.push(c);byKey.set(c.key,c)}
+      ok('rad Norske dokumentarer',/Norske dokumentarer/.test(vodRails('ser'))&&(vodRails('ser').match(/data-k="[^"]*d[12]"/g)||[]).length>=2)}catch(e){ok('norske dokumentarer',false,String(e))}
     /* 3: hovedsider */
     for(const v of ['home','live','movies','series','fotball','settings']){
       try{showView(v,true);await wait(250);const el=document.getElementById('v-'+v);ok('side '+v,el&&el.classList.contains('on'))}catch(e){ok('side '+v,false,String(e))}}
