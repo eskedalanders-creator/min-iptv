@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=338;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=339;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2374,6 +2374,7 @@ html.lite [style*="blur"],html.lite .blur{filter:none!important}</style>
   <section class="view" id="v-remote"></section>
   <section class="view" id="v-radio"></section>
   <section class="view" id="v-arkiv"></section>
+  <section class="view" id="v-yt"></section>
 </div>
 
 <div id="ov">
@@ -3799,7 +3800,7 @@ const byNew=(a,b)=>(b.ad||0)-(a.ad||0);
 
 /* ===================== Visninger ===================== */
 let curView='home';
-const VIEWS=['home','tv','guide','fotball','live','movies','series','fav','search','matches','apps','cams','settings','spotify','remote','radio','arkiv'];
+const VIEWS=['home','tv','guide','fotball','live','movies','series','fav','search','matches','apps','cams','settings','spotify','remote','radio','arkiv','yt'];
 let navStack=[];
 function showView(v,force,np){
   if(!force&&v===curView&&$('v-'+v).classList.contains('on'))return;
@@ -3809,6 +3810,7 @@ function showView(v,force,np){
   if(curView==='cams'&&v!=='cams'){stopCams();camKeys={}}
   if(curView==='matches'&&v!=='matches'){clearInterval(mTimer);mTimer=0}
   if(v==='fotball'&&curView!=='fotball')spOpen=null;
+  if(curView==='yt'&&v!=='yt')try{ytClose()}catch(e){}
   curView=v;
   if(v!=='movies')$('v-movies').innerHTML='';
   if(v!=='series')$('v-series').innerHTML='';
@@ -3831,7 +3833,7 @@ function showView(v,force,np){
   if(v==='settings')renderSettings();
   if(v==='spotify')renderSpotify();
   if(v==='remote')renderRemote();
-  if(v==='radio')renderRadio();   if(v==='arkiv'){try{renderArkiv()}catch(e){toast('Arkiv-feil: '+e.message,8000)}}
+  if(v==='radio')renderRadio();  if(v==='yt')renderYt();   if(v==='arkiv'){try{renderArkiv()}catch(e){toast('Arkiv-feil: '+e.message,8000)}}
   $('v-'+v).scrollTop=0;
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v==='live'?'tv':b.dataset.v)};
@@ -4685,6 +4687,7 @@ function go(sp){
 }
 function appBack(){
   {const mm=document.getElementById('mobMore');if(mm&&!mm.hidden&&window.mobCloseMore){window.mobCloseMore();return true}}
+  if(typeof ytClose==='function'&&ytClose())return true;
   if(window.hMenuOpen&&window.hMenuOpen()){window.hMenuClose();return true}
   {const kt=document.getElementById('kbTestD');if(kt&&kt.open)return true}
   {const cx=document.getElementById('ctxD');if(cx&&cx.open){cx.close();return true}}
@@ -5245,7 +5248,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'||e.altKey||e.ctrlKe
     sh.addEventListener('click',e=>{if(e.target===sh){closeMore();return}const b=e.target.closest('[data-mm]');if(!b)return;closeMore();const k=b.dataset.mm;
       const n=k.startsWith('#')?document.querySelector(k):nb(k);if(n)n.click();setTimeout(mark,50)})}
   function openMore(){const sh=$('mobMore');const items=[...document.querySelectorAll('#nfM .nfm-b[data-nfk]')].filter(b=>!VMAP[b.dataset.nfk]&&b.dataset.nfk!=='home');
-    const IC={nrk:'📺',spotify:'🎵',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
+    const IC={nrk:'📺',spotify:'🎵',youtube:'▶️',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
     sh.innerHTML=`<div class="mm-s"><i class="mm-h"></i><div class="mm-g">${items.map(b=>`<button type="button" data-mm="${b.dataset.nfk}"><b>${IC[b.dataset.nfk]||'•'}</b><span>${esc(b.textContent.trim())}</span></button>`).join('')}
       <button type="button" data-mm="#nfAi"><b>🔍</b><span>Søk</span></button><button type="button" data-mm="#nfUser"><b>👤</b><span>Bytt bruker</span></button><button type="button" data-mm="#nfRl"><b>⟳</b><span>Oppdater appen</span></button></div></div>`;
     sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));const f=sh.querySelector('button');if(f)f.focus({preventScroll:true})}
@@ -5810,8 +5813,103 @@ document.addEventListener('click',e=>{if(!document.body.classList.contains('appv
 addEventListener('resize',()=>{if(document.body.classList.contains('appview')&&window.IPTV_WIN&&IPTV_WIN.appViewTop){const hb=Math.ceil(document.querySelector('header').getBoundingClientRect().bottom);IPTV_WIN.appViewTop(hb)}});
 (function(){const m=$('nfM');if(m&&!$('appX')){const b=document.createElement('button');b.id='appX';b.className='nfm-b nfm-ic';b.type='button';b.title='Lukk appen';b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Lukk</span>';m.insertBefore(b,m.querySelector('.nfm-sep'))}})();
 
+
+/* ===================== v339: Egen YouTube-side i Eskedals Univers ===================== */
+const YT={cache:{},q:'',res:null,list:[],cur:null,busy:false};
+const YT_CLIENT={clientName:'WEB',clientVersion:'2.20251208.00.00',hl:'no',gl:'NO'};
+const YT_DEF=[['Brann','Brann høydepunkter'],['West Bromwich Albion','West Bromwich Albion highlights'],['Eliteserien','Eliteserien høydepunkter'],['Langrenn','langrenn verdenscup'],['Grilling og røyking','røyking grilling bbq'],['Nyheter','nyheter norge i dag'],['Musikk','norsk musikk']];
+const ytRails=()=>{try{const r=JSON.parse(localStorage.getItem('yt_rails')||'null');if(Array.isArray(r)&&r.length)return r}catch(e){}return YT_DEF.slice()};
+const ytSaveRails=r=>{try{localStorage.setItem('yt_rails',JSON.stringify(r))}catch(e){}};
+const ytHist=()=>{try{return JSON.parse(localStorage.getItem('yt_hist')||'[]')}catch(e){return[]}};
+function ytAddHist(v){try{const h=ytHist().filter(x=>x.id!==v.id);h.unshift({id:v.id,t:v.t,ch:v.ch,len:v.len});localStorage.setItem('yt_hist',JSON.stringify(h.slice(0,40)))}catch(e){}}
+function ytCanApi(){return !!(DESKTOP||(NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp))}
+async function ytApi(ep,body){
+  const url='https://www.youtube.com/youtubei/v1/'+ep+'?prettyPrint=false';
+  const data=Object.assign({context:{client:YT_CLIENT}},body);
+  const H=NATIVE&&!DESKTOP&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+  if(H){const r=await H.post({url,headers:{'Content-Type':'application/json'},data,responseType:'json',readTimeout:20000,connectTimeout:15000});
+    if(r.status<200||r.status>=300)throw new Error('HTTP '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data}
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+}
+const ytTxt=t=>!t?'':(t.simpleText||(t.runs||[]).map(r=>r.text).join('')||t.content||'');
+function ytParse(j){const out=[],seen=new Set();
+  const add=v=>{if(v&&v.id&&!seen.has(v.id)&&v.t){seen.add(v.id);out.push(v)}};
+  const walk=o=>{if(!o||typeof o!=='object')return;
+    if(Array.isArray(o)){for(const x of o)walk(x);return}
+    if(o.videoRenderer){const v=o.videoRenderer;const live=JSON.stringify(v.badges||v.thumbnailOverlays||'').includes('LIVE');
+      add({id:v.videoId,t:ytTxt(v.title),ch:ytTxt(v.ownerText||v.longBylineText||v.shortBylineText),len:ytTxt(v.lengthText),views:ytTxt(v.shortViewCountText||v.viewCountText),pub:ytTxt(v.publishedTimeText),live:live&&!v.lengthText});return}
+    if(o.lockupViewModel){const l=o.lockupViewModel;if(/VIDEO/.test(l.contentType||'')){const md=l.metadata&&l.metadata.lockupMetadataViewModel||{};
+      const rows=(((md.metadata||{}).contentMetadataViewModel||{}).metadataRows||[]).map(r=>(r.metadataParts||[]).map(p=>ytTxt(p.text)).filter(Boolean));
+      let len='';try{len=JSON.stringify(l.contentImage||'').match(/"text":"(\d{1,2}(?::\d\d){1,2})"/)[1]}catch(e){}
+      add({id:l.contentId,t:ytTxt(md.title),ch:(rows[0]||[])[0]||'',views:(rows[1]||[])[0]||'',pub:(rows[1]||[])[1]||'',len})}return}
+    for(const k in o)walk(o[k])};
+  walk(j);return out}
+async function ytSearch(q){const k='s:'+q.toLowerCase();const c=YT.cache[k];if(c&&Date.now()-c.at<30*60000)return c.v;
+  const j=await ytApi('search',{query:q,params:'EgIQAQ%3D%3D'});const v=ytParse(j);YT.cache[k]={at:Date.now(),v};return v}
+const ytThumb=id=>'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+function ytCard(v,src){return `<button class="ytc" data-ytv="${esc(v.id)}" data-yts="${esc(src||'')}" title="${esc(v.t)}"><span class="ytc-i"><img loading="lazy" decoding="async" src="${ytThumb(v.id)}" alt="" onerror="this.style.opacity=0">${v.live?'<em class="live">● DIREKTE</em>':v.len?`<em>${esc(v.len)}</em>`:''}</span><b>${esc(v.t)}</b><small>${esc(v.ch||'')}${v.views?' · '+esc(v.views):''}${v.pub?' · '+esc(v.pub):''}</small></button>`}
+function ytRow(title,list,src,extra){return `<section class="rail nfrow ytrow"><div class="rh"><h3>${esc(title)}</h3>${extra||''}</div><div class="rs">${list.map(v=>ytCard(v,src)).join('')}</div>${NAVB}</section>`}
+const YT_LOGO='<svg viewBox="0 0 28 20" width="34" height="24" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="#ff0033"/><path d="M11.2 5.8v8.4l7.2-4.2z" fill="#fff"/></svg>';
+function renderYt(){const el=$('v-yt');if(!el)return;
+  if(!ytCanApi()){el.innerHTML=`<div class="yt-wrap"><div class="yt-top"><h1>${YT_LOGO}<span>YouTube</span></h1></div><div class="yt-empty"><p>YouTube-siden virker i Windows-appen og Android-appen.</p><button class="yt-btn" data-ytold="1">Åpne YouTube</button></div></div>`;return}
+  const R=ytRails();
+  el.innerHTML=`<div class="yt-wrap"><div class="yt-top"><h1>${YT_LOGO}<span>YouTube</span></h1>
+    <form class="yt-sf" id="ytSf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ytQ" type="search" placeholder="Søk på YouTube" autocomplete="off" enterkeyhint="search" value="${esc(YT.q)}"><button type="submit" class="yt-btn">Søk</button></form></div>
+    <div class="yt-chips">${R.map((r,i)=>`<button class="yt-chip" data-ytq="${esc(r[1])}">${esc(r[0])}</button>`).join('')}</div>
+    <div id="ytMain"></div></div>`;
+  if(YT.q&&YT.res)return ytShowResults();
+  ytHome();
+}
+async function ytHome(){const box=$('ytMain');if(!box)return;const R=ytRails(),H=ytHist();
+  box.innerHTML=(H.length?ytRow('Nylig sett',H,'hist','<button class="lk" data-ytclr="1">Tøm</button>'):'')+R.map((r,i)=>`<div class="yt-ph" data-yti="${i}">${ytRow(r[0],[],'')}<div class="yt-skel">${'<i></i>'.repeat(6)}</div></div>`).join('');
+  let fail=0;
+  await Promise.all(R.map(async(r,i)=>{const ph=box.querySelector(`.yt-ph[data-yti="${i}"]`);
+    try{const L=await ytSearch(r[1]);if(!document.body.contains(ph))return;
+      ph.outerHTML=L.length?ytRow(r[0],L.slice(0,20),'q:'+r[1],`<button class="lk" data-ytq="${esc(r[1])}">Se alle ›</button>`):''}
+    catch(e){fail++;if(ph)ph.remove()}}));
+  if(fail&&fail===R.length&&document.body.contains(box))box.innerHTML+=`<div class="yt-empty"><p>Fikk ikke kontakt med YouTube akkurat nå.</p><button class="yt-btn" data-ytretry="1">Prøv igjen</button> <button class="yt-btn ghost" data-ytold="1">Åpne vanlig YouTube</button></div>`;
+}
+async function ytDoSearch(q){q=(q||'').trim();if(!q)return;YT.q=q;YT.res=null;const box=$('ytMain');const inp=$('ytQ');if(inp)inp.value=q;
+  if(box)box.innerHTML=`<div class="yt-sh"><h2>Søker etter «${esc(q)}» …</h2></div><div class="yt-grid">${'<i class="yt-sk"></i>'.repeat(12)}</div>`;
+  try{YT.res=await ytSearch(q)}catch(e){YT.res=[];if(box)box.innerHTML=`<div class="yt-empty"><p>Søket feilet (${esc(e.message||'ukjent feil')}).</p><button class="yt-btn" data-ytq="${esc(q)}">Prøv igjen</button> <button class="yt-btn ghost" data-ytold="1">Åpne vanlig YouTube</button></div>`;return}
+  ytShowResults()}
+function ytShowResults(){const box=$('ytMain');if(!box)return;const q=YT.q,L=YT.res||[];const pinned=ytRails().some(r=>r[1].toLowerCase()===q.toLowerCase());
+  box.innerHTML=`<div class="yt-sh"><button class="yt-btn ghost" data-ythome="1">‹ Tilbake</button><h2>«${esc(q)}»</h2>${pinned?`<button class="yt-btn ghost" data-ytunpin="1">✓ Rad på YouTube-siden · fjern</button>`:`<button class="yt-btn ghost" data-ytpin="1">＋ Legg til som rad</button>`}</div>`+(L.length?`<div class="yt-grid">${L.map(v=>ytCard(v,'q:'+q)).join('')}</div>`:'<div class="yt-empty"><p>Fant ingen videoer.</p></div>');
+  const f=box.querySelector('.ytc');if(f&&(TVM||document.activeElement===$('ytQ')))try{f.focus({preventScroll:true})}catch(e){}}
+function ytPlay(id,src){const all=src==='hist'?ytHist():src&&src.startsWith('q:')?(YT.cache['s:'+src.slice(2).toLowerCase()]||{}).v||[]:[];
+  const v=all.find(x=>x.id===id)||ytHist().find(x=>x.id===id)||{id,t:'',ch:''};YT.cur=v;YT.list=all.filter(x=>x.id!==id).slice(0,20);ytAddHist(v);
+  let p=$('ytPl');if(!p){p=document.createElement('div');p.id='ytPl';document.body.appendChild(p)}
+  const ext=NATIVE||DESKTOP||location.protocol!=='https:';
+  const src2=ext?`https://eskedalanders-creator.github.io/min-iptv/yt.html?v=${encodeURIComponent(id)}&h=1&full=1`:`https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+  p.innerHTML=`<div class="ytp-bar"><button class="yt-btn ghost" data-ytclose="1">‹ Tilbake</button><div class="ytp-tt"><b>${esc(v.t||'YouTube')}</b><small>${esc(v.ch||'')}${v.views?' · '+esc(v.views):''}${v.pub?' · '+esc(v.pub):''}</small></div><button class="yt-btn ghost" data-ytfs="1" title="Fullskjerm">⛶ Fullskjerm</button><button class="yt-btn ghost" data-ytext="${esc(id)}" title="Hvis videoen ikke kan spilles her">Åpne på YouTube</button></div>
+    <div class="ytp-stage"><div class="ytp-box"><iframe src="${src2}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="YouTube"></iframe></div></div>
+    ${YT.list.length?`<div class="ytp-more">${ytRow('Flere videoer',YT.list,src)}</div>`:''}`;
+  try{const hd=document.querySelector('header');const hb=hd&&getComputedStyle(hd).display!=='none'?Math.max(0,Math.round(hd.getBoundingClientRect().bottom)):0;p.style.top=hb+'px'}catch(x){}
+  p.classList.add('on');document.body.classList.add('ytplay');p.scrollTop=0;
+  setTimeout(()=>{const b=p.querySelector('[data-ytclose]');if(b&&TVM)try{b.focus({preventScroll:true})}catch(e){}},50);
+}
+function ytClose(){const p=$('ytPl');if(!p||!p.classList.contains('on'))return false;p.classList.remove('on');p.innerHTML='';document.body.classList.remove('ytplay');
+  const c=YT.cur&&document.querySelector(`#v-yt .ytc[data-ytv="${YT.cur.id}"]`);if(c)try{c.focus({preventScroll:true})}catch(e){}return true}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='ytSf'){e.preventDefault();const q=$('ytQ').value;ytDoSearch(q);try{$('ytQ').blur()}catch(x){}}},true);
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+  const c=t.closest('.ytc');if(c&&(c.closest('#v-yt')||c.closest('#ytPl'))){e.preventDefault();ytPlay(c.dataset.ytv,c.dataset.yts);return}
+  let b;
+  if(b=t.closest('[data-ytq]')){if(b.closest('#v-yt')){e.preventDefault();ytDoSearch(b.dataset.ytq)}return}
+  if(t.closest('[data-ytclose]')){e.preventDefault();ytClose();return}
+  if(t.closest('[data-ythome]')){YT.q='';YT.res=null;const i=$('ytQ');if(i)i.value='';ytHome();return}
+  if(t.closest('[data-ytretry]')){ytHome();return}
+  if(t.closest('[data-ytclr]')){try{localStorage.removeItem('yt_hist')}catch(x){}ytHome();return}
+  if(b=t.closest('[data-ytrm]')){e.stopPropagation();const R=ytRails();R.splice(+b.dataset.ytrm,1);ytSaveRails(R);renderYt();return}
+  if(t.closest('[data-ytunpin]')){const R=ytRails().filter(r=>r[1].toLowerCase()!==YT.q.toLowerCase());ytSaveRails(R);toast('Raden er fjernet',2500);ytShowResults();return}
+  if(t.closest('[data-ytpin]')){const R=ytRails();R.push([YT.q.charAt(0).toUpperCase()+YT.q.slice(1),YT.q]);ytSaveRails(R);toast('«'+YT.q+'» er lagt til som rad på YouTube-siden',3500);ytShowResults();return}
+  if(t.closest('[data-ytfs]')){const f=document.querySelector('#ytPl .ytp-box');if(f){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else f.requestFullscreen().catch(()=>{})}return}
+  if(b=t.closest('[data-ytext]')){const id=b.dataset.ytext;ytClose();try{openApp('ap-yt','https://www.youtube.com/watch?v='+id,'YouTube')}catch(x){}return}
+  if(t.closest('[data-ytold]')){try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}return}
+},true);
+
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
-document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{go('yt')}catch(x){}},true);
 
 /* ===================== v330: NRK TV inne i Serier ===================== */
 async function nrkRail(){const R=$('vrails');if(!R||R.querySelector('#nrkRail'))return;
@@ -6962,7 +7060,7 @@ const UVI={
  fire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2c.8 4 5.5 6.2 5.5 12.2a5.5 5.5 0 0 1-11 0c0-3 2-4.6 3.2-7 1.1 2 1.6 2.8 2.3 3.1.8-2.3 0-5.4 0-8.3z"/></svg>'
 };
 /* v280: Netflix-meny i toppfeltet, ved siden av logoen – aktiv side markeres på alle visninger */
-const NFV={home:'home',tv:'tv',live:'tv',guide:'tv',series:'series',movies:'movies',fotball:'fotball',matches:'fotball',arkiv:'nrk',spotify:'spotify',radio:'radio',apps:'apps',cams:'cams',fav:'fav',settings:'settings'};
+const NFV={home:'home',tv:'tv',live:'tv',guide:'tv',series:'series',movies:'movies',fotball:'fotball',matches:'fotball',arkiv:'nrk',spotify:'spotify',yt:'youtube',radio:'radio',apps:'apps',cams:'cams',fav:'fav',settings:'settings'};
 function nfSync(v){const k=NFV[v]||'';document.querySelectorAll('#nfM .nfm-b').forEach(b=>{const on=b.dataset.nfk===k;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const on=document.querySelector('#nfM .nfm-b.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}
 function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.activeElement;if(curView==='home'&&(!a||a===document.body)){const b=document.querySelector('#nfM .nfm-b.on')||document.querySelector('#nfM .nfm-b');if(b)b.focus({preventScroll:true})}},600)}
@@ -9565,6 +9663,60 @@ body.appview #appX:hover,body.appview #appX:focus-visible{background:#e5e5ea!imp
 #avBg{display:none}html body.appview #avBg{display:block;position:fixed;inset:0;background:#0f0f0f;z-index:2147483000;pointer-events:none}
 html body.appview header,html body.appview:has(#v-home.on) header{position:relative!important;z-index:2147483001!important;background:#0f0f0f!important;background-image:none!important;border-bottom:1px solid rgba(255,255,255,.06)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html body.appview{overflow:hidden!important}
+/* v339: egen YouTube-side */
+#v-yt{background:#0b0b0f}
+#v-yt .yt-wrap{padding:28px 3vw 60px}
+.yt-top{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.yt-top h1{flex:none;display:flex;align-items:center;gap:12px;font:800 30px/1 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;letter-spacing:-.02em;color:#fff}
+.yt-sf{box-sizing:border-box;min-width:0;flex:1 1 420px;max-width:min(760px,100%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 6px 6px 18px;color:#9a9aa6;transition:border-color .15s,background .15s}
+.yt-sf:focus-within{border-color:rgba(255,255,255,.9);background:rgba(255,255,255,.1)}
+.yt-sf input{all:unset;flex:1;font:500 17px system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;min-width:0;padding:6px 0}
+.yt-sf input::placeholder{color:#8a8a96}
+.yt-btn{all:unset;box-sizing:border-box;cursor:pointer;background:#f1f1f1;color:#0f0f12;font:700 15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px 20px;border-radius:999px;white-space:nowrap;transition:background .15s,box-shadow .15s}
+.yt-btn.ghost{background:rgba(255,255,255,.08);color:#eee;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.yt-btn:hover,.yt-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.yt-btn.ghost:hover,.yt-btn.ghost:focus-visible{background:#f1f1f1;color:#0f0f12}
+.yt-chips{display:flex;gap:10px;margin:22px 0 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 2px}
+.yt-chip{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.08);color:#eee;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;transition:background .15s,color .15s}
+.yt-chip:hover,.yt-chip:focus-visible{background:#f1f1f1;color:#0f0f12;outline:none}
+.ytc{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 clamp(250px,18vw,340px);display:flex;flex-direction:column;gap:7px;min-width:0;scroll-snap-align:start}
+.ytc-i{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1a1a20;display:block;transition:box-shadow .15s}
+.ytc-i img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease,opacity .3s}
+.ytc-i em{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.85);color:#fff;font:700 12.5px/1 system-ui,sans-serif;padding:4px 6px;border-radius:5px;font-style:normal;letter-spacing:.02em}
+.ytc-i em.live{background:#e5102a}
+.ytc b{font:700 15.5px/1.32 system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f1f1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ytc small{font:500 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;color:#9a9aa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytc:hover .ytc-i img,.ytc:focus-visible .ytc-i img{transform:scale(1.05)}
+.ytc:hover .ytc-i,.ytc:focus-visible .ytc-i{box-shadow:0 0 0 3px #fff}
+.ytc:focus{outline:none}
+.ytrow .rh h3{color:#fff}
+.ytrow .lk.yt-x{opacity:.45;margin-left:4px}.ytrow .lk.yt-x:hover,.ytrow .lk.yt-x:focus-visible{opacity:1}
+.yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px 18px;margin-top:8px}
+.yt-grid .ytc{flex:none}
+.yt-sh{display:flex;align-items:center;gap:16px;margin:26px 0 14px;flex-wrap:wrap}.yt-sh h2{margin:0;font:800 24px system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
+.yt-ph .rs,.yt-ph .rnv{display:none}
+.yt-skel{display:flex;gap:12px;margin:0 0 26px;overflow:hidden}
+.yt-skel i,.yt-sk{flex:0 0 clamp(250px,18vw,340px);aspect-ratio:16/9;border-radius:12px;background:linear-gradient(90deg,#16161c 25%,#22222a 50%,#16161c 75%);background-size:200% 100%;animation:ytsk 1.3s infinite linear;display:block}
+@keyframes ytsk{to{background-position:-200% 0}}
+.yt-empty{padding:40px 0;color:#c4c4cc;font:500 17px system-ui,sans-serif}.yt-empty p{margin:0 0 16px}
+#ytPl{display:none;position:fixed;left:0;right:0;bottom:0;top:68px;z-index:900;background:#0b0b0f;overflow-y:auto;overflow-x:hidden}
+#ytPl.on{display:block}
+.ytp-bar{display:flex;align-items:center;gap:12px;padding:16px 3vw 14px}
+.ytp-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ytp-tt b{font:800 20px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytp-tt small{color:#9a9aa6;font:500 14px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytp-stage{padding:0 3vw}
+.ytp-box{position:relative;margin:0 auto;width:min(100%,calc((100vh - 250px)*16/9));aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.ytp-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytp-box:fullscreen{border-radius:0;width:100vw;height:100vh;aspect-ratio:auto}
+.ytp-more{padding:14px 3vw 40px}
+body.ytplay #v-yt{overflow:hidden}
+@media (max-width:760px){
+  #v-yt .yt-wrap{padding:16px 14px 90px}.yt-top{gap:14px}.yt-top h1{font-size:24px}.yt-sf{flex-basis:100%}
+  .ytc{flex-basis:74vw}.yt-grid{grid-template-columns:1fr;gap:22px}
+  .ytp-bar{flex-wrap:wrap;padding:12px 14px}.ytp-tt{order:3;flex-basis:100%}.ytp-stage{padding:0}.ytp-box{border-radius:0;width:100%}
+  .ytp-bar [data-ytfs]{display:none}
+}
 </style>
 <script id="knkjs">
 (function(){
