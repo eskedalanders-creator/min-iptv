@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=321;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=322;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4058,7 +4058,6 @@ function cinSeason0(now){
   const d=now||new Date(),y=d.getFullYear(),md=(d.getMonth()+1)*100+d.getDate(),day=new Date(y,d.getMonth(),d.getDate());
   const E=easterDate(y),from=new Date(E);from.setDate(E.getDate()-7);const to=new Date(E);to.setDate(E.getDate()+1);
   if(md>=1228||md<=102)return 'nyttaar';
-  if(md>=1201||md<=106)return 'jul';
   if(day>=from&&day<=to)return 'paaske';
   if(md>=510&&md<=518)return 'mai17';
   if(md>=619&&md<=624)return 'sankthans';
@@ -5716,7 +5715,9 @@ function renderVodShell(kind){
     <button class="chip ${vf.nt?'on':''}" data-f="nt">💬 Nordisk tekst</button>
     ${nordN?`<button class="chip ${vf.nord?'on':''}" data-f="nord">🇸🇪🇩🇰 Svensk og dansk</button>`:''}
     <button class="chip ${vf.kids?'on':''}" data-f="kids">🧸 Barn</button>
+    <button class="chip ${vf.njul?'on':''}" data-f="njul">🎅 Norsk jul</button>
     <button class="chip ${vf.doc?'on':''}" data-f="doc">🎥 Norske dokumentarer</button>
+    <button class="chip ${vf.xmas?'on':''}" data-f="xmas">🎄 Jul</button>
     ${SERV.filter(s=>cnt[s.id]).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
   </div>
   ${Object.keys(gcnt).length?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
@@ -5807,10 +5808,12 @@ function vodRails(kind){
     rail('🇳🇴 Norsk',newest.filter(c=>c.no).slice(0,24),pcard,pg+':no=1')+
     rail('🎥 Norske dokumentarer',newest.filter(c=>c.no&&c.doc&&c.logo).slice(0,30),pcard,pg+':doc=1')+
     rail('🇺🇸 Best likt på engelsk',arr.filter(c=>c.en&&c.logo&&c.rt>=7).sort(byNew).slice(0,200).sort((a,b)=>b.rt-a.rt).slice(0,30),pcard,pg+':en=1')+
+    (julTid?julR:'')+
     rail('🧸 For barna',newest.filter(c=>c.kid).slice(0,24),pcard,pg+':kids=1')+
     rail('💬 Med nordisk tekst',newest.filter(c=>c.nt&&!c.no&&c.logo).slice(0,24),pcard,pg+':nt=1')+
     rail('🇸🇪🇩🇰 Svensk og dansk',newest.filter(c=>c.nord&&c.logo).slice(0,24),pcard,pg+':nord=1')+
     genRails(arr,pg)+
+    (julTid?'':julR)+
     rail('⭐ Høyest rating',arr.filter(c=>c.rt>=7.5&&c.logo).sort((a,b)=>b.rt-a.rt).slice(0,24),pcard,pg+':all=1')+svc;
 }
 function updateGrid(){
@@ -7125,7 +7128,7 @@ function uvHome(){
   </div>
   <div class="uvf"><span></span><span class="uvfr">Innlogget: <b id="uvUser">${esc(me?me.name:'')}</b><span class="uvdot">·</span><span id="uvClock"></span></span></div></div><div class="nfr" id="nfR"></div>`;
   try{clk()}catch(e){}
-  try{uvXmasStart(el)}catch(e){}
+  
   try{nfHomeFocus(el)}catch(e){}
   try{uvNrkFill()}catch(e){}
   try{uvTv2Fill()}catch(e){}
@@ -8073,6 +8076,7 @@ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='v-home'&&t
 document.addEventListener('focusin',()=>setTimeout(noSide,0),true);
 /* v199: julenissens slede (gyllen lysfigur) over toppfeltet, 1. nov – 31. des */
 (function(){
+  return; /* v322: ingen julepynt */
   const d=new Date(),m=d.getMonth();if(m<10)return;
   try{if(localStorage.getItem('xmasOff')==='1')return}catch(e){}
   const hdr=document.querySelector('header');if(!hdr||document.getElementById('xmasSleigh'))return;
@@ -9368,6 +9372,12 @@ body.mob .toast,body.mob #toast{bottom:calc(88px + env(safe-area-inset-bottom))!
 .vgen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}
 .vgen-l{font:800 11px/1 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#8d93a8;margin-right:4px}
 @media (max-width:600px){.vgen{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.vgen::-webkit-scrollbar{display:none}.vgen .chip{flex:none}}
+
+/* v322: nøytralt utseende uten julestemning (mørk blå/lilla som logoen) */
+.uvx{display:none!important}
+#v-home .uv,body:has(#v-home.on) #v-home .uv{background:radial-gradient(55% 60% at 12% 0%,rgba(110,90,255,.20),transparent 70%),radial-gradient(45% 55% at 100% 20%,rgba(40,140,255,.14),transparent 72%),linear-gradient(180deg,#0e1122 0%,#0a0c17 55%,#07080f 100%)!important}
+.uv::before{background:radial-gradient(55% 60% at 12% 0%,rgba(110,90,255,.22),transparent 70%),radial-gradient(45% 55% at 100% 20%,rgba(40,140,255,.15),transparent 72%),linear-gradient(180deg,#0e1122 0%,#0a0c17 55%,#07080f 100%)!important}
+#v-home .uvt{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 45%,rgba(90,80,200,.08) 70%,rgba(255,255,255,.05))!important;border-color:rgba(255,255,255,.12)!important}
 </style>
 <script id="knkjs">
 (function(){
