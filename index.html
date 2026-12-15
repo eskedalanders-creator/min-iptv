@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=335;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=336;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5802,11 +5802,12 @@ function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
 
 
 /* v335: innebygde apper (YouTube) i Windows-appen – toppmenyen synes, og et klikk i menyen lukker appen */
-addEventListener('appviewclosed',()=>{document.body.classList.remove('appview')});
+addEventListener('appviewclosed',()=>{document.body.classList.remove('appview');document.querySelectorAll('#nfM .nfm-b.av-off').forEach(b=>{b.classList.remove('av-off');b.classList.add('on')})});
+new MutationObserver(()=>{if(!document.body.classList.contains('appview'))return;document.querySelectorAll('#nfM .nfm-b.on:not(#nfYt)').forEach(b=>{b.classList.remove('on');b.classList.add('av-off')})}).observe(document.body,{attributes:true,attributeFilter:['class']});
 document.addEventListener('click',e=>{if(!document.body.classList.contains('appview'))return;const h=e.target.closest('header');if(!h)return;
   const yt=e.target.closest('#nfYt');document.body.classList.remove('appview');try{IPTV_WIN.appViewClose()}catch(x){}if(yt||e.target.closest('#appX')){e.preventDefault();e.stopImmediatePropagation()}},true);
 addEventListener('resize',()=>{if(document.body.classList.contains('appview')&&window.IPTV_WIN&&IPTV_WIN.appViewTop){const hb=Math.ceil(document.querySelector('header').getBoundingClientRect().bottom);IPTV_WIN.appViewTop(hb)}});
-(function(){const m=$('nfM');if(m&&!$('appX')){const b=document.createElement('button');b.id='appX';b.className='nfm-b nfm-ic';b.type='button';b.title='Lukk appen';b.innerHTML='✕ <span>Lukk</span>';m.insertBefore(b,m.querySelector('.nfm-sep'))}})();
+(function(){const m=$('nfM');if(m&&!$('appX')){const b=document.createElement('button');b.id='appX';b.className='nfm-b nfm-ic';b.type='button';b.title='Lukk appen';b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Lukk</span>';m.insertBefore(b,m.querySelector('.nfm-sep'))}})();
 
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}},true);
@@ -9550,6 +9551,14 @@ html body #v-home.view{background:#07080f!important}
 #appX{display:none!important}
 body.appview #appX{display:inline-flex!important;align-items:center;gap:6px;background:#e1261c!important;color:#fff!important;border-radius:999px!important;padding:6px 14px!important;font-weight:800}
 body.appview #nfYt{background:rgba(255,255,255,.14);border-radius:999px}
+
+/* v336: penere toppmeny når en app (YouTube) er åpen */
+body.appview header{background:#0f0f12!important;background-image:none!important;box-shadow:0 1px 0 rgba(255,255,255,.07)!important;backdrop-filter:none!important}
+body.appview header::before,body.appview header::after{display:none!important}
+body.appview #nfYt{background:rgba(255,255,255,.12)!important;color:#fff!important;font-weight:700}
+body.appview #nfYt::before{content:"";display:inline-block;width:14px;height:10px;margin-right:7px;vertical-align:-1px;border-radius:3px;background:#ff0033 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M5.5 2.6v4.8L9.6 5z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat}
+body.appview #appX{background:rgba(255,255,255,.08)!important;color:#e8e8ee!important;border:1px solid rgba(255,255,255,.14)!important;font-weight:600!important;padding:5px 13px!important;margin-left:6px;transition:background .15s,border-color .15s}
+body.appview #appX:hover,body.appview #appX:focus-visible{background:#e5e5ea!important;color:#0f0f12!important;border-color:#e5e5ea!important}
 </style>
 <script id="knkjs">
 (function(){
