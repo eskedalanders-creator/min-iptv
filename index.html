@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=328;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=329;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5822,12 +5822,12 @@ async function vgOpen(id){const se=(vgList||[]).find(x=>x.id==id)||{id,t:'VGTV',
   if(!dlg.open)dlg.showModal();$('dClose').onclick=()=>dlg.close();setTimeout(()=>{const b=$('vgPlay1');if(b)b.focus()},60);
   let eps=[];try{const j=await vgGet('assets?filter=categoryId::'+id+'&limit=100');eps=((j._embedded||{}).assets||[]).filter(a=>a.streamType==='vod'&&a.status==='active')}catch(e){}
   if(!dlg.open||!$('vgEps'))return;
-  const ok=eps.filter(a=>a.streamUrls&&a.streamUrls.hls);
+  const ok=eps.filter(a=>a.streamUrls&&(a.streamUrls.mp4||a.streamUrls.hls));
   $('vgEps').innerHTML=ok.length?ok.map((a,i)=>{const h=hist.find(x=>x.k==='vg:'+a.id),pr=h&&h.dur?Math.min(100,Math.round(h.pos/h.dur*100)):0;
       return `<button class="pce" data-vge="${i}"><span class="pce-a" style="background-image:url('${esc((a.images||{}).main||se.img)}')"></span><span class="pce-i"><b>${esc(a.title)}</b><small>${esc(new Date((a.published||0)*1000).toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}))} · ${vgDur(a.duration)}</small>${a.description?`<small class="vgd">${esc(a.description)}</small>`:''}${pr?`<i class="pce-bar"><em style="width:${pr}%"></em></i>`:''}</span><span class="pce-p">▶</span></button>`}).join('')
     :'<p class="muted">Ingen gratis episoder i denne serien (kan være VG+).</p>';
   const play=i=>{const a=ok[i];if(!a)return;dlg.close();const h=hist.find(x=>x.k==='vg:'+a.id);
-    openPlayer({k:'vg:'+a.id,type:'vod',title:se.t+' – '+a.title,logo:(a.images||{}).main||se.img,url:a.streamUrls.hls,pos:h?h.pos:0,dur:h?h.dur:Math.round((a.duration||0)/1000),next:ok[i+1]?()=>play(i+1):null,_as:1})};
+    openPlayer({k:'vg:'+a.id,type:'vod',title:se.t+' – '+a.title,logo:(a.images||{}).main||se.img,url:a.streamUrls.mp4||a.streamUrls.hls,pos:h?h.pos:0,dur:h?h.dur:Math.round((a.duration||0)/1000),next:ok[i+1]?()=>play(i+1):null,_as:1})};
   $('vgEps').onclick=e=>{const b=e.target.closest('[data-vge]');if(b)play(+b.dataset.vge)};
   const p1=$('vgPlay1');if(p1){if(!ok.length){p1.disabled=true;p1.textContent='Ingen gratis episoder'}else{const ix=ok.findIndex(a=>{const h=hist.find(x=>x.k==='vg:'+a.id);return h&&h.pos>30&&(!h.dur||h.pos<h.dur-60)});if(ix>=0)p1.textContent='▶ Fortsett «'+ok[ix].title.slice(0,40)+'»';p1.onclick=()=>play(ix>=0?ix:0)}}}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-vg]');if(c&&!e.target.closest('dialog')){e.preventDefault();e.stopPropagation();vgOpen(c.dataset.vg);return}
