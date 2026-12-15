@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=327;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=328;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5719,6 +5719,7 @@ function renderVodShell(kind){
     <button class="chip ${vf.doc?'on':''}" data-f="doc">🎥 Norske dokumentarer</button>
     <button class="chip ${vf.xmas?'on':''}" data-f="xmas">🎄 Jul</button>
     ${SERV.filter(s=>cnt[s.id]).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
+    ${kind==='ser'?`<button class="chip ${vf.vg?'on':''}" data-f="vg"><span style="color:#e1261c">●</span> VGTV<small>gratis</small></button>`:''}
   </div>
   ${Object.keys(gcnt).length?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
   <div id="vrails"></div><div class="grid" id="vgrid"></div><div id="vmore"></div></div></div>`;
@@ -5727,8 +5728,9 @@ function renderVodShell(kind){
   $('vcat').onchange=e=>{vf.cat=e.target.value;updateGrid();vsideBuild(cats)};
   $('vsort').onchange=e=>{vf.sort=e.target.value;updateGrid();vsideBuild(cats)};
   $('vchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;
-    if(f==='all'){vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.nord=false;vf.gen='';vf.all=false;vf.q='';vf.cat=''}
+    if(f==='all'){vf.vg=false;vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.nord=false;vf.gen='';vf.all=false;vf.q='';vf.cat=''}
     else if(f==='nord')vf.nord=!vf.nord;
+    else if(f==='vg'){const on=!vf.vg;vf={svc:'',cat:'',q:'',sort:vf.sort||'new',vg:on};renderVodShell(vkind);return}
     else if(f.startsWith('gen:')){const g=f.slice(4);vf.gen=vf.gen===g?'':g}
     else if(f==='grid'){vf.all=!vf.all}
     else if(f==='no')vf.no=!vf.no;else if(f==='en')vf.en=!vf.en;else if(f==='kids')vf.kids=!vf.kids;else if(f==='xmas'){vf.xmas=!vf.xmas;if(vf.xmas)vf.njul=false}else if(f==='njul'){vf.njul=!vf.njul;if(vf.njul)vf.xmas=false}else if(f==='nt')vf.nt=!vf.nt;else if(f==='doc')vf.doc=!vf.doc;
@@ -5793,6 +5795,45 @@ function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
   const ORDER=['krim','komedie','drama','thriller','dok','scifi','action','reality','anim','familie','krig'];
   return ORDER.map(id=>{const G=GENRES.find(x=>x.id===id);const L=arr.filter(c=>c.logo&&c.gs&&(' '+c.gs+' ').includes(' '+id+' ')&&(c.no||c.nt||c.en));if(L.length<8)return '';
     const top=L.sort((a,b)=>(pref(b)-pref(a))||byNew(a,b)).slice(0,160).sort(byNew).slice(0,24);return rail(G.ic+' '+G.name,top,pcard,pg+':gen='+id)}).join('')}
+
+/* ===================== v328: VGTV inne i Serier (gratis, spilles i appens egen spiller) ===================== */
+const VG_API='https://svp.vg.no/svp/api/v1/vgtv/';
+const vgMem={};
+async function vgGet(p){const u=VG_API+p+(p.includes('?')?'&':'?')+'appName=vgtv-website';if(vgMem[u]&&Date.now()-vgMem[u].t<20*60000)return vgMem[u].v;
+  const r=await netReq('GET',u);if(!r.ok)throw new Error('VGTV svarte ikke ('+r.status+')');const v=JSON.parse(r.text);vgMem[u]={t:Date.now(),v};return v}
+async function vgSeries(){const j=await vgGet('series?limit=300');return ((j._embedded||{}).categories||[]).filter(c=>c.showCategory!==false).map(c=>({id:c.id,t:c.title,img:(c.additional||{}).image||'',d:(c.additional||{}).description||'',age:c.ageLimit,last:(c.lastAsset||{}).id||0})).filter(x=>x.img)}
+const vgCard=x=>`<div class="pc vgc" data-vg="${x.id}" tabindex="0"><div class="pimg vgimg"><div class="pfb">${esc(x.t)}</div><img loading="lazy" decoding="async" src="${esc(x.img)}" alt=""><span class="vgtag">VGTV</span></div><div class="pt">${esc(x.t)}</div></div>`;
+let vgList=null;
+async function vgRail(){const R=$('vrails');if(!R||R.querySelector('#vgRail'))return;
+  R.insertAdjacentHTML('afterbegin','<section class="rail" id="vgRail"><div class="rh"><h3><span style="color:#e1261c">●</span> VGTV – gratis serier</h3><button class="lk" data-vgall="1">Se alle ›</button></div><div class="rs"><div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div></div></section>');
+  /* plasser raden etter «Norsk» hvis den finnes */
+  const sec=$('vgRail'),no=[...R.querySelectorAll('section.rail')].find(x=>/Norsk\b/.test((x.querySelector('h3')||{}).textContent||''));if(no&&no!==sec)no.after(sec);
+  try{vgList=vgList||await vgSeries();const s2=$('vgRail');if(!s2)return;s2.querySelector('.rs').innerHTML=vgList.slice(0,30).map(vgCard).join('')}catch(e){const s2=$('vgRail');if(s2)s2.remove()}}
+async function vgGrid(){const g=$('vgrid');if(!g)return;g.innerHTML='<div class="empty" style="grid-column:1/-1">Henter VGTV …</div>';
+  try{vgList=vgList||await vgSeries();g.innerHTML=vgList.map(vgCard).join('')}catch(e){g.innerHTML='<div class="empty" style="grid-column:1/-1">Fikk ikke kontakt med VGTV akkurat nå.</div>'}}
+const vgDur=ms=>{const m=Math.round((ms||0)/60000);return m>=60?Math.floor(m/60)+' t '+(m%60)+' min':m+' min'};
+async function vgOpen(id){const se=(vgList||[]).find(x=>x.id==id)||{id,t:'VGTV',img:'',d:''};
+  dlg.className='dx-dlg dx5 vgdlg'+(se.img?' hasbd':'');
+  dlg.innerHTML=`<div class="dx-hero" aria-hidden="true"><div class="dx-bd" style="background-image:url('${esc(se.img)}')"></div><div class="dx-shade"></div></div>
+   <button class="ghost" id="dClose" style="position:fixed;top:18px;left:18px;z-index:5">‹ Tilbake</button>
+   <div class="det dx"><div class="dx-info"><div class="dx-kick">VGTV · SERIE</div><h2>${esc(se.t)}</h2><div class="plot">${esc(se.d||'')}</div>
+   <div class="dx-act"><button class="primary" id="vgPlay1">▶ Spill nyeste</button></div></div></div>
+   <section class="dx-more vgeps"><h3>Episoder</h3><div class="pcel" id="vgEps"><p class="muted">Henter episoder …</p></div></section>`;
+  if(!dlg.open)dlg.showModal();$('dClose').onclick=()=>dlg.close();setTimeout(()=>{const b=$('vgPlay1');if(b)b.focus()},60);
+  let eps=[];try{const j=await vgGet('assets?filter=categoryId::'+id+'&limit=100');eps=((j._embedded||{}).assets||[]).filter(a=>a.streamType==='vod'&&a.status==='active')}catch(e){}
+  if(!dlg.open||!$('vgEps'))return;
+  const ok=eps.filter(a=>a.streamUrls&&a.streamUrls.hls);
+  $('vgEps').innerHTML=ok.length?ok.map((a,i)=>{const h=hist.find(x=>x.k==='vg:'+a.id),pr=h&&h.dur?Math.min(100,Math.round(h.pos/h.dur*100)):0;
+      return `<button class="pce" data-vge="${i}"><span class="pce-a" style="background-image:url('${esc((a.images||{}).main||se.img)}')"></span><span class="pce-i"><b>${esc(a.title)}</b><small>${esc(new Date((a.published||0)*1000).toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}))} · ${vgDur(a.duration)}</small>${a.description?`<small class="vgd">${esc(a.description)}</small>`:''}${pr?`<i class="pce-bar"><em style="width:${pr}%"></em></i>`:''}</span><span class="pce-p">▶</span></button>`}).join('')
+    :'<p class="muted">Ingen gratis episoder i denne serien (kan være VG+).</p>';
+  const play=i=>{const a=ok[i];if(!a)return;dlg.close();const h=hist.find(x=>x.k==='vg:'+a.id);
+    openPlayer({k:'vg:'+a.id,type:'vod',title:se.t+' – '+a.title,logo:(a.images||{}).main||se.img,url:a.streamUrls.hls,pos:h?h.pos:0,dur:h?h.dur:Math.round((a.duration||0)/1000),next:ok[i+1]?()=>play(i+1):null,_as:1})};
+  $('vgEps').onclick=e=>{const b=e.target.closest('[data-vge]');if(b)play(+b.dataset.vge)};
+  const p1=$('vgPlay1');if(p1){if(!ok.length){p1.disabled=true;p1.textContent='Ingen gratis episoder'}else{const ix=ok.findIndex(a=>{const h=hist.find(x=>x.k==='vg:'+a.id);return h&&h.pos>30&&(!h.dur||h.pos<h.dur-60)});if(ix>=0)p1.textContent='▶ Fortsett «'+ok[ix].title.slice(0,40)+'»';p1.onclick=()=>play(ix>=0?ix:0)}}}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-vg]');if(c&&!e.target.closest('dialog')){e.preventDefault();e.stopPropagation();vgOpen(c.dataset.vg);return}
+  if(e.target.closest('[data-vgall]')){e.preventDefault();e.stopPropagation();vf={svc:'',cat:'',q:'',sort:'new',vg:true};renderVodShell('ser')}},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-vg]');if(c){e.preventDefault();e.stopPropagation();vgOpen(c.dataset.vg)}},true);
+
 function vodRails(kind){
   const arr0=DB[kind].filter(fvis),arr=arr0.filter(c=>!c.xtra),pg=kind==='vod'?'movies':'series';
   const newest=arr.slice().sort(byNew);
@@ -5826,9 +5867,10 @@ function updateGrid(){
   const browse=!(vf.svc||vf.en||vf.no||vf.kids||vf.xmas||vf.njul||vf.nt||vf.doc||vf.nord||vf.gen||vf.cat||q||vf.all);
   {const vm=document.querySelector('#'+(vkind==='vod'?'v-movies':'v-series')+' .vmain');if(vm)vm.classList.toggle('browse',browse)}
   stopSlider();
+  if(vf.vg&&vkind==='ser'){$('vbb').innerHTML='';$('vrails').innerHTML='';$('vmore').innerHTML='';vgGrid();return}
   $('vbb').innerHTML=browse?vodSlider(vkind):'';
   $('vrails').innerHTML=browse?vodRails(vkind):'';
-  if(browse){$('vgrid').innerHTML='';$('vmore').innerHTML='';startSlider();return}
+  if(browse){$('vgrid').innerHTML='';$('vmore').innerHTML='';startSlider();if(vkind==='ser')vgRail();return}
   vpage=0;$('vgrid').innerHTML='';moreGrid();
   if(!vlist.length)$('vgrid').innerHTML='<div class="empty" style="grid-column:1/-1">Ingen treff.</div>';
 }
@@ -9431,6 +9473,16 @@ html body #v-home.view{background:#07080f!important}
   #v-home .uvbtns{margin-top:10px}
   #v-home .nfr{margin-top:-20vh!important}
 }
+
+/* v328: VGTV */
+.vgimg{aspect-ratio:16/9!important}
+.vgc{width:clamp(220px,15vw,300px)!important}
+#vgrid .vgc{width:auto!important}
+.vgtag{position:absolute;left:8px;top:8px;z-index:2;background:#e1261c;color:#fff;font:900 10px/1 system-ui;letter-spacing:.06em;padding:4px 6px;border-radius:4px}
+.vgdlg .pce-a{width:120px!important;height:68px!important}
+.vgdlg .vgd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#aeb4c8}
+.vgeps{padding-bottom:8vh}
+#v-series #vgrid:has(.vgc){grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}
 </style>
 <script id="knkjs">
 (function(){
