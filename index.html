@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=336;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=337;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5802,6 +5802,7 @@ function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
 
 
 /* v335: innebygde apper (YouTube) i Windows-appen – toppmenyen synes, og et klikk i menyen lukker appen */
+if(!document.getElementById('avBg')){const d=document.createElement('div');d.id='avBg';document.body.appendChild(d)}
 addEventListener('appviewclosed',()=>{document.body.classList.remove('appview');document.querySelectorAll('#nfM .nfm-b.av-off').forEach(b=>{b.classList.remove('av-off');b.classList.add('on')})});
 new MutationObserver(()=>{if(!document.body.classList.contains('appview'))return;document.querySelectorAll('#nfM .nfm-b.on:not(#nfYt)').forEach(b=>{b.classList.remove('on');b.classList.add('av-off')})}).observe(document.body,{attributes:true,attributeFilter:['class']});
 document.addEventListener('click',e=>{if(!document.body.classList.contains('appview'))return;const h=e.target.closest('header');if(!h)return;
@@ -9559,6 +9560,11 @@ body.appview #nfYt{background:rgba(255,255,255,.12)!important;color:#fff!importa
 body.appview #nfYt::before{content:"";display:inline-block;width:14px;height:10px;margin-right:7px;vertical-align:-1px;border-radius:3px;background:#ff0033 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M5.5 2.6v4.8L9.6 5z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat}
 body.appview #appX{background:rgba(255,255,255,.08)!important;color:#e8e8ee!important;border:1px solid rgba(255,255,255,.14)!important;font-weight:600!important;padding:5px 13px!important;margin-left:6px;transition:background .15s,border-color .15s}
 body.appview #appX:hover,body.appview #appX:focus-visible{background:#e5e5ea!important;color:#0f0f12!important;border-color:#e5e5ea!important}
+
+/* v337: hele skjermen i samme YouTube-mørke når YouTube er åpen */
+#avBg{display:none}html body.appview #avBg{display:block;position:fixed;inset:0;background:#0f0f0f;z-index:2147483000;pointer-events:none}
+html body.appview header,html body.appview:has(#v-home.on) header{position:relative!important;z-index:2147483001!important;background:#0f0f0f!important;background-image:none!important;border-bottom:1px solid rgba(255,255,255,.06)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.appview{overflow:hidden!important}
 </style>
 <script id="knkjs">
 (function(){
