@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=326;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=327;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9415,6 +9415,21 @@ html body #v-home.view{background:#07080f!important}
 @media (min-width:761px){
   #v-home .uvt.uv-mt,#v-home .uv .uvbg{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 80%,rgba(0,0,0,.18) 93%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 80%,rgba(0,0,0,.18) 93%,transparent 100%)}
   #v-home .uv,#v-home .uv::before{background-color:#07080f!important}
+}
+
+/* v327: toppbildet fortsetter bak første rad og fader gradvis ut (som Netflix) */
+@media (min-width:761px){
+  #v-home .uvt.uv-mt,#v-home .uv .uvbg{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.5) 76%,rgba(0,0,0,.2) 89%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.5) 76%,rgba(0,0,0,.2) 89%,transparent 100%)!important}
+  #v-home .uv::after{display:none!important}
+  #v-home .nfr{margin-top:-24vh!important;padding-top:0!important;background:linear-gradient(180deg,rgba(7,8,15,0) 0,rgba(7,8,15,0) 14vh,#07080f 30vh)!important}
+  #v-home .nfr .rh h3{text-shadow:0 2px 18px rgba(0,0,0,.75)}
+  #v-home .uv-mt .uvhero-t{top:16vh!important;transform:none!important;bottom:auto!important}
+}
+@media (min-width:761px) and (max-height:820px){
+  #v-home .uv-mt .uvhero-t{top:12vh!important}
+  #v-home .uv-mt .uvhero-t p{-webkit-line-clamp:2!important}
+  #v-home .uvbtns{margin-top:10px}
+  #v-home .nfr{margin-top:-20vh!important}
 }
 </style>
 <script id="knkjs">
