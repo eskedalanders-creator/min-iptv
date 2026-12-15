@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=319;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=320;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2730,7 +2730,22 @@ const RXC_EXTRA=/audiobook|\bmusic\b|\bmusik\b|musique|concert|spectacles|karaok
 const RXN_EXTRA=/^\s*MV\s*-/;
 const RXA_CC=/^(KR|KP|JP|CN|TW|HK|MO|TH|VN|PH|ID|MY|SG|KH|LA|MM|MN|IN|PK|BD|LK|NP|AF|IR|IQ|SY|LB|JO|PS|SA|AE|QA|KW|BH|OM|YE|EG|TR|KZ|UZ|AZ)$/;
 const RXA_CAT=/\basia|asian|asiatique|asiatico|anime\b|animi\b|manga|crunchyroll|bollywood|hindi|tamil|telugu|malayalam|kannada|punjabi|marathi|gujarati|bengali|korean|k-?drama|\bchina\b|chinese|japan|turkish|turksih|persian|kurdish|\barab|ramadan|pakistan|\bindia|philippin|tagalog|osn\+|shahid|turkey|t[üu]rk|yerli|dizi/i;
-const SVPFX={NF:'netflix',AMZ:'prime',PV:'prime','D+':'disney',DSNP:'disney',VP:'viaplay',HBO:'hbo',MAX:'hbo','ATV+':'apple',APL:'apple','A+':'apple',SKY:'sky',PAR:'para','P+':'para'};
+const SVPFX={NF:'netflix',AMZ:'prime',PV:'prime','D+':'disney',DSNP:'disney',VP:'viaplay',HBO:'hbo',MAX:'hbo','ATV+':'apple',APL:'apple','A+':'apple',SST:'sky',PAR:'para','P+':'para'};
+
+const GENRES=[
+  {id:'krim',name:'Krim',ic:'🔪',rx:/crime|krimi|kriminal|kriminalitet|krim\b/i},
+  {id:'komedie',name:'Komedie',ic:'😂',rx:/comed|komedi|komik/i},
+  {id:'drama',name:'Drama',ic:'🎭',rx:/drama|\bdram\b/i},
+  {id:'dok',name:'Dokumentar',ic:'🎥',rx:/document|dokument/i},
+  {id:'thriller',name:'Mysterier og thriller',ic:'🕵️',rx:/myster|mystik|thriller|suspense/i},
+  {id:'scifi',name:'Sci-fi og fantasy',ic:'🚀',rx:/sci-?fi|science|fantasy|fantasi|fantazi/i},
+  {id:'action',name:'Action og eventyr',ic:'💥',rx:/action|adventure|eventyr|äventyr/i},
+  {id:'reality',name:'Reality',ic:'📺',rx:/reality|virkelighed|realit/i},
+  {id:'anim',name:'Animasjon',ic:'🎨',rx:/anim/i},
+  {id:'familie',name:'Familie',ic:'👨‍👩‍👧',rx:/famil|kids|børn|barn/i},
+  {id:'krig',name:'Krig og politikk',ic:'🎖️',rx:/\bwar\b|politic|krig|politik/i},
+  {id:'western',name:'Western',ic:'🤠',rx:/western|västern/i}];
+function genresOf(c){const g=String(c.genre||'');if(!g)return '';const out=[];for(const G of GENRES)if(G.rx.test(g))out.push(G.id);return out.join(' ')}
 function vodClass(c){
   const nm=c.name||'',cat=c.cat||'';
   const pm=/^\s*([A-Z0-9+]{1,6}(?:-[A-Z0-9+]{1,6})*)\s*-\s*/.exec(nm),tk=new Set(pm?pm[1].split('-'):[]);
@@ -2773,7 +2788,10 @@ function fin(c){
   }c.ev=evTime(c);c.adult=c.t==='live'?(RX_ADULT_L.test(c.name+' '+c.cat)?1:0):((RX_ADULT_V.test(c.cat)||RX_ADULT_V.test(c.name))?1:0);
   if(c.t!=='live')vodClass(c);
   c.sv='';
-  if(c.t!=='live'){for(const s of SERV)if(s.rx.test(c.cat||'')){c.sv=s.id;break}if(!c.sv)c.sv=c.svp||''}
+  if(c.t!=='live'){for(const s of SERV)if(s.rx.test(c.cat||'')){c.sv=s.id;break}if(!c.sv)c.sv=c.svp||'';
+    if(c.sv==='tv2'&&(c.lg==='dk'||/dansk|danish|\bdk\b/i.test(c.cat||'')))c.sv='';
+    if(c.sv==='nrk'&&c.lg&&c.lg!=='no')c.sv='';
+    c.gs=genresOf(c)}
   return c;
 }
 function parseM3U(text){
@@ -3765,7 +3783,7 @@ const lcard=c=>`<div class="lc" data-k="${c.key}" tabindex="0"><div class="lci">
 /* ===================== Kort og hjelpefunksjoner ===================== */
 let _nwC=null,_nwT=0;function newEpMap(){if(!_nwC||Date.now()-_nwT>1500){try{_nwC=JSON.parse(localStorage.getItem(K('epnew'))||'{}')||{}}catch(e){_nwC={}}_nwT=Date.now()}return _nwC}
 const newEpBadge=c=>{if(c.t!=='ser')return '';const n=newEpMap()[c.key];return n?`<span class="newep"><i></i>NY ${esc(n.label||'')}</span>`:''};
-const pcard=c=>`<div class="pc" data-k="${c.key}" tabindex="0"><div class="pimg"><div class="pfb">${esc(c.nm||c.name)}</div>${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt="">`:''}${c.rt?`<span class="rt">★ ${c.rt.toFixed(1)}</span>`:''}${isFav(c)?'<span class="fv">★</span>':''}${isSeen(c.key)?'<span class="seen">✓ Sett</span>':''}${newEpBadge(c)}</div><div class="pt">${esc(c.nm||c.name)}</div></div>`;
+const pcard=c=>`<div class="pc" data-k="${c.key}" tabindex="0"><div class="pimg"><div class="pfb">${esc(c.nm||c.name)}</div>${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt="">`:''}${c.rt?`<span class="rt">★ ${c.rt.toFixed(1)}</span>`:''}${isFav(c)?'<span class="fv">★</span>':''}${isSeen(c.key)?'<span class="seen">✓ Sett</span>':''}${newEpBadge(c)}</div><div class="pt">${esc(nT(c.nm||c.name))}</div></div>`;
 const ccard=c=>`<div class="cc" data-k="${c.key}" tabindex="0"><div class="cimg">${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt=""${lfix(c)}>`:''}<span class="cph">${esc((c.nm||c.name).replace(/[^A-Za-z0-9ÆØÅæøå ]/g,'').trim().slice(0,3).toUpperCase()||'TV')}</span>${c.q&&c.q[0]?`<span class="qb">${c.q[0]}</span>`:''}</div><div class="ct">${esc(c.nm||c.name)}</div></div>`;
 const lgFix=u=>String(u||'').replace(/(\/stalker_portal\/misc\/logos\/)\d+\//,'$1original/');
 const hcard=h=>{const pct=h.dur?Math.min(100,Math.round(h.pos/h.dur*100)):0;
@@ -4663,7 +4681,7 @@ function go(sp){
   if(v==='nrk'){AK.tab='nrk';AK.series=null;AK.q='';v='arkiv'}
   if(v==='tv2')return openApp('ap-tv2','https://play.tv2.no'+((curView==='home'&&UV.t2&&UV.t2.u)||'/'),'TV 2 Play');
   if(v==='netflix')return openApp('ap-nf','https://www.netflix.com/browse','Netflix');
-  if(v==='movies'||v==='series'){vf={svc:o.svc||'',cat:'',q:'',en:!!o.en,no:!!o.no,kids:!!o.kids,all:!!o.all,xmas:!!o.xmas,njul:!!o.njul,nt:!!o.nt,doc:!!o.doc,sort:'new'};}
+  if(v==='movies'||v==='series'){vf={svc:o.svc||'',cat:'',q:'',en:!!o.en,no:!!o.no,kids:!!o.kids,all:!!o.all,xmas:!!o.xmas,njul:!!o.njul,nt:!!o.nt,doc:!!o.doc,nord:!!o.nord,gen:o.gen||'',sort:'new'};}
   try{showView(v,true)}catch(e){toast('Feil: '+e.message,8000)}
 }
 function appBack(){
@@ -5684,35 +5702,40 @@ function renderVodShell(kind){
   vkind=kind;const el=$(kind==='vod'?'v-movies':'v-series');
   const arr=DB[kind];
   if(!arr.length){el.innerHTML=`<h1>${kind==='vod'?'Filmer':'Serier'}</h1><div class="empty">${S?'Ingen '+(kind==='vod'?'filmer':'serier')+' i denne kilden. Prøv Innstillinger → Kilder → Oppdater.':'Legg til en kilde først.'}</div>`;return}
-  const cnt={};for(const c of arr){if(c.sv&&visible(c))cnt[c.sv]=(cnt[c.sv]||0)+1}
-  const cats=[...new Set(arr.filter(c=>(!vf.svc||c.sv===vf.svc)).map(c=>c.cat))].sort((a,b)=>a.localeCompare(b,'no'));
+  const cnt={},gcnt={},ccnt={};let nordN=0;for(const c of arr){if(!visible(c))continue;if(c.sv)cnt[c.sv]=(cnt[c.sv]||0)+1;if(c.nord)nordN++;if(c.gs)for(const g of c.gs.split(' '))gcnt[g]=(gcnt[g]||0)+1;if(!vf.svc||c.sv===vf.svc)ccnt[c.cat]=(ccnt[c.cat]||0)+1}
+  const cats=Object.keys(ccnt).sort((a,b)=>ccnt[b]-ccnt[a]||a.localeCompare(b,'no'));
   el.innerHTML=`<div class="vlay"><aside id="vside"></aside><div class="vmain"><div id="vbb"></div><h1>${kind==='vod'?'🍿 <em>Filmer</em>':'🎬 <em>Serier</em>'}<button class="vsrch" onclick="openOsk('')">🔍 Søk i ${kind==='vod'?'filmer':'serier'}</button></h1>${contRail(kind)}
   <div class="bar vbar"><input type="search" id="vq" placeholder="Søk …" value="${esc(vf.q)}">
-    <select id="vcat"><option value="">Alle kategorier (${cats.length})</option>${cats.map(c=>`<option ${vf.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    <select id="vcat"><option value="">Alle kategorier (${cats.length})</option>${cats.map(c=>`<option value="${esc(c)}" ${vf.cat===c?'selected':''}>${esc(c)} (${ccnt[c]})</option>`).join('')}</select>
     <select id="vsort"><option value="new" ${vf.sort==='new'?'selected':''}>Nylig lagt til</option><option value="az" ${vf.sort==='az'?'selected':''}>A–Å</option><option value="rt" ${vf.sort==='rt'?'selected':''}>Høyest rating</option></select></div>
   <div class="bar" id="vchips">
-    <button class="chip ${!vf.svc&&!vf.no&&!vf.en&&!vf.kids&&!vf.xmas&&!vf.njul&&!vf.nt&&!vf.all?'on':''}" data-f="all">✨ Utforsk</button>
+    <button class="chip ${!vf.svc&&!vf.no&&!vf.en&&!vf.kids&&!vf.xmas&&!vf.njul&&!vf.nt&&!vf.nord&&!vf.gen&&!vf.all?'on':''}" data-f="all">✨ Utforsk</button>
     <button class="chip ${vf.all?'on':''}" data-f="grid">☰ Alle titler</button>
     <button class="chip ${vf.no?'on':''}" data-f="no">🇳🇴 Norsk</button>
     <button class="chip ${vf.en?'on':''}" data-f="en">🇺🇸 Engelsk / USA</button>
     <button class="chip ${vf.nt?'on':''}" data-f="nt">💬 Nordisk tekst</button>
+    ${nordN?`<button class="chip ${vf.nord?'on':''}" data-f="nord">🇸🇪🇩🇰 Svensk og dansk</button>`:''}
     <button class="chip ${vf.kids?'on':''}" data-f="kids">🧸 Barn</button>
     <button class="chip ${vf.njul?'on':''}" data-f="njul">🎅 Norsk jul</button>
     <button class="chip ${vf.doc?'on':''}" data-f="doc">🎥 Norske dokumentarer</button>
     <button class="chip ${vf.xmas?'on':''}" data-f="xmas">🎄 Jul</button>
     ${SERV.filter(s=>cnt[s.id]).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
   </div>
+  ${Object.keys(gcnt).length?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
   <div id="vrails"></div><div class="grid" id="vgrid"></div><div id="vmore"></div></div></div>`;
   vsideBuild(cats);
   $('vq').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{vf.q=$('vq').value;updateGrid()},180)};
   $('vcat').onchange=e=>{vf.cat=e.target.value;updateGrid();vsideBuild(cats)};
   $('vsort').onchange=e=>{vf.sort=e.target.value;updateGrid();vsideBuild(cats)};
   $('vchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;
-    if(f==='all'){vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.all=false;vf.q='';vf.cat=''}
+    if(f==='all'){vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.nord=false;vf.gen='';vf.all=false;vf.q='';vf.cat=''}
+    else if(f==='nord')vf.nord=!vf.nord;
+    else if(f.startsWith('gen:')){const g=f.slice(4);vf.gen=vf.gen===g?'':g}
     else if(f==='grid'){vf.all=!vf.all}
     else if(f==='no')vf.no=!vf.no;else if(f==='en')vf.en=!vf.en;else if(f==='kids')vf.kids=!vf.kids;else if(f==='xmas'){vf.xmas=!vf.xmas;if(vf.xmas)vf.njul=false}else if(f==='njul'){vf.njul=!vf.njul;if(vf.njul)vf.xmas=false}else if(f==='nt')vf.nt=!vf.nt;else if(f==='doc')vf.doc=!vf.doc;
     else{const s=f.split(':')[1];vf.svc=vf.svc===s?'':s}
     vf.cat='';renderVodShell(vkind)};
+  {const vg=$('vgen');if(vg)vg.onclick=$('vchips').onclick}
   updateGrid();
 }
 const ytId=v=>{v=String(v||'').trim();if(!v)return '';const m=/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(v);if(m)return m[1];return /^[\w-]{11}$/.test(v)?v:''};
@@ -5765,6 +5788,12 @@ function vodSlider(kind){
   const f=sl.length?null:arr.filter(c=>c.logo).sort(byNew)[0];
   return sliderHtml(sl.length?sl:(f?[f]:[]),kind);
 }
+
+/* sjanger-rader: nyeste først, men det du kan forstå (norsk, nordisk tekst, engelsk) foran */
+function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
+  const ORDER=['krim','komedie','drama','thriller','dok','scifi','action','reality','anim','familie','krig'];
+  return ORDER.map(id=>{const G=GENRES.find(x=>x.id===id);const L=arr.filter(c=>c.logo&&c.gs&&(' '+c.gs+' ').includes(' '+id+' ')&&(c.no||c.nt||c.en));if(L.length<8)return '';
+    const top=L.sort((a,b)=>(pref(b)-pref(a))||byNew(a,b)).slice(0,160).sort(byNew).slice(0,24);return rail(G.ic+' '+G.name,top,pcard,pg+':gen='+id)}).join('')}
 function vodRails(kind){
   const arr0=DB[kind].filter(fvis),arr=arr0.filter(c=>!c.xtra),pg=kind==='vod'?'movies':'series';
   const newest=arr.slice().sort(byNew);
@@ -5783,17 +5812,19 @@ function vodRails(kind){
     (julTid?julR:'')+
     rail('🧸 For barna',newest.filter(c=>c.kid).slice(0,24),pcard,pg+':kids=1')+
     rail('💬 Med nordisk tekst',newest.filter(c=>c.nt&&!c.no&&c.logo).slice(0,24),pcard,pg+':nt=1')+
+    rail('🇸🇪🇩🇰 Svensk og dansk',newest.filter(c=>c.nord&&c.logo).slice(0,24),pcard,pg+':nord=1')+
+    genRails(arr,pg)+
     (julTid?'':julR)+
     rail('⭐ Høyest rating',arr.filter(c=>c.rt>=7.5&&c.logo).sort((a,b)=>b.rt-a.rt).slice(0,24),pcard,pg+':all=1')+svc;
 }
 function updateGrid(){
   const q=vf.q.trim().toLowerCase();
-  const vpred=c=>visible(c)&&(!vf.svc||c.sv===vf.svc)&&(!vf.cat||c.cat===vf.cat)&&(!vf.no||c.no)&&(!vf.en||c.en)&&(!vf.kids||c.kid)&&(!vf.xmas||(c.xm&&!c.njul))&&(!vf.njul||c.njul)&&(!vf.nt||c.nt)&&(!vf.doc||(c.doc&&c.no));
+  const vpred=c=>visible(c)&&(!vf.svc||c.sv===vf.svc)&&(!vf.cat||c.cat===vf.cat)&&(!vf.no||c.no)&&(!vf.en||c.en)&&(!vf.kids||c.kid)&&(!vf.xmas||(c.xm&&!c.njul))&&(!vf.njul||c.njul)&&(!vf.nt||c.nt)&&(!vf.doc||(c.doc&&c.no))&&(!vf.nord||c.nord)&&(!vf.gen||(' '+(c.gs||'')+' ').includes(' '+vf.gen+' '));
   vlist=q?skRun(DB[vkind],skq(q),vpred):DB[vkind].filter(vpred);
   if(vf.sort==='az')vlist.sort((a,b)=>a.name.localeCompare(b.name,'no'));
   else if(vf.sort==='rt')vlist.sort((a,b)=>b.rt-a.rt);
   else vlist.sort(byNew);
-  const browse=!(vf.svc||vf.en||vf.no||vf.kids||vf.xmas||vf.njul||vf.nt||vf.doc||vf.cat||q||vf.all);
+  const browse=!(vf.svc||vf.en||vf.no||vf.kids||vf.xmas||vf.njul||vf.nt||vf.doc||vf.nord||vf.gen||vf.cat||q||vf.all);
   {const vm=document.querySelector('#'+(vkind==='vod'?'v-movies':'v-series')+' .vmain');if(vm)vm.classList.toggle('browse',browse)}
   stopSlider();
   $('vbb').innerHTML=browse?vodSlider(vkind):'';
@@ -9336,6 +9367,11 @@ body.mob .toast,body.mob #toast{bottom:calc(88px + env(safe-area-inset-bottom))!
   .pch{gap:16px}.pch-a{width:120px}
 }
 @media (max-width:420px){.logo b span,#logo b span{display:none}}
+
+/* v320: sjangerlinje på Serier */
+.vgen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}
+.vgen-l{font:800 11px/1 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#8d93a8;margin-right:4px}
+@media (max-width:600px){.vgen{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.vgen::-webkit-scrollbar{display:none}.vgen .chip{flex:none}}
 </style>
 <script id="knkjs">
 (function(){
