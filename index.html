@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=329;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=330;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2291,7 +2291,7 @@ html.lite [style*="blur"],html.lite .blur{filter:none!important}</style>
 <header>
   <div class="brand" id="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1f6e"/><stop offset="1" stop-color="#0a0b18"/></linearGradient><linearGradient id="lga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3a6ff"/><stop offset="1" stop-color="#4fd0ff"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lgb)"/><g transform="rotate(-24 256 262)"><ellipse cx="256" cy="262" rx="200" ry="64" fill="none" stroke="url(#lga)" stroke-width="12" opacity=".55"/></g><g fill="#fff"><rect x="150" y="132" width="62" height="248" rx="18"/><rect x="150" y="132" width="212" height="56" rx="18"/><rect x="150" y="224" width="170" height="56" rx="18"/><rect x="150" y="324" width="212" height="56" rx="18"/></g><g transform="rotate(-24 256 262)"><path d="M56 262A200 64 0 0 0 456 262" fill="none" stroke="url(#lga)" stroke-width="15" stroke-linecap="round"/></g><circle cx="439" cy="181" r="26" fill="#bdeeff"/></svg><b>ESKEDALS <span>UNIVERS</span></b></div>
   <span id="clock"></span>
-  <nav class="nfm" id="nfM" aria-label="Hovedmeny"><button class="nfm-b on" data-nfk="home">Start</button><button class="nfm-b" data-nfk="tv" data-go="tv">TV</button><button class="nfm-b" data-nfk="series" data-go="series">Serier</button><button class="nfm-b" data-nfk="movies" data-go="movies">Filmer</button><button class="nfm-b" data-nfk="fotball" data-go="fotball">Sport</button><button class="nfm-b" data-nfk="nrk" data-go="nrk">NRK TV</button><button class="nfm-b" data-nfk="spotify" data-go="spotify">Spotify</button><button class="nfm-b" data-nfk="radio" data-go="radio">Radio</button><button class="nfm-b" data-nfk="apps" data-go="apps">Apper</button><button class="nfm-b" data-nfk="cams" data-go="cams">IP-kamera</button><button class="nfm-b" data-nfk="fav" data-go="fav">Min liste</button><button class="nfm-b" data-nfk="settings" data-go="settings">Innstillinger</button><span class="nfm-sep"></span><button class="nfm-b nfm-ic nfm-srch" id="nfAi" title="Smart søk (F4)" aria-label="Smart søk"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Søk</span><i>✨</i></button><button class="nfm-b nfm-ic" id="nfUser" title="Bytt bruker" aria-label="Bytt bruker"><span class="nfm-av" id="nfUserA">?</span><span id="nfUserN" hidden></span></button><button class="nfm-b nfm-ic" id="nfRl" title="Oppdater appen" aria-label="Oppdater appen">⟳<small id="nfRlV" hidden></small></button><button class="nfm-b nfm-ic" id="nfFs" title="Fullskjerm" aria-label="Fullskjerm">⛶</button></nav>
+  <nav class="nfm" id="nfM" aria-label="Hovedmeny"><button class="nfm-b on" data-nfk="home">Start</button><button class="nfm-b" data-nfk="tv" data-go="tv">TV</button><button class="nfm-b" data-nfk="series" data-go="series">Serier</button><button class="nfm-b" data-nfk="movies" data-go="movies">Filmer</button><button class="nfm-b" data-nfk="fotball" data-go="fotball">Sport</button><button class="nfm-b" data-nfk="spotify" data-go="spotify">Spotify</button><button class="nfm-b" data-nfk="youtube" id="nfYt">YouTube</button><button class="nfm-b" data-nfk="radio" data-go="radio">Radio</button><button class="nfm-b" data-nfk="cams" data-go="cams">IP-kamera</button><button class="nfm-b" data-nfk="fav" data-go="fav">Min liste</button><button class="nfm-b" data-nfk="settings" data-go="settings">Innstillinger</button><span class="nfm-sep"></span><button class="nfm-b nfm-ic nfm-srch" id="nfAi" title="Smart søk (F4)" aria-label="Smart søk"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Søk</span><i>✨</i></button><button class="nfm-b nfm-ic" id="nfUser" title="Bytt bruker" aria-label="Bytt bruker"><span class="nfm-av" id="nfUserA">?</span><span id="nfUserN" hidden></span></button><button class="nfm-b nfm-ic" id="nfRl" title="Oppdater appen" aria-label="Oppdater appen">⟳<small id="nfRlV" hidden></small></button><button class="nfm-b nfm-ic" id="nfFs" title="Fullskjerm" aria-label="Fullskjerm">⛶</button></nav>
   <button class="hic hhome" id="bHome" hidden title="Til forsiden (Tilbake-knappen på fjernkontrollen går ett steg tilbake)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Hjem</span></button>
   <nav id="nav">
     <button data-v="home">Hjem</button>
@@ -4677,7 +4677,7 @@ function go(sp){
   if(v==='live')return goLive({tab:o.tab||LSget('kgTab','no'),chip:o.chip||null});
   if(v==='tv'&&!o.old)return goLive({tab:LSget('kgTab','no')});
   if(v==='menu'){v='settings'}
-  if(v==='nrk'){AK.tab='nrk';AK.series=null;AK.q='';v='arkiv'}
+  if(v==='nrk'||v==='arkiv'){AK.tab='nrk';AK.series=null;AK.q='';vf={svc:'',cat:'',q:'',sort:'new',nrk:true};v='series'}
   if(v==='tv2')return openApp('ap-tv2','https://play.tv2.no'+((curView==='home'&&UV.t2&&UV.t2.u)||'/'),'TV 2 Play');
   if(v==='netflix')return openApp('ap-nf','https://www.netflix.com/browse','Netflix');
   if(v==='movies'||v==='series'){vf={svc:o.svc||'',cat:'',q:'',en:!!o.en,no:!!o.no,kids:!!o.kids,all:!!o.all,xmas:!!o.xmas,njul:!!o.njul,nt:!!o.nt,doc:!!o.doc,nord:!!o.nord,gen:o.gen||'',sort:'new'};}
@@ -4697,7 +4697,7 @@ function appBack(){
   if($('ov').classList.contains('on')){closePlayer();return true}
   const ds=document.querySelectorAll('dialog[open]'),d=ds[ds.length-1];if(d){d.close();return true}
   if(curView==='fotball'&&spOpen){spOpen=spParent(spOpen);renderFotball();return true}
-  if(curView==='arkiv'&&window.akBack&&window.akBack())return true;
+  if((curView==='arkiv'||(curView==='series'&&vf.nrk))&&window.akBack&&window.akBack())return true;
   if(curView!=='home'){if(navStack.length)goBack();else showView('home',true,true);return true}
   return false;
 }
@@ -5718,7 +5718,8 @@ function renderVodShell(kind){
     <button class="chip ${vf.njul?'on':''}" data-f="njul">🎅 Norsk jul</button>
     <button class="chip ${vf.doc?'on':''}" data-f="doc">🎥 Norske dokumentarer</button>
     <button class="chip ${vf.xmas?'on':''}" data-f="xmas">🎄 Jul</button>
-    ${SERV.filter(s=>cnt[s.id]).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
+    ${SERV.filter(s=>cnt[s.id]&&!(kind==='ser'&&s.id==='nrk')).map(s=>`<button class="chip ${vf.svc===s.id?'on':''}" data-f="svc:${s.id}"><span style="color:${s.c}">●</span> ${s.name}<small>${cnt[s.id]}</small></button>`).join('')}
+    ${kind==='ser'?`<button class="chip ${vf.nrk?'on':''}" data-f="nrk"><span style="color:#0a8cff">●</span> NRK TV<small>gratis</small></button>`:''}
     ${kind==='ser'?`<button class="chip ${vf.vg?'on':''}" data-f="vg"><span style="color:#e1261c">●</span> VGTV<small>gratis</small></button>`:''}
   </div>
   ${Object.keys(gcnt).length?`<div class="bar vgen" id="vgen"><span class="vgen-l">Sjanger</span>${GENRES.filter(G=>gcnt[G.id]>=5).map(G=>`<button class="chip ${vf.gen===G.id?'on':''}" data-f="gen:${G.id}">${G.ic} ${G.name}<small>${gcnt[G.id]}</small></button>`).join('')}</div>`:''}
@@ -5728,9 +5729,10 @@ function renderVodShell(kind){
   $('vcat').onchange=e=>{vf.cat=e.target.value;updateGrid();vsideBuild(cats)};
   $('vsort').onchange=e=>{vf.sort=e.target.value;updateGrid();vsideBuild(cats)};
   $('vchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;
-    if(f==='all'){vf.vg=false;vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.nord=false;vf.gen='';vf.all=false;vf.q='';vf.cat=''}
+    if(f==='all'){vf.nrk=false;AK.host=null;vf.vg=false;vf.svc='';vf.en=false;vf.no=false;vf.kids=false;vf.xmas=false;vf.njul=false;vf.nt=false;vf.doc=false;vf.nord=false;vf.gen='';vf.all=false;vf.q='';vf.cat=''}
     else if(f==='nord')vf.nord=!vf.nord;
     else if(f==='vg'){const on=!vf.vg;vf={svc:'',cat:'',q:'',sort:vf.sort||'new',vg:on};renderVodShell(vkind);return}
+    else if(f==='nrk'){const on=!vf.nrk;vf={svc:'',cat:'',q:'',sort:vf.sort||'new',nrk:on};if(on){AK.series=null;AK.q=''}renderVodShell(vkind);return}
     else if(f.startsWith('gen:')){const g=f.slice(4);vf.gen=vf.gen===g?'':g}
     else if(f==='grid'){vf.all=!vf.all}
     else if(f==='no')vf.no=!vf.no;else if(f==='en')vf.en=!vf.en;else if(f==='kids')vf.kids=!vf.kids;else if(f==='xmas'){vf.xmas=!vf.xmas;if(vf.xmas)vf.njul=false}else if(f==='njul'){vf.njul=!vf.njul;if(vf.njul)vf.xmas=false}else if(f==='nt')vf.nt=!vf.nt;else if(f==='doc')vf.doc=!vf.doc;
@@ -5795,6 +5797,30 @@ function genRails(arr,pg){const pref=c=>(c.no?3:0)+(c.nt?2:0)+(c.en?1:0);
   const ORDER=['krim','komedie','drama','thriller','dok','scifi','action','reality','anim','familie','krig'];
   return ORDER.map(id=>{const G=GENRES.find(x=>x.id===id);const L=arr.filter(c=>c.logo&&c.gs&&(' '+c.gs+' ').includes(' '+id+' ')&&(c.no||c.nt||c.en));if(L.length<8)return '';
     const top=L.sort((a,b)=>(pref(b)-pref(a))||byNew(a,b)).slice(0,160).sort(byNew).slice(0,24);return rail(G.ic+' '+G.name,top,pcard,pg+':gen='+id)}).join('')}
+
+
+
+/* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
+document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}},true);
+
+/* ===================== v330: NRK TV inne i Serier ===================== */
+async function nrkRail(){const R=$('vrails');if(!R||R.querySelector('#nrkRail'))return;
+  R.insertAdjacentHTML('afterbegin','<section class="rail" id="nrkRail"><div class="rh"><h3><span style="color:#0a8cff">●</span> NRK TV – gratis</h3><button class="lk" data-nrkall="1">Se alle ›</button></div><div class="rs"><div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div></div></section>');
+  const sec=$('nrkRail'),vg=$('vgRail'),no=[...R.querySelectorAll('section.rail')].find(x=>/Norsk\b/.test((x.querySelector('h3')||{}).textContent||''));
+  if(vg)vg.before(sec);else if(no&&no!==sec)no.after(sec);
+  try{const j=await nkGet('/tv/pages/frontpage');const seen=new Set(),L=[];
+    for(const se of (j.sections||[])){const inc=se.included||{};if(/barn|logg deg/i.test(inc.title||''))continue;for(const p of (inc.plugs||[])){const o=nkPlug(p);if(!o||o.kind==='page'||o.kind==='chan'||!(o.imgL||o.img)||seen.has(o.id))continue;seen.add(o.id);L.push(o)}}
+    const s2=$('nrkRail');if(!s2)return;if(!L.length){s2.remove();return}
+    window.__nrkR=L.slice(0,30);
+    s2.querySelector('.rs').innerHTML=window.__nrkR.map((o,i)=>`<div class="pc vgc nrkc" data-nrkr="${i}" tabindex="0"><div class="pimg vgimg"><div class="pfb">${esc(o.title)}</div><img loading="lazy" decoding="async" src="${esc(o.imgL||o.img)}" alt=""><span class="vgtag" style="background:#0a6cd0">NRK</span></div><div class="pt">${esc(o.title)}</div></div>`).join('')}
+  catch(e){const s2=$('nrkRail');if(s2)s2.remove()}}
+function nrkOpen(o){vf={svc:'',cat:'',q:'',sort:'new',nrk:true};AK.tab='nrk';AK.q='';
+  if(o&&o.kind==='series'){AK.series=o.id;AK.season=null}else AK.series=null;
+  renderVodShell('ser');try{$('v-series').scrollTo({top:0,behavior:'smooth'})}catch(e){}
+  if(o&&o.kind!=='series')try{nkPlay(o)}catch(e){}}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-nrkr]');if(c){e.preventDefault();e.stopPropagation();nrkOpen((window.__nrkR||[])[+c.dataset.nrkr]);return}
+  if(e.target.closest('[data-nrkall]')){e.preventDefault();e.stopPropagation();nrkOpen(null)}},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-nrkr]');if(c){e.preventDefault();e.stopPropagation();nrkOpen((window.__nrkR||[])[+c.dataset.nrkr])}},true);
 
 /* ===================== v328: VGTV inne i Serier (gratis, spilles i appens egen spiller) ===================== */
 const VG_API='https://svp.vg.no/svp/api/v1/vgtv/';
@@ -5868,9 +5894,11 @@ function updateGrid(){
   {const vm=document.querySelector('#'+(vkind==='vod'?'v-movies':'v-series')+' .vmain');if(vm)vm.classList.toggle('browse',browse)}
   stopSlider();
   if(vf.vg&&vkind==='ser'){$('vbb').innerHTML='';$('vrails').innerHTML='';$('vmore').innerHTML='';vgGrid();return}
+  if(vf.nrk&&vkind==='ser'){$('vbb').innerHTML='';$('vrails').innerHTML='';$('vmore').innerHTML='';$('vgrid').innerHTML='<div class="vnrk" id="vnrk" style="grid-column:1/-1"></div>';AK.tab='nrk';AK.host=$('vnrk');renderArkiv();return}
+  AK.host=null;
   $('vbb').innerHTML=browse?vodSlider(vkind):'';
   $('vrails').innerHTML=browse?vodRails(vkind):'';
-  if(browse){$('vgrid').innerHTML='';$('vmore').innerHTML='';startSlider();if(vkind==='ser')vgRail();return}
+  if(browse){$('vgrid').innerHTML='';$('vmore').innerHTML='';startSlider();if(vkind==='ser'){vgRail();nrkRail()}return}
   vpage=0;$('vgrid').innerHTML='';moreGrid();
   if(!vlist.length)$('vgrid').innerHTML='<div class="empty" style="grid-column:1/-1">Ingen treff.</div>';
 }
@@ -7141,7 +7169,7 @@ async function uvSlide(k){const box=$('uvSl');if(!box)return false;const rnd=a=>
   else{let j;try{j=await nkGet('/tv/pages/frontpage')}catch(e){return false}
     const all=[];for(const sec of (j.sections||[])){const inc=sec.included||{};const st=inc.title||'';if(/barn|logg deg/i.test(st))continue;for(const p of (inc.plugs||[])){const o=nkPlug(p);if(o&&(o.imgL||o.img)&&o.kind!=='page')all.push({o,st})}}
     let pool=k==='nrk2'?all.filter(x=>/nyhet|aktuelt|direkte|sport|dagsrevy|debatt/i.test(x.st+' '+x.o.title)||x.o.kind==='chan'):all;if(!pool.length)pool=all;if(!pool.length)return false;
-    const x=rnd(pool),o=x.o;it={img:o.imgL||o.img,sm:'NRK'+(x.st?' · '+x.st:''),t:o.title,d:o.desc,go:()=>{AK.tab='nrk';AK.q='';if(o.kind==='series'){AK.series=o.id;AK.season=null;showView('arkiv',true)}else{AK.series=null;showView('arkiv',true);try{nkPlay(o)}catch(e){}}}}}
+    const x=rnd(pool),o=x.o;it={img:o.imgL||o.img,sm:'NRK'+(x.st?' · '+x.st:''),t:o.title,d:o.desc,go:()=>{AK.tab='nrk';AK.q='';vf={svc:'',cat:'',q:'',sort:'new',nrk:true};if(o.kind==='series'){AK.series=o.id;AK.season=null;showView('series',true)}else{AK.series=null;showView('series',true);try{nkPlay(o)}catch(e){}}}}}
   if(!it)return false;
   /* last bildet ferdig før det vises – ingen halvferdige/uskarpe bilder */
   const ok=await new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>res(im.naturalWidth>=900);im.onerror=()=>res(false);im.src=it.img;setTimeout(()=>res(false),9000)});
@@ -8322,7 +8350,8 @@ const nkCard=o=>`<div class="nkc${o.kind==='chan'?' nklive':''}" tabindex="0" da
 const nkRail=(t,a)=>a.length?`<section class="rail"><div class="rh"><h3>${esc(t)}</h3></div><div class="rs">${a.map(nkCard).join('')}</div>${NAVB}</section>`:'';
 function nkTop(){
   return `<div class="akw"><div class="aktop"><h2><b class="aklg nrk">NRK</b> NRK TV</h2></div><div id="akBody"></div></div>`}
-function renderArkiv(){const el=$('v-arkiv');if(!el)return;AK.tab='nrk';el.innerHTML=nkTop();if(AK.series)return nkSeries(AK.series,AK.season);nkHome()}
+function akRoot(){return AK.host&&AK.host.isConnected?AK.host:$('v-arkiv')}
+function renderArkiv(){const el=akRoot();if(!el)return;if(el!==$('v-arkiv')&&$('v-arkiv'))$('v-arkiv').innerHTML='';AK.tab='nrk';el.innerHTML=nkTop();if(AK.series)return nkSeries(AK.series,AK.season);nkHome()}
 function nkFail(e){const B=$('akBody');if(!B)return;dlog&&dlog('nrk','feil '+((e&&e.message)||e));
   B.innerHTML=`<p class="muted">Fikk ikke hentet NRK-arkivet direkte (${esc((e&&e.message)||String(e))}).</p><button class="primary" data-akweb="nrk">Åpne NRK TV i stedet</button>`}
 async function nkHome(){const B=$('akBody');if(!B)return;AK.items={};
@@ -8390,12 +8419,12 @@ function akTv2(){const B=$('akBody');if(!B)return;
     <div class="spsrch"><input id="t2Q" placeholder="Søk i TV 2 Play – serier, sport, nyheter …" autocomplete="off"></div>
     <div class="akcats"><button class="primary" data-t2="">Åpne TV 2 Play</button><button class="chip" data-t2="sport">Sport</button><button class="chip" data-t2="serier">Serier</button><button class="chip" data-t2="nyheter">Nyheter</button><button class="chip" data-t2="direkte">Direkte TV</button></div></div></div>`;
   $('t2Q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();openApp('ap-tv2',q?'https://play.tv2.no/sok?q='+encodeURIComponent(q):'https://play.tv2.no/','TV 2 Play')}}}
-window.akBack=function(){if(curView!=='arkiv')return false;
+window.akBack=function(){if(curView!=='arkiv'&&!(curView==='series'&&vf.nrk))return false;
   if(AK.tab==='nrk'&&AK.series){AK.series=null;AK.season=null;nkHome();return true}
   if(AK.tab==='nrk'&&AK.q){AK.q='';nkHome();return true}
   return false};
 document.addEventListener('click',e=>{
-  const v=$('v-arkiv');if(!v||!v.contains(e.target))return;
+  const v=akRoot();if(!v||!v.contains(e.target))return;
   const t=e.target.closest('[data-aktab]');if(t){AK.tab=t.dataset.aktab;renderArkiv();return}
   if(e.target.closest('[data-akback]')){window.akBack();return}
   const w=e.target.closest('[data-akweb]');if(w){openApp('ap-nrk','https://tv.nrk.no','NRK TV');return}
@@ -8403,12 +8432,12 @@ document.addEventListener('click',e=>{
   const sn=e.target.closest('[data-nkseason]');if(sn){nkSeries(AK.series,sn.dataset.nkseason);return}
   const t2=e.target.closest('[data-t2]');if(t2){const p=t2.dataset.t2;openApp('ap-tv2','https://play.tv2.no/'+p,'TV 2 Play');return}
   const c=e.target.closest('[data-nk]');if(c){const o=AK.items[c.dataset.nk];if(!o)return;
-    if(o.kind==='series'){AK.season=null;nkSeries(o.id);$('v-arkiv').scrollTop=0;return}
+    if(o.kind==='series'){AK.season=null;nkSeries(o.id);try{(curView==='series'?$('v-series'):$('v-arkiv')).scrollTo({top:0,behavior:'smooth'})}catch(x){}return}
     if(o.kind==='page'){nkPage(o.id);return}
     if(o.kind==='hist'){const x=hist.find(y=>y.k===o.id);if(x)openPlayer({k:x.k,type:x.type,title:x.name,logo:x.logo,url:x.url,pos:x.pos,dur:x.dur,_as:1});return}
     const i=c.dataset.nki;nkPlay(o,i!=null?+i:undefined)}
 },true);
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=document.activeElement;if(c&&c.classList&&c.classList.contains('nkc')&&$('v-arkiv').contains(c)){e.preventDefault();e.stopImmediatePropagation();c.click()}},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=document.activeElement;if(c&&c.classList&&c.classList.contains('nkc')&&akRoot().contains(c)){e.preventDefault();e.stopImmediatePropagation();c.click()}},true);
 })();
 
 
@@ -9483,6 +9512,10 @@ html body #v-home.view{background:#07080f!important}
 .vgdlg .vgd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#aeb4c8}
 .vgeps{padding-bottom:8vh}
 #v-series #vgrid:has(.vgc){grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}
+
+/* v330 */
+.vnrk .akw{padding:0!important}
+.vnrk .aktop{margin-top:0!important}
 </style>
 <script id="knkjs">
 (function(){
