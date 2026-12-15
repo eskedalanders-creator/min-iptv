@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=339;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=340;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5883,13 +5883,16 @@ function ytPlay(id,src){const all=src==='hist'?ytHist():src&&src.startsWith('q:'
   const ext=NATIVE||DESKTOP||location.protocol!=='https:';
   const src2=ext?`https://eskedalanders-creator.github.io/min-iptv/yt.html?v=${encodeURIComponent(id)}&h=1&full=1`:`https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
   p.innerHTML=`<div class="ytp-bar"><button class="yt-btn ghost" data-ytclose="1">‹ Tilbake</button><div class="ytp-tt"><b>${esc(v.t||'YouTube')}</b><small>${esc(v.ch||'')}${v.views?' · '+esc(v.views):''}${v.pub?' · '+esc(v.pub):''}</small></div><button class="yt-btn ghost" data-ytfs="1" title="Fullskjerm">⛶ Fullskjerm</button><button class="yt-btn ghost" data-ytext="${esc(id)}" title="Hvis videoen ikke kan spilles her">Åpne på YouTube</button></div>
-    <div class="ytp-stage"><div class="ytp-box"><iframe src="${src2}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="YouTube"></iframe></div></div>
+    <div class="ytp-stage"><div class="ytp-box"><div class="ytp-fx"><button class="yt-btn ghost" data-ytclose="1">‹ Tilbake</button><b>${esc(v.t||'')}</b><button class="yt-btn ghost" data-ytfs="1">Avslutt fullskjerm</button></div><iframe src="${src2}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="YouTube"></iframe></div></div>
     ${YT.list.length?`<div class="ytp-more">${ytRow('Flere videoer',YT.list,src)}</div>`:''}`;
   try{const hd=document.querySelector('header');const hb=hd&&getComputedStyle(hd).display!=='none'?Math.max(0,Math.round(hd.getBoundingClientRect().bottom)):0;p.style.top=hb+'px'}catch(x){}
-  p.classList.add('on');document.body.classList.add('ytplay');p.scrollTop=0;
+  p.classList.add('on');document.body.classList.add('ytplay');p.scrollTop=0;ytFull(true);
   setTimeout(()=>{const b=p.querySelector('[data-ytclose]');if(b&&TVM)try{b.focus({preventScroll:true})}catch(e){}},50);
 }
-function ytClose(){const p=$('ytPl');if(!p||!p.classList.contains('on'))return false;p.classList.remove('on');p.innerHTML='';document.body.classList.remove('ytplay');
+function ytFull(on){const p=$('ytPl');if(!p)return;p.classList.toggle('full',!!on);document.body.classList.toggle('ytfull',!!on);
+  const fx=p.querySelector('.ytp-fx');if(fx&&on){fx.classList.add('show');clearTimeout(ytFull.t);ytFull.t=setTimeout(()=>fx.classList.remove('show'),3500)}
+  const b=p.querySelector('.ytp-bar [data-ytfs]');if(b)b.textContent=on?'Avslutt fullskjerm':'⛶ Fullskjerm'}
+function ytClose(){const p=$('ytPl');if(!p||!p.classList.contains('on'))return false;p.classList.remove('on','full');document.body.classList.remove('ytfull');p.innerHTML='';document.body.classList.remove('ytplay');
   const c=YT.cur&&document.querySelector(`#v-yt .ytc[data-ytv="${YT.cur.id}"]`);if(c)try{c.focus({preventScroll:true})}catch(e){}return true}
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='ytSf'){e.preventDefault();const q=$('ytQ').value;ytDoSearch(q);try{$('ytQ').blur()}catch(x){}}},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
@@ -5903,7 +5906,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
   if(b=t.closest('[data-ytrm]')){e.stopPropagation();const R=ytRails();R.splice(+b.dataset.ytrm,1);ytSaveRails(R);renderYt();return}
   if(t.closest('[data-ytunpin]')){const R=ytRails().filter(r=>r[1].toLowerCase()!==YT.q.toLowerCase());ytSaveRails(R);toast('Raden er fjernet',2500);ytShowResults();return}
   if(t.closest('[data-ytpin]')){const R=ytRails();R.push([YT.q.charAt(0).toUpperCase()+YT.q.slice(1),YT.q]);ytSaveRails(R);toast('«'+YT.q+'» er lagt til som rad på YouTube-siden',3500);ytShowResults();return}
-  if(t.closest('[data-ytfs]')){const f=document.querySelector('#ytPl .ytp-box');if(f){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else f.requestFullscreen().catch(()=>{})}return}
+  if(t.closest('[data-ytfs]')){const p=$('ytPl');ytFull(!(p&&p.classList.contains('full')));return}
   if(b=t.closest('[data-ytext]')){const id=b.dataset.ytext;ytClose();try{openApp('ap-yt','https://www.youtube.com/watch?v='+id,'YouTube')}catch(x){}return}
   if(t.closest('[data-ytold]')){try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}return}
 },true);
@@ -9717,6 +9720,17 @@ body.ytplay #v-yt{overflow:hidden}
   .ytp-bar{flex-wrap:wrap;padding:12px 14px}.ytp-tt{order:3;flex-basis:100%}.ytp-stage{padding:0}.ytp-box{border-radius:0;width:100%}
   .ytp-bar [data-ytfs]{display:none}
 }
+
+/* v340: YouTube åpner i fullskjerm */
+#ytPl.full{top:0!important;z-index:2147483100;background:#000;overflow:hidden}
+#ytPl.full .ytp-bar,#ytPl.full .ytp-more{display:none}
+#ytPl.full .ytp-stage{padding:0;height:100%}
+#ytPl.full .ytp-box{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.ytp-fx{display:none}
+#ytPl.full .ytp-fx{display:flex;align-items:center;gap:14px;position:absolute;top:0;left:0;right:0;z-index:3;padding:16px 24px 34px;background:linear-gradient(180deg,rgba(0,0,0,.78),transparent);opacity:0;transition:opacity .25s}
+#ytPl.full .ytp-fx b{flex:1;min-width:0;color:#fff;font:700 18px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#ytPl.full .ytp-fx:hover,#ytPl.full .ytp-fx.show,#ytPl.full .ytp-fx:focus-within{opacity:1}
+body.ytfull header,body.ytfull #mobTab{visibility:hidden}
 </style>
 <script id="knkjs">
 (function(){
