@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=346;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=347;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5913,6 +5913,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
   if(t.closest('[data-ytold]')){try{openApp('ap-yt','https://www.youtube.com','YouTube')}catch(x){}return}
 },true);
 
+try{if(matchMedia('(max-width:760px)').matches){const q=document.getElementById('aiQ');if(q)q.placeholder='Søk, eller spør: «noe morsomt i kveld»'}}catch(e){}
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{go('yt')}catch(x){}},true);
 
@@ -9734,6 +9735,19 @@ body.ytplay #v-yt{overflow:hidden}
 #ytPl.full .ytp-fx b{flex:1;min-width:0;color:#fff;font:700 18px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 #ytPl.full .ytp-fx:hover,#ytPl.full .ytp-fx.show,#ytPl.full .ytp-fx:focus-within{opacity:1}
 body.ytfull header,body.ytfull #mobTab{visibility:hidden}
+
+/* v347: søkepanelet på smal skjerm (telefon) – søkefeltet på egen linje i full bredde */
+@media (max-width:760px){
+  #aiP .aibox{margin-top:max(10px,env(safe-area-inset-top));width:calc(100vw - 16px);max-height:calc(100vh - 20px);border-radius:18px}
+  #aiP .aihd{flex-wrap:wrap;gap:8px;padding:14px}
+  #aiP .aihd b{order:0;flex:1;font-size:19px}
+  #aiP #aiX{order:1;padding:8px 14px;font-size:17px}
+  #aiQ{order:2;flex:1 1 100%;min-width:0;width:100%;box-sizing:border-box;font-size:18px;padding:12px 14px}
+  #aiP #aiMic{order:3;flex:0 0 auto;font-size:18px;padding:10px 16px}
+  #aiP #aiGo{order:4;flex:1 1 auto;font-size:18px;padding:10px 16px}
+  #aiP .aichips{padding:10px 14px;gap:8px}
+  #aiP .aichip{font-size:15px;padding:8px 12px}
+}
 </style>
 <script id="knkjs">
 (function(){
