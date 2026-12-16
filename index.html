@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=347;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=348;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6596,8 +6596,8 @@ $('tvfB').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$(b.dataset
 let tvaRow=null,enT=0,enLong=false;
 /* ===== Hold OK inne = meny (filmer, serier, episoder, «Fortsett å se») ===== */
 function ctxMenu(title,items){let d=$('ctxD');if(!d){d=document.createElement('dialog');d.id='ctxD';document.body.appendChild(d)}
-  d.innerHTML=`<div class="ctxt">${esc(title)}</div><div class="ctxl">${items.map((it,i)=>`<button type="button" data-ci="${i}"${i?'':' class="primary"'}>${it.label}</button>`).join('')}</div><div class="ctxh">Tilbake = lukk</div>`;
-  d.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;d.close();try{items[+b.dataset.ci].fn()}catch(x){}};
+  d.innerHTML=`<div class="ctxt">${esc(title)}</div><div class="ctxl">${items.map((it,i)=>`<button type="button" data-ci="${i}"${i?'':' class="primary"'}>${it.label}</button>`).join('')}</div>${matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:760px)').matches?'<button type="button" class="ctxx" data-cx="1">✕ Lukk</button>':'<div class="ctxh">Tilbake = lukk</div>'}`;
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-cx]')){d.close();return}const b=e.target.closest('[data-ci]');if(!b)return;d.close();try{items[+b.dataset.ci].fn()}catch(x){}};
   d.onkeydown=e=>{if(e.key==='Backspace'||e.key==='GoBack'||e.key==='BrowserBack'){e.preventDefault();e.stopPropagation();d.close()}};
   if(!d.open)d.showModal();const f=d.querySelector('button');if(f)f.focus()}
 function pcRefresh(t,c){const p=t&&t.querySelector('.pimg');if(!p)return;const fv=p.querySelector('.fv');if(isFav(c)&&!fv)p.insertAdjacentHTML('beforeend','<span class="fv">★</span>');if(!isFav(c)&&fv)fv.remove();const sn=p.querySelector('.seen');if(isSeen(c.key)&&!sn)p.insertAdjacentHTML('beforeend','<span class="seen">✓ Sett</span>');if(!isSeen(c.key)&&sn)sn.remove()}
@@ -9748,6 +9748,10 @@ body.ytfull header,body.ytfull #mobTab{visibility:hidden}
   #aiP .aichips{padding:10px 14px;gap:8px}
   #aiP .aichip{font-size:15px;padding:8px 12px}
 }
+
+/* v348: Lukk-knapp i hurtigmenyen på telefon/nettbrett */
+#ctxD .ctxx{display:block;width:100%;margin-top:14px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#d5d8e4;font:600 17px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#ctxD .ctxx:active,#ctxD .ctxx:focus-visible{background:rgba(255,255,255,.1);outline:0}
 </style>
 <script id="knkjs">
 (function(){
