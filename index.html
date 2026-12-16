@@ -4094,7 +4094,7 @@ function startCinema(feat){
     const c=byKey.get(sl.dataset.k);if(!c||sl._f)return;sl._f=1;const r=await cinInfo(c);
     if(r.bd){const im=new Image();im.onload=()=>{sl.querySelector('.cs-bg').style.backgroundImage=`url('${r.bd.replace(/'/g,'%27')}')`;sl.classList.add('bd')};im.src=r.bd}
     if(r.plot)sl.querySelector('.cs-plot').textContent=r.plot.length>230?r.plot.slice(0,227)+'…':r.plot;
-    const m=[r.yr,r.dur,r.genre].filter(Boolean).join(' · ');if(m)sl.querySelector('.cs-yr').textContent=m;
+    const m=[r.yr,r.dur,genList(r.genre)].filter(Boolean).join(' · ');if(m)sl.querySelector('.cs-yr').textContent=m;
   };
   const hall0=root.querySelector('.cin-hall');let cinShown=0;
   const stopPv=()=>{try{accRelease('pv')}catch(e){}clearTimeout(cinPv);clearInterval(cinAmbT);root.querySelectorAll('.cs-v').forEach(v=>{v.innerHTML='';v.classList.remove('on')});root.classList.remove('pv');root.querySelectorAll('.cs-snd').forEach(b=>b.hidden=true);amb(slides[cinIdx]);tick()};
@@ -5747,6 +5747,11 @@ function renderVodShell(kind){
   updateGrid();
 }
 const ytId=v=>{v=String(v||'').trim();if(!v)return '';const m=/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(v);if(m)return m[1];return /^[\w-]{11}$/.test(v)?v:''};
+
+/* v350: sjangernavn på norsk */
+const GEN_NO={'comedy':'Komedie','drama':'Drama','action':'Action','thriller':'Thriller','crime':'Krim','romance':'Romantikk','romantik':'Romantikk','horror':'Skrekk','documentary':'Dokumentar','animation':'Animasjon','family':'Familie','adventure':'Eventyr','fantasy':'Fantasy','science fiction':'Science fiction','sci-fi':'Science fiction','sci-fi & fantasy':'Sci-fi og fantasy','action & adventure':'Action og eventyr','mystery':'Mysterium','war':'Krig','war & politics':'Krig og politikk','history':'Historie','music':'Musikk','tv movie':'TV-film','western':'Western','reality':'Reality','kids':'Barn','news':'Nyheter','talk':'Talkshow','soap':'Såpe','komedie':'Komedie','dokumentar':'Dokumentar','familie':'Familie','krimi':'Krim','animation & kids':'Animasjon'};
+function genList(g,n){return [...new Set(String(g||'').split(/\s*[,\/|]\s*/).map(genNo).filter(Boolean))].slice(0,n||3).join(' · ')}
+function genNo(g){g=String(g||'').trim();if(!g)return '';return GEN_NO[g.toLowerCase()]||g.charAt(0).toUpperCase()+g.slice(1)}
 let bbTimer=0,bbIdx=0,bbTr=0;const trCache={};
 function stopSlider(){try{stopCinema()}catch(e){}try{uvStop()}catch(e){}clearInterval(bbTimer);clearTimeout(bbTr);bbTimer=0;const el=document.getElementById('bbx');if(el)el.querySelectorAll('.bbv').forEach(x=>{x.innerHTML='';x.classList.remove('on')})}
 function sliderHtml(items,kind){
@@ -5767,7 +5772,7 @@ function startSlider(){
       onFail:()=>{if(!live())return;const k=sl.dataset.k;trCache[k]='';try{uvTr[k]='';uvTrSave()}catch(e){}v.innerHTML='';v.classList.remove('on');img.style.opacity='';sl.querySelector('.bbtr').hidden=true;sl.querySelector('.bbsnd').hidden=true;if(sl.classList.contains('on')){show(bbIdx+1);tick()}}});
   };
   const enrich=async sl=>{if(sl._en)return;sl._en=1;const c=byKey.get(sl.dataset.k);if(!c||!c.xt)return;let r;try{r=await cinInfo(c)}catch(e){return}if(!r)return;
-    try{const m=sl.querySelector('.meta');if(m){const add=t=>{if(t){const x=document.createElement('span');x.textContent=t;m.appendChild(x)}};add(r.yr);add((r.genre||'').split(/\s*[,\/]\s*/).slice(0,2).join(' · '))}
+    try{const m=sl.querySelector('.meta');if(m){const add=t=>{if(t){const x=document.createElement('span');x.textContent=t;m.appendChild(x)}};add(r.yr);add([...new Set((r.genre||'').split(/\s*[,\/|]\s*/).map(genNo).filter(Boolean))].slice(0,2).join(' · '))}
       const p=sl.querySelector('.bbpl');if(p&&r.plot)p.textContent=r.plot.length>220?r.plot.slice(0,217).replace(/\s+\S*$/,'')+' …':r.plot;
       if(r.bd&&/^https?:/.test(r.bd)){const im=new Image();im.onload=()=>{if(im.naturalWidth<im.naturalHeight)return;const b=sl.querySelector('.bbimg');b.style.backgroundImage=`url('${r.bd.replace(/'/g,'%27')}')`;b.classList.add('bd');sl.classList.add('hasbd')};im.src=r.bd}
       if(r.yt&&trCache[c.key]===undefined)trCache[c.key]=r.yt}catch(e){}};
@@ -7312,7 +7317,7 @@ async function uvSlide(k){const box=$('uvSl');if(!box)return false;const rnd=a=>
   const now=Date.now()/1000;
   const fromCat=async(cands,lab)=>{for(let n=0;n<6&&cands.length;n++){const c=cands.splice(Math.floor(Math.random()*cands.length),1)[0];if(!c||(UV.slSeen||(UV.slSeen=new Set())).has(c.key))continue;
       const r=await cinInfo(c).catch(()=>({}));if(!r||!r.bd)continue;UV.slSeen.add(c.key);
-      const sv=SERV.find(x=>x.id===c.sv);return {img:uvBig(r.bd),sm:lab(c),t:nT(c.nm||c.name),mh:(c.rt?`<span class="uvm-rt">★ ${(+c.rt).toFixed(1)}</span>`:'')+[r.yr,String(r.genre||'').replace(/\s*\/\s*/g,' · ')].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('<i>·</i>')+(sv?`<span class="uvm-sv" style="--c:${sv.c}">${esc(sv.name)}</span>`:''),d:r.plot,btn:1,go:()=>openItem(c)}}return null};
+      const sv=SERV.find(x=>x.id===c.sv);return {img:uvBig(r.bd),sm:lab(c),t:nT(c.nm||c.name),mh:(c.rt?`<span class="uvm-rt">★ ${(+c.rt).toFixed(1)}</span>`:'')+[r.yr,genList(r.genre)].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('<i>·</i>')+(sv?`<span class="uvm-sv" style="--c:${sv.c}">${esc(sv.name)}</span>`:''),d:r.plot,btn:1,go:()=>openItem(c)}}return null};
   if(k==='new'){it=await fromCat([...DB.vod,...DB.ser].filter(c=>fvis(c)&&c.xt&&!c.kid&&c.ad>now-14*86400).slice(0,120),c=>c.t==='ser'?'Ny serie':'Ny film')}
   else if(k==='newep'){let p=[];try{p=cinEpItems()}catch(e){}it=await fromCat(p.filter(c=>c&&c.xt),()=>'Ny episode');if(!it)return uvSlide('new')}
   else if(k==='movbd'){it=await fromCat(uvPool('vod').slice(),()=>'Film')}
