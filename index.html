@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=345;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=346;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3207,8 +3207,8 @@ async function fsDerive(phrase){
   return{id,key,n}}
 async function fsPush(){const ph=localStorage.getItem('sync_phrase');if(!ph)return;
   const {id,key}=await fsDerive(ph);const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(await backupData())));
-  const o={v:1,ts:Date.now(),iv:u8b64(iv),ct:u8b64(ct)};await syncPut(id,o);localStorage.setItem('sync_fts',String(o.ts));return o.ts}
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(await backupData(true))));
+  const o={v:1,ts:Date.now(),iv:u8b64(iv),ct:u8b64(ct)};if(JSON.stringify(o).length>48000){try{dlog('fsauto','for stor synk ('+JSON.stringify(o).length+' tegn) – ikke sendt')}catch(e){}throw new Error('Synk for stor')}await syncPut(id,o);localStorage.setItem('sync_fts',String(o.ts));return o.ts}
 async function fsFetch(ph){const {id,key}=await fsDerive(ph);const d=await syncGet(id);if(!d||!d.ct)return null;
   let t;try{t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(d.iv)},key,b64u8(d.ct)))}catch(e){throw new Error('Kunne ikke dekryptere')}
   return{ts:d.ts,text:t,id}}
@@ -3332,10 +3332,10 @@ async function fsAuto(why){
         try{const have=new Set((await dbAll()).map(x=>x.id));for(const x of (j.src||[])){if(!x||!x.id||have.has(x.id))continue;await dbPut({id:x.id,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});srcAdd++}}catch(e){}
         localStorage.setItem('sync_fts',String(r.ts))}
       /* v345: har denne enheten innstillinger som mangler i skyen (f.eks. KI-nøkkelen ble overskrevet av en annen enhet), send dem opp igjen */
-      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k)||/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue;if(!(k in ls)){localDirty=true;break}}
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k)||/^(nfbd|yt_hist)$/.test(k)||/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue;if(!(k in ls)){localDirty=true;break}}
       users=fsMergeUsers(r.text)}
     if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
-    if(localDirty||users||!r||why==='push'||why==='link'){await fsPush()}
+    if(localDirty||users||!r||why==='push'||why==='link'){try{await fsPush()}catch(e){try{dlog('fsauto','push feilet: '+(e&&e.message||e))}catch(_){}throw e}}
     fsSnapNow();
     if(changed.length){try{dlog('fsauto',why+': '+changed.length+' innstillinger fra andre enheter ('+changed.slice(0,6).join(',')+')')}catch(e){}fsReloadIdle()}
     const st=$('syncSta');if(st)st.textContent='Synket '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
@@ -5504,8 +5504,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='GoBack'||e
 if(DESKTOP){history.pushState({b:1},'');addEventListener('popstate',()=>{appBack();history.pushState({b:1},'')})}
 document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();appBack()}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.defaultPrevented){const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable))return;if(appBack())e.preventDefault()}else if(e.altKey&&e.key==='ArrowLeft'){if(appBack())e.preventDefault()}});
-async function backupData(){
-  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;ls[k]=localStorage.getItem(k)}
+async function backupData(cloud){
+  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
   const src=(await dbAll()).map(x=>({id:x.id,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile,text:(x.url||x.xt)?undefined:x.text}));
   return JSON.stringify({app:'min-iptv',v:1,ls,src});
 }
