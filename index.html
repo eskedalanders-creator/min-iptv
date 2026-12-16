@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=344;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=345;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3331,6 +3331,8 @@ async function fsAuto(why){
           if(!lChanged){try{localStorage.setItem(k,rv);changed.push(k)}catch(e){}}}
         try{const have=new Set((await dbAll()).map(x=>x.id));for(const x of (j.src||[])){if(!x||!x.id||have.has(x.id))continue;await dbPut({id:x.id,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});srcAdd++}}catch(e){}
         localStorage.setItem('sync_fts',String(r.ts))}
+      /* v345: har denne enheten innstillinger som mangler i skyen (f.eks. KI-nøkkelen ble overskrevet av en annen enhet), send dem opp igjen */
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k)||/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue;if(!(k in ls)){localDirty=true;break}}
       users=fsMergeUsers(r.text)}
     if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
     if(localDirty||users||!r||why==='push'||why==='link'){await fsPush()}
