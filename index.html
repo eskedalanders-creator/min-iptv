@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=348;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=349;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4666,7 +4666,7 @@ function renderNorsk(){
   const v=f(DB.vod),sr=f(DB.ser);
   curView='search';for(const x of VIEWS)$('v-'+x).classList.toggle('on',x==='search');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('on'));
-  $('v-search').innerHTML=`<h1>🎞️ <em>Norske filmer og serier</em></h1>`+
+  $('v-search').innerHTML=`<h1 class="pgt">Norske filmer og serier</h1>`+
    (v.length?`<h2>Filmer <small>(${v.length})</small></h2><div class="grid">${v.slice(0,60).map(pcard).join('')}</div>`:'')+
    (sr.length?`<h2 style="margin-top:22px">Serier <small>(${sr.length})</small></h2><div class="grid">${sr.slice(0,60).map(pcard).join('')}</div>`:'')+
    (!v.length&&!sr.length?'<div class="empty">Ingen norske filmer eller serier funnet.</div>':'');
@@ -5708,7 +5708,7 @@ function renderVodShell(kind){
   if(!arr.length){el.innerHTML=`<h1>${kind==='vod'?'Filmer':'Serier'}</h1><div class="empty">${S?'Ingen '+(kind==='vod'?'filmer':'serier')+' i denne kilden. Prøv Innstillinger → Kilder → Oppdater.':'Legg til en kilde først.'}</div>`;return}
   const cnt={},gcnt={},ccnt={};let nordN=0;for(const c of arr){if(!visible(c))continue;if(c.sv)cnt[c.sv]=(cnt[c.sv]||0)+1;if(c.nord)nordN++;if(c.gs)for(const g of c.gs.split(' '))gcnt[g]=(gcnt[g]||0)+1;if(!vf.svc||c.sv===vf.svc)ccnt[c.cat]=(ccnt[c.cat]||0)+1}
   const cats=Object.keys(ccnt).sort((a,b)=>ccnt[b]-ccnt[a]||a.localeCompare(b,'no'));
-  el.innerHTML=`<div class="vlay"><aside id="vside"></aside><div class="vmain"><div id="vbb"></div><h1>${kind==='vod'?'🍿 <em>Filmer</em>':'🎬 <em>Serier</em>'}<button class="vsrch" onclick="openOsk('')">🔍 Søk i ${kind==='vod'?'filmer':'serier'}</button></h1>${contRail(kind)}
+  el.innerHTML=`<div class="vlay"><aside id="vside"></aside><div class="vmain"><div id="vbb"></div><h1 class="pgt">${kind==='vod'?'Filmer':'Serier'}<button class="vsrch" onclick="openOsk('')">🔍 Søk i ${kind==='vod'?'filmer':'serier'}</button></h1>${contRail(kind)}
   <div class="bar vbar"><input type="search" id="vq" placeholder="Søk …" value="${esc(vf.q)}">
     <select id="vcat"><option value="">Alle kategorier (${cats.length})</option>${cats.map(c=>`<option value="${esc(c)}" ${vf.cat===c?'selected':''}>${esc(c)} (${ccnt[c]})</option>`).join('')}</select>
     <select id="vsort"><option value="new" ${vf.sort==='new'?'selected':''}>Nylig lagt til</option><option value="az" ${vf.sort==='az'?'selected':''}>A–Å</option><option value="rt" ${vf.sort==='rt'?'selected':''}>Høyest rating</option></select></div>
@@ -5914,6 +5914,17 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
 },true);
 
 try{if(matchMedia('(max-width:760px)').matches){const q=document.getElementById('aiQ');if(q)q.placeholder='Søk, eller spør: «noe morsomt i kveld»'}}catch(e){}
+
+/* v349: fjernkontroll – fokus kan aldri bli stående i noe skjult; høyre fra kanallista går til avspilleren */
+window.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;const a=document.activeElement;if(!a||a===document.body)return;
+  const inLayer=a.closest&&a.closest('dialog[open],#aiP.on,#ov,#ytPl.on,#mobMore,header');
+  let hidden=false;try{const r=a.getBoundingClientRect();hidden=!(r.width>0&&r.height>0)||!!(a.closest&&a.closest('.view')&&!a.closest('.view.on'))}catch(x){}
+  if(hidden&&!inLayer){e.preventDefault();e.stopImmediatePropagation();try{const f=firstFocus();if(f){f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}}catch(x){}}},true);
+window.addEventListener('keydown',e=>{if(e.key!=='ArrowRight')return;const a=document.activeElement;if(!a||!a.classList||!a.classList.contains('ch')||!a.closest('#v-live'))return;
+  e.preventDefault();e.stopImmediatePropagation();const lv=$('v-live');const b=lv&&lv.classList.contains('playing')?($('btnFs')||$('nowQs')):null;if(b&&isVis(b)){window.__lastCh=a;b.focus({preventScroll:true})}},true);
+window.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft')return;const a=document.activeElement;if(!a||!a.closest||!a.closest('#v-live #now'))return;const prev=a.previousElementSibling;if(prev&&prev.tagName==='BUTTON'&&isVis(prev))return;
+  const c=window.__lastCh;if(c&&c.isConnected&&isVis(c)){e.preventDefault();e.stopImmediatePropagation();c.focus({preventScroll:true})}},true);
+
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{go('yt')}catch(x){}},true);
 
@@ -5922,12 +5933,12 @@ async function nrkRail(){const R=$('vrails');if(!R||R.querySelector('#nrkRail'))
   R.insertAdjacentHTML('afterbegin','<section class="rail" id="nrkRail"><div class="rh"><h3><span style="color:#0a8cff">●</span> NRK TV – gratis</h3><button class="lk" data-nrkall="1">Se alle ›</button></div><div class="rs"><div class="spl-sk"></div><div class="spl-sk"></div><div class="spl-sk"></div></div></section>');
   const sec=$('nrkRail'),vg=$('vgRail'),no=[...R.querySelectorAll('section.rail')].find(x=>/Norsk\b/.test((x.querySelector('h3')||{}).textContent||''));
   if(vg)vg.before(sec);else if(no&&no!==sec)no.after(sec);
-  try{const j=await nkGet('/tv/pages/frontpage');const seen=new Set(),L=[];
+  try{if(window.__nrkFailAt&&Date.now()-window.__nrkFailAt<600000)throw 0;const j=(window.__nrkFP&&Date.now()-window.__nrkFP.at<900000)?window.__nrkFP.j:await nkGet('/tv/pages/frontpage').then(j=>{window.__nrkFP={at:Date.now(),j};return j});const seen=new Set(),L=[];
     for(const se of (j.sections||[])){const inc=se.included||{};if(/barn|logg deg/i.test(inc.title||''))continue;for(const p of (inc.plugs||[])){const o=nkPlug(p);if(!o||o.kind==='page'||o.kind==='chan'||!(o.imgL||o.img)||seen.has(o.id))continue;seen.add(o.id);L.push(o)}}
     const s2=$('nrkRail');if(!s2)return;if(!L.length){s2.remove();return}
     window.__nrkR=L.slice(0,30);
     s2.querySelector('.rs').innerHTML=window.__nrkR.map((o,i)=>`<div class="pc vgc nrkc" data-nrkr="${i}" tabindex="0"><div class="pimg vgimg"><div class="pfb">${esc(o.title)}</div><img loading="lazy" decoding="async" src="${esc(o.img||o.imgL)}" alt=""><span class="vgtag" style="background:#0a6cd0">NRK</span></div><div class="pt">${esc(o.title)}</div></div>`).join('')}
-  catch(e){const s2=$('nrkRail');if(s2)s2.remove()}}
+  catch(e){if(e!==0)window.__nrkFailAt=Date.now();const s2=$('nrkRail');if(s2)s2.remove()}}
 function nrkOpen(o){vf={svc:'',cat:'',q:'',sort:'new',nrk:true};AK.tab='nrk';AK.q='';
   if(o&&o.kind==='series'){AK.series=o.id;AK.season=null}else AK.series=null;
   renderVodShell('ser');try{$('v-series').scrollTo({top:0,behavior:'smooth'})}catch(e){}
@@ -6028,7 +6039,7 @@ function moreGrid(){
 /* ---------- Favoritter ---------- */
 function renderFav(){
   const l=DB.live.filter(c=>isFav(c)&&visible(c)),v=DB.vod.filter(c=>isFav(c)&&visible(c)),s=DB.ser.filter(c=>isFav(c)&&visible(c));
-  $('v-fav').innerHTML=`<h1>★ <em>Favoritter</em></h1>`+(l.length||v.length||s.length?
+  $('v-fav').innerHTML=`<h1 class="pgt">Min liste</h1>`+(l.length||v.length||s.length?
     `${l.length?`<h2>Kanaler</h2><div class="grid">${l.map(ccard).join('')}</div>`:''}${v.length?`<h2 style="margin-top:22px">Filmer</h2><div class="grid">${v.map(pcard).join('')}</div>`:''}${s.length?`<h2 style="margin-top:22px">Serier</h2><div class="grid">${s.map(pcard).join('')}</div>`:''}`
     :'<div class="empty">Ingen favoritter ennå. Trykk ★ på en kanal, film eller serie.</div>');
 }
@@ -6041,7 +6052,7 @@ function renderSearch(q){
   const l=f(DB.live),v=f(DB.vod),s=f(DB.ser);
   curView='search';for(const x of VIEWS)$('v-'+x).classList.toggle('on',x==='search');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('on'));
-  $('v-search').innerHTML=`<h1>Søk: <em>${esc(q)}</em></h1>`+
+  $('v-search').innerHTML=`<h1 class="pgt">Søk: <em>${esc(q)}</em></h1>`+
    (l.length?`<h2>Kanaler <small>(${l.length})</small></h2><div class="grid">${l.slice(0,36).map(ccard).join('')}</div>`:'')+
    (v.length?`<h2 style="margin-top:22px">Filmer <small>(${v.length})</small></h2><div class="grid">${v.slice(0,36).map(pcard).join('')}</div>`:'')+
    (s.length?`<h2 style="margin-top:22px">Serier <small>(${s.length})</small></h2><div class="grid">${s.slice(0,36).map(pcard).join('')}</div>`:'')+
@@ -6051,6 +6062,26 @@ function renderSearch(q){
 /* ---------- Innstillinger ---------- */
 
 let setSel=null,setOpen=false;
+/* v349: ensartede ikoner i innstillinger */
+const SETI=[[/kilde/i,'#5b8cff','M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+ [/bruker/i,'#a78bfa','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'],
+ [/lyd/i,'#38bdf8','M11 5 6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14'],
+ [/statistikk|helse/i,'#34d399','M3 3v18h18M7 16v-4M12 16V8M17 16v-7'],
+ [/kampvarsl|varsl/i,'#fbbf24','M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0'],
+ [/natt/i,'#818cf8','M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
+ [/KI|assistent/,'#c084fc','M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'],
+ [/land|språk/i,'#2dd4bf','M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'],
+ [/skjult/i,'#f87171','M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20'],
+ [/konto/i,'#f472b6','M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5'],
+ [/reserve/i,'#60a5fa','M2 4h20v6H2zM2 14h20v6H2zM6 7h.01M6 17h.01'],
+ [/fortsett/i,'#fb923c','M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2'],
+ [/sikkerhet|kopi|flytt/i,'#4ade80','M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8'],
+ [/tv-modus|tv/i,'#22d3ee','M2 7h20v13H2zM17 2l-5 5-5-5'],
+ [/^om$/i,'#94a3b8','M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01'],
+ [/spotify/i,'#1ed760','M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M7 9.5c3.5-1 7.5-.6 10 1M7.5 12.8c3-.8 6.2-.4 8.5 1M8 16c2.4-.6 4.8-.3 6.6.8'],
+ [/kamera/i,'#e879f9','M23 7l-7 5 7 5V7zM1 5h15v14H1z']];
+function setIcon(t){const m=SETI.find(x=>x[0].test(String(t||'').trim()));if(!m)return null;return [`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${m[2]}"/></svg>`,m[1]]}
+
 function setLayout(){
   const root=$('v-settings'),grid=root.querySelector('.set');if(!grid)return;
   const cards=[...grid.children].filter(x=>x.classList.contains('card'));if(cards.length<2)return;
@@ -6059,7 +6090,7 @@ function setLayout(){
   const sub=c=>{const p=c.querySelector('p');let t=p?p.textContent.trim():'';t=t.split(/(?<=[.!?])\s/)[0];return t.length>70?t.slice(0,68)+'…':t};
   let i=cards.findIndex(c=>title(c)===setSel);if(i<0){i=0;setOpen=false}
   const list=document.createElement('div');list.id='setList';
-  list.innerHTML=cards.map((c,j)=>{const [ic,tx]=split(title(c));return `<button class="setrow" data-si="${j}"><span class="sic">${ic}</span><span class="stx"><b>${esc(tx)}</b><small>${esc(sub(c))}</small></span><span class="sar">›</span></button>`}).join('');
+  list.innerHTML=cards.map((c,j)=>{const [ic,tx]=split(title(c));const si=setIcon(tx);return `<button class="setrow" data-si="${j}"><span class="sic${si?' svgi':''}" ${si?`style="--ic:${si[1]}"`:''}>${si?si[0]:ic}</span><span class="stx"><b>${esc(tx)}</b><small>${esc(sub(c))}</small></span><span class="sar">›</span></button>`}).join('');
   if(innerWidth>800){list.style.gridAutoFlow='column';list.style.gridTemplateRows=`repeat(${Math.ceil(cards.length/2)},auto)`}
   const det=document.createElement('div');det.id='setDet';
   det.innerHTML='<button class="setback" id="setBack">‹ Innstillinger</button>';
@@ -6081,7 +6112,7 @@ function setLayout(){
 }
 function renderSettings(){
   const th=localStorage.getItem('theme')||'brann';
-  $('v-settings').innerHTML=`<h1>⚙️ <em>Innstillinger</em></h1><div class="set">
+  $('v-settings').innerHTML=`<h1 class="pgt">Innstillinger</h1><div class="set">
    ${DESKTOP?`<div class="card"><h3>🗕 Minimer appen</h3><p>Legger Eskedals Univers ned på oppgavelinjen, så du kommer til Windows.</p><button class="primary" onclick="(window.IPTV_WIN&&IPTV_WIN.minimize)?IPTV_WIN.minimize():toast('Krever nyeste Windows-app',4000)">🗕 Minimer</button></div>`:''}
    ${DESKTOP?`<div class="card"><h3>⏻ Slå av PC-en</h3><p>Slår av eller starter maskinen på nytt.</p><button class="primary" onclick="pcPower('off')">⏻ Slå av</button> <button onclick="pcPower('restart')">⟳ Start på nytt</button></div>`:''}
    ${DESKTOP?`<div class="card"><h3>🎮 Test fjernkontroll</h3><p>Viser hva hver knapp på fjernkontrollen sender, så knappene kan kobles riktig.</p><button class="primary" id="kbTestBtn" onclick="kbTest()">Start test</button></div>`:''}
@@ -6112,7 +6143,7 @@ function renderSettings(){
    <div class="card"><h3>🕘 Fortsett å se</h3><p>${hist.length} oppføringer i historikken.</p><button data-act="clearhist" ${hist.length?'':'disabled'}>Tøm historikk</button></div>
    <div class="card"><h3>💾 Sikkerhetskopi / flytt til annen enhet</h3><p>Lagre kilder, favoritter, brukere og innstillinger i én fil, og last den inn på TV-boksen i stedet for å skrive inn alt med fjernkontrollen. <b>Filen inneholder innlogging til IPTV – slett den etterpå.</b></p><button class="primary" data-act="bk:save">Lagre til fil</button> <button data-act="bk:copy">Kopier som tekst</button> <button data-act="bk:load">Last inn fra fil …</button><input id="bkFile" type="file" accept=".json,.txt,application/json" hidden></div>
    <div class="card"><h3>📺 TV-modus</h3><p>For Android TV og fjernkontroll: større knapper, enklere og raskere. Nå: <b>${TVM?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('tvmode')]||'automatisk'}).</p><button data-act="tv:auto">Automatisk</button> <button data-act="tv:1">På</button> <button data-act="tv:0">Av</button></div>
-   <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Julesleden: «Santa Claus and his sleigh, 1924» (fri, Wikimedia Commons). Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
+   <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
   </div>`;
   setLayout();
 }
@@ -6844,7 +6875,7 @@ function camLiveTile(box,url){
 async function renderCams(){
   stopCams();
   const v=$('v-cams');
-  v.innerHTML='<h2>📷 Kamera</h2><p class="muted">Kobler til kamera …</p>';
+  v.innerHTML='<h1 class="pgt">Kamera</h1><p class="muted">Kobler til kamera …</p>';
   const srv=await camSrvFind();
   if(curView!=='cams')return;
   if(srv&&srv.st){srv.st.cams=(srv.st.cams||[]).filter(c=>(c.group||'Hjemme')!=='Jobb');if(srv.st.locked)delete srv.st.locked.Jobb}
@@ -6856,7 +6887,7 @@ async function renderCams(){
     const chips=groups.length>1?groups.map(x=>`<button class="chip ${x===g?'on':''}" data-cg="${esc(x)}">${lk[x]?'🔒 ':''}${esc(x)} <small>${cnt(x)}</small></button>`).join(''):'';
     const bindG=()=>v.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{LSset('camg',b.dataset.cg);renderCams()});
     if(lk[g]){
-      v.innerHTML=`<h2>📷 Kamera</h2><div class="chips">${chips}</div><div class="card" style="max-width:340px"><p>🔒 «${esc(g)}» er låst. Skriv PIN-koden:</p><input id="camPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:28px;letter-spacing:10px;width:100%;text-align:center"><div class="chips" style="margin-top:12px"><button class="chip on" id="camPinOk">Lås opp</button></div><p class="muted" id="camPinMsg"></p></div>`;
+      v.innerHTML=`<h1 class="pgt">Kamera</h1><div class="chips">${chips}</div><div class="card" style="max-width:340px"><p>🔒 «${esc(g)}» er låst. Skriv PIN-koden:</p><input id="camPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="font-size:28px;letter-spacing:10px;width:100%;text-align:center"><div class="chips" style="margin-top:12px"><button class="chip on" id="camPinOk">Lås opp</button></div><p class="muted" id="camPinMsg"></p></div>`;
       bindG();const inp=$('camPin');setTimeout(()=>inp.focus(),50);
       const go=async()=>{const pin=inp.value.trim();if(!pin)return;try{const r=await fetch(srv.url+'/api/unlock',{method:'POST',body:JSON.stringify({group:g,pin})});if(r.ok){camKeys[g]=(await r.json()).k;renderCams()}else{$('camPinMsg').textContent=r.status===429?'For mange forsøk – vent ett minutt.':'Feil PIN.';inp.value='';inp.focus()}}catch(e){$('camPinMsg').textContent='Fikk ikke kontakt med kamera-serveren.'}};
       $('camPinOk').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
@@ -6864,7 +6895,7 @@ async function renderCams(){
     const kk=x=>'&k='+encodeURIComponent(camKeys[x.group||'Hjemme']||'');
     const cl=srv.st.cams.filter(c=>(c.group||'Hjemme')===g),many=cl.length>4;
     const lu=c=>srv.url+'/live/'+encodeURIComponent(c.name)+'.ts?q='+q+kk(c);
-    v.innerHTML=`<h2>📷 Kamera</h2><div class="chips">${chips}<button class="chip" id="camQ">Kvalitet: ${q==='main'?'Skarp':'Rask'}</button><button class="chip" id="camLyd">🔇 Lyd av</button><button class="chip" id="camSrv">⚙ Kamera-server</button></div>
+    v.innerHTML=`<h1 class="pgt">Kamera</h1><div class="chips">${chips}<button class="chip" id="camQ">Kvalitet: ${q==='main'?'Skarp':'Rask'}</button><button class="chip" id="camLyd">🔇 Lyd av</button><button class="chip" id="camSrv">⚙ Kamera-server</button></div>
     <div class="cams">${cl.map((c,i)=>`<div class="cam" tabindex="0" data-cf="${i}"><div class="camv" id="cv${i}">${many?`<img class="snap" id="cs${i}" alt="">`:''}</div><div class="camb"><b>${esc(c.name.replace(/^Jobb /,''))}</b><span class="muted" id="cp${i}">${c.person?'👤 Person nå':many?'▶ OK for live':''}</span></div></div>`).join('')}</div>
     <p class="muted">OK / klikk på et kamera = ${many?'live i ':''}fullskjerm. Tilbake = ut.</p>`;
     if(many){const ref=()=>cl.forEach((c,i)=>{const im=$('cs'+i);if(!im||im._b)return;im._b=1;const n=new Image();n.onload=()=>{im.src=n.src;im._b=0};n.onerror=()=>{im._b=0};n.src=srv.url+'/snap/'+encodeURIComponent(c.name)+'?t='+Date.now()+kk(c)});ref();camTimers.push(setInterval(ref,6000))}
@@ -6882,7 +6913,7 @@ async function renderCams(){
   renderCamsOld(v,srv);
 }
 function renderCamsOld(v,srv){
-  v.innerHTML=`<h2>📷 Kamera</h2><div class="chips"><button class="chip" id="camAdd">＋ Legg til kamera</button><button class="chip" id="camSrv">⚙ Kamera-server</button></div>${srv?'':'<p class="muted">Fant ikke kamera-serveren (Eskedals Kamera på kontor-PC-en). Sjekk at PC-en er på, eller legg inn adressen under «Kamera-server».</p>'}
+  v.innerHTML=`<h1 class="pgt">Kamera</h1><div class="chips"><button class="chip" id="camAdd">＋ Legg til kamera</button><button class="chip" id="camSrv">⚙ Kamera-server</button></div>${srv?'':'<p class="muted">Fant ikke kamera-serveren (Eskedals Kamera på kontor-PC-en). Sjekk at PC-en er på, eller legg inn adressen under «Kamera-server».</p>'}
   ${cams.length?`<div class="cams">${cams.map((c,i)=>`<div class="cam"><div class="camv" id="cv${i}"><img class="snap" id="cs${i}" alt=""></div><div class="camb"><b>${esc(c.name||'Kamera')}</b><button class="lk" data-cl="${i}">Live</button><button class="lk" data-ce="${i}">Rediger</button></div></div>`).join('')}</div>`
   :`<div class="card"><p>Ingen kamera lagt til ennå. Trykk «Legg til kamera», og skriv inn IP-adressen til Reolink Home Hub (eller kameraet), brukernavn og passord.</p><p class="muted">Hjemme fungerer dette direkte. Fra bobilen trenger du VPN (f.eks. Tailscale) til hjemmenettverket.</p></div>`}`;
   $('camAdd').onclick=()=>openCam(-1);
@@ -8217,7 +8248,7 @@ let rdTab=localStorage.getItem('radio_tab')||'alle';
 async function renderRadio(){const el=$('v-radio');if(!el)return;
   const julTid=(()=>{const d=new Date(),m=d.getMonth();return m===10||m===11||(m===0&&d.getDate()<7)})();
   const TABS=[['alle','Alle'],['fav','★ Favoritter'],['no','🇳🇴 Norge'],['en','🇬🇧🇺🇸 Engelske'],['pod','🎙 Podkaster'],['jul','🎄 Jul']];
-  el.innerHTML=`<div class="spw"><div class="sptop"><h2 class="rdh">${RDI} Radio</h2><span class="sp"></span></div><div class="spnow rdnow" id="rdNow"></div>
+  el.innerHTML=`<div class="spw"><div class="sptop"><h1 class="pgt rdh">Radio</h1><span class="sp"></span></div><div class="spnow rdnow" id="rdNow"></div>
    <div class="rdtabs" id="rdTabs">${TABS.map(([k,t])=>`<button data-rtab="${k}" class="${rdTab===k?'on':''}">${t}</button>`).join('')}</div>
    <div class="spsrch"><input id="rdQ" placeholder="Søk etter kanal (f.eks. P4, BBC, Bergen, jazz) …" autocomplete="off"></div><div id="rdBody"><p class="muted">Henter kanaler …</p></div></div>`;
   rdNowDraw();let L;
@@ -9752,6 +9783,38 @@ body.ytfull header,body.ytfull #mobTab{visibility:hidden}
 /* v348: Lukk-knapp i hurtigmenyen på telefon/nettbrett */
 #ctxD .ctxx{display:block;width:100%;margin-top:14px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#d5d8e4;font:600 17px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
 #ctxD .ctxx:active,#ctxD .ctxx:focus-visible{background:rgba(255,255,255,.1);outline:0}
+
+/* ===================== v349: helhetlig finpuss ===================== */
+@font-face{font-family:"EUFlags";src:url("https://eskedalanders-creator.github.io/min-iptv/fonts/flags.woff2") format("woff2");unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F;font-display:swap}
+:root{--ff:"EUFlags","Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+html,body{font-family:var(--ff)}
+button,input,select,textarea{font-family:inherit}
+/* sidetitler: like overalt */
+.view h1.pgt,#v-yt .yt-top h1{font:800 40px/1.12 var(--ff)!important;letter-spacing:-.02em!important;color:#fff;margin:6px 0 20px!important;text-transform:none}
+.view h1.pgt em{font-style:normal}
+#v-radio h1.pgt.rdh{margin:0!important;display:block}
+#v-radio .sptop{margin-bottom:14px}
+/* seksjonstitler: samme størrelse */
+#v-fav h2,#v-search h2{font:800 24px/1.2 var(--ff);letter-spacing:-.01em;margin:26px 0 12px}
+#v-search h1{font:800 40px/1.12 var(--ff);letter-spacing:-.02em;margin:6px 0 20px}
+#v-search h1 em{font-style:normal;color:var(--muted)}
+/* innstillinger: ensartede ikoner */
+#setList .sic.svgi{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:color-mix(in srgb,var(--ic) 16%,transparent);color:var(--ic);font-size:0;flex:none}
+#setList .setrow:focus-visible .sic.svgi,#setList .setrow:hover .sic.svgi,#setList .setrow.on .sic.svgi{background:var(--ic);color:#0b0c12}
+#v-settings .set{max-width:1500px}
+/* kanalsøk: knappen for skjermtastatur bare i TV-modus (ellers er det et vanlig søkefelt) */
+html:not(.tvm) #tvSrchB{display:none!important}
+/* reserve-fokusramme for alt som kan velges, hvis ikke annet er satt */
+:where(button,[tabindex],a[href],input,select,.pc,.nfc,.ch,.rdc,.uvt,.stile,.cc,.nftop,.ytc):focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* tynne, diskrete rullefelt på PC */
+@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3);background-clip:padding-box;border:2px solid transparent}::-webkit-scrollbar-track{background:transparent}}
+
+/* v349: samme skrift på dialog- og tomtitler som resten (logoen beholder sin egen) */
+dialog h2{font:800 20px/1.25 var(--ff)!important;letter-spacing:-.01em!important}
+html body #v-live #idle h2{font:800 clamp(22px,1.8vw,32px)/1.2 var(--ff)!important;letter-spacing:-.01em!important}
+html body #v-live #idle p{letter-spacing:.06em}
+#v-search h1.pgt em{font-style:normal;color:var(--muted)}
 </style>
 <script id="knkjs">
 (function(){
