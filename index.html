@@ -6051,7 +6051,7 @@ function renderFav(){
   const l=DB.live.filter(c=>isFav(c)&&visible(c)),v=DB.vod.filter(c=>isFav(c)&&visible(c)),s=DB.ser.filter(c=>isFav(c)&&visible(c));
   $('v-fav').innerHTML=`<h1 class="pgt">Min liste</h1>`+(l.length||v.length||s.length?
     `${l.length?`<h2>Kanaler</h2><div class="grid">${l.map(ccard).join('')}</div>`:''}${v.length?`<h2 style="margin-top:22px">Filmer</h2><div class="grid">${v.map(pcard).join('')}</div>`:''}${s.length?`<h2 style="margin-top:22px">Serier</h2><div class="grid">${s.map(pcard).join('')}</div>`:''}`
-    :'<div class="empty">Ingen favoritter ennå. Trykk ★ på en kanal, film eller serie.</div>');
+    :'<div class="emptyx"><div class="emi" style="color:#fbbf24;background:rgba(251,191,36,.14)"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></div><h2>Listen din er tom</h2><p>Trykk ★ på en kanal, film eller serie – så havner den her, på alle enhetene dine.</p></div>');
 }
 
 /* ---------- Søk ---------- */
@@ -6925,7 +6925,7 @@ async function renderCams(){
 function renderCamsOld(v,srv){
   v.innerHTML=`<h1 class="pgt">Kamera</h1><div class="chips"><button class="chip" id="camAdd">＋ Legg til kamera</button><button class="chip" id="camSrv">⚙ Kamera-server</button></div>${srv?'':'<p class="muted">Fant ikke kamera-serveren (Eskedals Kamera på kontor-PC-en). Sjekk at PC-en er på, eller legg inn adressen under «Kamera-server».</p>'}
   ${cams.length?`<div class="cams">${cams.map((c,i)=>`<div class="cam"><div class="camv" id="cv${i}"><img class="snap" id="cs${i}" alt=""></div><div class="camb"><b>${esc(c.name||'Kamera')}</b><button class="lk" data-cl="${i}">Live</button><button class="lk" data-ce="${i}">Rediger</button></div></div>`).join('')}</div>`
-  :`<div class="card"><p>Ingen kamera lagt til ennå. Trykk «Legg til kamera», og skriv inn IP-adressen til Reolink Home Hub (eller kameraet), brukernavn og passord.</p><p class="muted">Hjemme fungerer dette direkte. Fra bobilen trenger du VPN (f.eks. Tailscale) til hjemmenettverket.</p></div>`}`;
+  :`<div class="emptyx"><div class="emi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div><h2>Ingen kamera ennå</h2><p>Trykk «Legg til kamera» og skriv inn IP-adressen til Reolink Home Hub (eller kameraet), brukernavn og passord.</p><p class="muted">Hjemme virker det direkte. Fra bobilen trenger du VPN (f.eks. Tailscale) til hjemmenettverket.</p></div>`}`;
   $('camAdd').onclick=()=>openCam(-1);
   $('camSrv').onclick=async()=>{const u=await oskAsk('Adresse til kamera-serveren (f.eks. http://100.67.209.80:8090)',LSget('camsrv',''));if(u!==null){LSset('camsrv',u.trim());renderCams()}};
   v.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>openCam(+b.dataset.ce));
@@ -9839,6 +9839,16 @@ html body #v-live #idle p{letter-spacing:.06em}
 .bb .bbs.hasbd .bbp{opacity:0;transform:scale(.96);pointer-events:none}
 .bb .bbp{transition:opacity .6s,transform .6s}
 .bb .bbs.hasbd::after{background:linear-gradient(90deg,rgba(4,5,10,.92) 0%,rgba(4,5,10,.6) 38%,transparent 70%)!important}
+
+/* v350: pene tomtilstander */
+.emptyx{max-width:560px;margin:40px auto;text-align:center;padding:34px 28px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}
+.emptyx .emi{width:68px;height:68px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;color:#e879f9;background:rgba(232,121,249,.14)}
+.emptyx h2{font:800 22px/1.25 var(--ff);margin:0 0 8px}
+.emptyx p{margin:6px 0;color:rgba(255,255,255,.8);line-height:1.5}
+.emptyx .muted{color:var(--muted);font-size:14px}
+@media(max-width:760px){.view h1.pgt,#v-yt .yt-top h1{font-size:30px!important;margin:4px 0 14px!important}}
+
+@media(max-width:760px){#vbb:not(:empty) .bbs{padding-bottom:118px!important}.bb .bbpl{-webkit-line-clamp:2;font-size:14px}}
 </style>
 <script id="knkjs">
 (function(){
