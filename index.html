@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=352;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=353;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3376,7 +3376,7 @@ function openPlayer(ctx){
   ovCtx=ctx;
   $('ovTitle').textContent=ctx.title;
   $('ovNext').style.display=ctx.next?'inline-block':'none';
-  $('ov').classList.remove('bar');$('ov').classList.add('on');stopEmbers();if(TVM||(NATIVE&&!DESKTOP))$('ov').classList.add('pfs');
+  $('ov').classList.remove('bar');$('ov').classList.add('on');stopEmbers();if(TVM||(NATIVE&&!DESKTOP)||window.IPTV_CAR)$('ov').classList.add('pfs');
   const v=$('ovv');
   const startAt=ctx.pos>10&&(!ctx.dur||ctx.pos<ctx.dur-30)?ctx.pos:0;
   if(mpvOk()&&ctx.type!=='live'){playMpv(ctx,startAt);return}
@@ -5649,6 +5649,12 @@ function selectLive(c,autoplay){
   if(c.alts&&!c._grp)c._grp=[c].concat(c.alts);
   $('nowAlt').hidden=!(c._grp&&c._grp.length>1);
   if(autoplay&&TVM&&curView==='live')$('vwrap').classList.add('pfs');
+  /* v353: i bilen spilles direkte-TV av telefonens egen spiller – jevnere bilde og full skjerm */
+  if(autoplay&&window.IPTV_CAR&&typeof IPTV_CAR.play==='function'){
+    try{livePlayer.stop()}catch(e){}
+    try{IPTV_CAR.play(c.nm||c.name,c.url,JSON.stringify((c._grp||[]).map(x=>x.url).filter(u=>u&&u!==c.url)));
+      pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()});return}catch(e){}
+  }
   if(autoplay){zapInfo(c);$('v-live').classList.add('playing');$('idle').style.display='none';livePlayer.play(c.url,true);keepAwake();
     pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()})}
 }
