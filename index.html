@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=350;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=351;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8142,7 +8142,7 @@ function rdPlay(s){if(!s)return;try{podPause()}catch(e){}rdStop();rdCur=s;rdStat
   if((s.hls||/\.m3u8(\?|$)/i.test(u))&&!rdAud.canPlayType('application/vnd.apple.mpegurl')&&window.Hls&&Hls.isSupported()){rdHls=new Hls();rdHls.loadSource(u);rdHls.attachMedia(rdAud)}else rdAud.src=u;
   rdAud.play().catch(e=>{if(!rdCur||rdCur!==s)return;rdStat=e&&e.name==='NotAllowedError'?'Trykk på kanalen en gang til for å starte':'Kanalen svarer ikke akkurat nå – prøv en annen';rdNowDraw()});
   try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Radio',artwork:s.favicon?[{src:s.favicon}]:[]})}catch(e){}
-  try{const o={stationuuid:s.stationuuid,name:s.name,url_resolved:s.url_resolved,favicon:s.favicon,hls:s.hls,tags:s.tags,g:s.g,cc:s.cc};localStorage.setItem('radio_last',JSON.stringify(o));let h=[];try{h=JSON.parse(localStorage.getItem('radio_last_h')||'[]')}catch(x){}h=[o].concat(h.filter(x=>x.stationuuid!==o.stationuuid)).slice(0,14);localStorage.setItem('radio_last_h',JSON.stringify(h))}catch(e){}
+  try{const o={stationuuid:s.stationuuid,name:s.name,url_resolved:s.url_resolved,favicon:s.favicon,hls:s.hls,tags:s.tags,g:s.g,cc:s.cc};localStorage.setItem('radio_last',JSON.stringify(o));let h=[];try{h=JSON.parse(localStorage.getItem('radio_last_h')||'[]')}catch(x){}h=[o].concat(h.filter(x=>x.stationuuid!==o.stationuuid)).slice(0,14);localStorage.setItem('radio_last_h',JSON.stringify(h))}catch(e){}try{autoSync()}catch(e){}
   try{if(rdAud)rdAud.volume=rdVolGet()/100}catch(e){}
   rdMini();rdNowDraw()}
 document.addEventListener('play',e=>{if(e.target&&e.target.tagName==='VIDEO'&&rdCur)rdStop()},true);
@@ -8424,7 +8424,28 @@ function autoSyncNow(){
     const no=tvList('no'),sport=uniq(['no','se','dk','uk','us'].flatMap(id=>tvList(id).filter(c=>c._g==='sport'))).slice(0,80);
     const groups=[['fav','⭐ Favoritter',fav],['last','🕘 Sist sett',last],['brann','🔥 Brann',brann],['sport','⚽ Sport',sport],['no','🇳🇴 Norge',uniq(no).slice(0,80)],['nyheter','📰 Nyheter',uniq(['no','uk','us'].flatMap(id=>tvList(id).filter(c=>c._g==='nyheter'))).slice(0,40)],['uk','🇬🇧 Storbritannia',uniq(tvList('uk')).slice(0,60)],['us','🇺🇸 USA',uniq(tvList('us')).slice(0,60)]]
       .map(([id,title,l])=>({id,title,items:l.map(it)})).filter(g=>g.items.length);
-    P.setChannels({json:JSON.stringify({t:Date.now(),groups})}).catch(()=>{});
+    /* v351: radio i bilen – favoritter, sist hørt, NRK og de mest lyttede norske kanalene, pluss engelsk radio */
+    let rl=null;try{rl=rdList||(JSON.parse(localStorage.getItem('radio_cache2')||'null')||{}).l||null}catch(e){}
+    if(!rl&&!autoSyncNow._rd){autoSyncNow._rd=1;try{rdLoad().then(()=>autoSync()).catch(()=>{})}catch(e){}}
+    const rg=[];
+    try{
+      let rh=[];try{rh=JSON.parse(localStorage.getItem('radio_last_h')||'[]')}catch(e){}
+      const rmap=new Map((rl||[]).map(x=>[x.stationuuid,x]));
+      const ru=l=>{const se=new Set();return l.filter(x=>x&&rdOk(x)&&!se.has(x.stationuuid)&&se.add(x.stationuuid))};
+      const rit=x=>({id:'rd:'+x.stationuuid,title:x.name,sub:rdSub(x)||'Radio',url:x.url_resolved,urls:/^http:/i.test(x.url_resolved)?['https:'+x.url_resolved.slice(5)]:[],art:/^https?:/.test(x.favicon||'')?x.favicon:'',audio:true});
+      const rno=(rl||[]).filter(x=>x.g==='no');
+      const nrk=rno.filter(x=>rdNrk(x)&&rdRank(x)<60).sort((a,b)=>rdRank(a)-rdRank(b));
+      const rest=rno.filter(x=>!nrk.includes(x)).sort((a,b)=>(b.votes||0)-(a.votes||0));
+      const rfav=rdFav().map(id=>rmap.get(id)||rh.find(x=>x.stationuuid===id));
+      const radio=ru([...rfav,...rh.slice(0,6),...nrk,...rest]).slice(0,40);
+      const bbc=x=>{const i=RD_BBC.indexOf(String(x.name||'').toLowerCase());return i<0?99:i};
+      const ren=ru((rl||[]).filter(x=>x.g==='uk'||x.g==='en'||x.g==='us').sort((a,b)=>bbc(a)-bbc(b)||(b.votes||0)-(a.votes||0))).slice(0,30);
+      if(radio.length)rg.push({id:'radio',title:'📻 Radio',radio:true,items:radio.map(rit)});
+      if(ren.length)rg.push({id:'radio_en',title:'📻 Engelsk radio',radio:true,items:ren.map(rit)});
+    }catch(e){}
+    const top=groups.filter(g=>g.id==='fav'||g.id==='last'),rest2=groups.filter(g=>g.id!=='fav'&&g.id!=='last');
+    const all=[...top,...rg.slice(0,1),...rest2,...rg.slice(1)];
+    P.setChannels({json:JSON.stringify({t:Date.now(),groups:all})}).catch(()=>{});
   }catch(e){}
 }
 setTimeout(autoSync,8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSyncNow()});
