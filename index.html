@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=353;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=354;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7120,11 +7120,14 @@ function nfSync(v){const k=NFV[v]||'';document.querySelectorAll('#nfM .nfm-b').f
 function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.activeElement;if(curView==='home'&&(!a||a===document.body)){const b=document.querySelector('#nfM .nfm-b.on')||document.querySelector('#nfM .nfm-b');if(b)b.focus({preventScroll:true})}},600)}
 (function nfInit(){const M=document.getElementById('nfM');if(!M)return;const B=[...M.querySelectorAll('.nfm-b')];
   M.addEventListener('click',e=>{const b=e.target.closest('[data-nfk="home"]');if(b){e.preventDefault();e.stopPropagation();if(curView==='home'){const v=$('v-home');if(v)v.scrollTo({top:0,behavior:'smooth'})}else showView('home')}},true);
-  addEventListener('keydown',e=>{const a=document.activeElement,i=B.indexOf(a),k=e.key;
+  /* v354: fjernkontrollen kan gå videre til høyre i toppfeltet – Søk, bruker, oppdater og fullskjerm */
+  const vis=x=>{try{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(x).visibility!=='hidden'}catch(e){return false}};
+  const HB=()=>[...B,...['nfAi','nfUser','nfRl','nfFs'].map(id=>document.getElementById(id))].filter(x=>x&&vis(x));
+  addEventListener('keydown',e=>{const a=document.activeElement,L=HB(),i=L.indexOf(a),k=e.key;
     if(document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on')))return;
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(i>=0){
-      if(k==='ArrowRight'||k==='ArrowLeft'){stop();const b=B[Math.max(0,Math.min(B.length-1,i+(k==='ArrowRight'?1:-1)))];b.focus({preventScroll:true});try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(x){}return}
+      if(k==='ArrowRight'||k==='ArrowLeft'){stop();const b=L[Math.max(0,Math.min(L.length-1,i+(k==='ArrowRight'?1:-1)))];b.focus({preventScroll:true});try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(x){}return}
       if(k==='ArrowDown'&&curView==='home'){const h=document.querySelector('#v-home .uvt.uv-mt');if(h){stop();h.focus({preventScroll:true})}return}
       if(k==='ArrowDown'){const f=firstFocus();if(f){stop();f.focus({preventScroll:false});try{f.scrollIntoView({block:'nearest'})}catch(x){}}return}
       if(k==='ArrowUp'){stop();return}
@@ -9879,6 +9882,9 @@ html body #v-live #idle p{letter-spacing:.06em}
 
 /* v352: i bilen fyller bildet hele skjermen i fullskjerm */
 html.incar .pfs video,html.incar #vwrap.pfs video{object-fit:cover!important}
+
+/* v354: tydelig fokus på knappene til høyre i toppfeltet */
+#nfAi:focus-visible,#nfUser:focus-visible,#nfRl:focus-visible,#nfFs:focus-visible{outline:3px solid #fff!important;outline-offset:3px;border-radius:999px}
 </style>
 <script id="knkjs">
 (function(){
