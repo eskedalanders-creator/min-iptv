@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=360;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=361;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5942,6 +5942,18 @@ window.addEventListener('keydown',e=>{if(e.key!=='ArrowRight')return;const a=doc
 window.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft')return;const a=document.activeElement;if(!a||!a.closest||!a.closest('#v-live #now'))return;let prev=a.previousElementSibling;while(prev&&!(prev.tagName==='BUTTON'&&isVis(prev)))prev=prev.previousElementSibling;if(prev)return;
   const c=window.__lastCh;if(c&&c.isConnected&&isVis(c)){e.preventDefault();e.stopImmediatePropagation();c.focus({preventScroll:true})}},true);
 
+
+/* v361: musepekeren skjules når den ikke brukes – alltid i TV-modus, ellers når video spilles */
+(function(){const H=document.documentElement;let t=0;
+  const quiet=()=>TVM||!!document.fullscreenElement||!!document.querySelector('.pfs,#ov.on,body.ytfull');
+  const hide=()=>{if(quiet())H.classList.add('nocur')};
+  const show=()=>{H.classList.remove('nocur');clearTimeout(t);t=setTimeout(hide,TVM?1500:2500)};
+  addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>1)show()},{passive:true});
+  addEventListener('mousedown',show,{passive:true});addEventListener('wheel',show,{passive:true});
+  addEventListener('keydown',()=>{clearTimeout(t);hide()},true);
+  setInterval(()=>{if(!H.classList.contains('nocur')&&!t)hide()},4000);
+  setTimeout(hide,TVM?800:3000)})();
+
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{go('yt')}catch(x){}},true);
 
@@ -10224,6 +10236,9 @@ html.tvm #dlgSpDev .spdv:focus,body.tv #dlgSpDev .spdv:focus{background:#3e3e3e!
 #dlgSpDev,html.tvm #dlgSpDev,body.tv #dlgSpDev{background:#282828!important;color:#fff!important}
 html.tvm #dlgSpDev:focus,body.tv #dlgSpDev:focus{background:#282828!important;outline:0!important}
 html.tvm #dlgSpDev .spdb button:focus,body.tv #dlgSpDev .spdb button:focus{background:#fff!important;color:#000!important;outline:3px solid #1ed760!important}
+
+/* v361: skjult musepeker */
+html.nocur,html.nocur *{cursor:none!important}
 </style>
 <script id="knkjs">
 (function(){
