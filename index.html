@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=362;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=363;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2488,6 +2488,9 @@ const SERV=[
   {id:'disc',name:'Discovery+',c:'#1d6bff',rx:/discovery|dplay/i},
   {id:'para',name:'Paramount+',c:'#0064ff',rx:/paramount/i}
 ];
+/* v363: lett modus for enkle TV-bokser (f.eks. 1 GB minne): ingen trailere, mindre bilder, ingen tunge effekter */
+const LITE=(()=>{try{const m=localStorage.getItem('lite');if(m==='1')return true;if(m==='0')return false;const dm=navigator.deviceMemory;return !!(dm&&dm<=1)}catch(e){return false}})();
+if(LITE)document.documentElement.classList.add('lite');
 const TVM=(()=>{try{const m=localStorage.getItem('tvmode');if(m==='1')return true;if(m==='0')return false}catch(e){}
   const ua=navigator.userAgent;if(/Android.*(\bTV\b|AFT|BRAVIA|SHIELD|Chromecast|MiBOX|MIBOX)/i.test(ua))return true;
   const nat=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -5791,7 +5794,7 @@ function startSlider(){
     sl.querySelector('.bbtr').hidden=false;
     sl.querySelector('.bbtr').onclick=()=>playTr(sl,id,true);
     sl.querySelector('.bbsnd').onclick=()=>playTr(sl,id,false);
-    clearTimeout(bbTr);bbTr=setTimeout(()=>{if(sl.classList.contains('on'))playTr(sl,id,true)},1200);
+    clearTimeout(bbTr);if(!LITE)bbTr=setTimeout(()=>{if(sl.classList.contains('on'))playTr(sl,id,true)},1200);
   };
   function show(i){
     clearTimeout(bbTr);bbIdx=(i+slides.length)%slides.length;
@@ -5953,6 +5956,53 @@ window.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft')return;const a=docu
   addEventListener('keydown',()=>{clearTimeout(t);hide()},true);
   setInterval(()=>{if(!H.classList.contains('nocur')&&!t)hide()},4000);
   setTimeout(hide,TVM?800:3000)})();
+
+
+/* ===== v363: skjermsparer og kameravarsel (laget for TV-pinnen, virker overalt) ===== */
+function ssMin(){const v=localStorage.getItem('ssMin');if(v!==null)return +v||0;return TVM?10:0}
+function camAlertOn(){const v=localStorage.getItem('camAlert');if(v!==null)return v==='1';try{return TVM&&(cams||[]).length>0}catch(e){return false}}
+async function camJ(u){const C=NATIVE&&!DESKTOP&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+  if(C){const r=await C.get({url:u,responseType:'json',connectTimeout:2500,readTimeout:2500});return typeof r.data==='string'?JSON.parse(r.data):r.data}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);try{const r=await fetch(px(u),{signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+const mediaBusy=()=>{if(curView==='cams'||$('ov').classList.contains('on')||$('v-live').classList.contains('playing'))return true;
+  for(const m of document.querySelectorAll('video,audio'))if(!m.paused&&!m.muted&&m.volume>0)return true;
+  try{if(spState&&spState.pl&&spState.pl.is_playing&&curView==='spotify')return true}catch(e){}return !!document.querySelector('body.appview,#ytPl.on')};
+let ssLast=Date.now(),ssOn=false,ssT=0;
+const ssPoke=()=>{ssLast=Date.now()};
+addEventListener('keydown',e=>{ssPoke();if(ssOn){e.preventDefault();e.stopImmediatePropagation();ssHide()}},true);
+addEventListener('pointerdown',e=>{ssPoke();if(ssOn){e.preventDefault();ssHide()}},true);
+addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>2){ssPoke();if(ssOn)ssHide()}},{passive:true});
+addEventListener('touchstart',ssPoke,{passive:true});addEventListener('wheel',ssPoke,{passive:true});
+setInterval(()=>{const m=ssMin();if(!m||ssOn||document.hidden)return;if(mediaBusy()||document.querySelector('dialog[open]')){ssPoke();return}if(Date.now()-ssLast>m*60000)ssShow()},15000);
+function ssShow(){let d=$('ssv');if(!d){d=document.createElement('div');d.id='ssv';document.body.appendChild(d)}
+  d.innerHTML=`<div class="ssv-bg"></div><div class="ssv-in" id="ssvIn"><div class="ssv-time" id="ssvT"></div><div class="ssv-date" id="ssvD"></div><div class="ssv-w" id="ssvW"></div>
+    <div class="ssv-m" id="ssvM"></div><div class="ssv-cams" id="ssvC"></div></div><div class="ssv-hint">Trykk en knapp for å fortsette</div>`;
+  ssOn=true;d.classList.add('on');ssTick();ssT=setInterval(ssTick,1000);
+  /* vær */(async()=>{try{let loc=LSget('cinLoc',null);if(!loc||Date.now()-loc.t>6*3600e3){const g=await (await fetch('https://get.geojs.io/v1/ip/geo.json')).json();loc={la:+g.latitude,lo:+g.longitude,city:g.city||g.region||'',t:Date.now()};LSset('cinLoc',loc)}
+    const w=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc.la+'&longitude='+loc.lo+'&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto')).json();const c=w.current;const e=$('ssvW');if(e&&c)e.innerHTML=`<b>${WXI(c.weather_code)} ${Math.round(c.temperature_2m)}°</b><span>${esc(loc.city||'')}${c.wind_speed_10m!=null?' · vind '+Math.round(c.wind_speed_10m/3.6)+' m/s':''}</span>`}catch(e){}})();
+  /* kamper */loadFixtures().then(f=>{const e=$('ssvM');if(!e)return;const nm=t=>t.shortDisplayName||t.displayName||'';const lg=t=>cinLogo(t)?`<img src="${esc(cinLogo(t))}" alt="">`:'';
+    const card=(lbl,n)=>{if(!n)return '';const live=n.state==='in';return `<div class="ssv-mc${live?' live':''}"><small>${live?'● DIREKTE NÅ':lbl}</small><div class="ssv-mt">${lg(n.h)}<b>${esc(nm(n.h))}</b><em>${live?esc(n.hs)+' – '+esc(n.as):'–'}</em><b>${esc(nm(n.a))}</b>${lg(n.a)}</div><span data-t="${n.t}">${live?esc(n.clock||'Pågår'):esc(fmtDay(n.t))+' · '+fmtTime(n.t)}</span><i class="ssv-cd" data-t="${live?0:new Date(n.t).getTime()}"></i></div>`};
+    const nx=a=>(a||[]).find(x=>x.state==='in')||(a||[]).filter(x=>x.state==='pre'&&new Date(x.t).getTime()>Date.now()-3*3600e3).sort((x,y)=>new Date(x.t)-new Date(y.t))[0];
+    const h=card('NESTE BRANN-KAMP',nx(f.brann))+card('NESTE WEST BROM-KAMP',nx(f.wba));if(h){e.innerHTML=h;ssTick()}}).catch(()=>{});
+  /* kamera */const cs=(cams||[]).slice(0,2);if(cs.length){const C=$('ssvC');C.innerHTML=cs.map((c,i)=>`<figure style="display:none"><div class="ssv-ci"><img id="ssvCam${i}" alt=""></div><figcaption>${esc(c.name||'Kamera '+(i+1))}</figcaption></figure>`).join('');
+    const upd=()=>cs.forEach((c,i)=>{const im=$('ssvCam'+i);if(im){im.onload=()=>{const f=im.closest('figure');if(f)f.style.display=''};im.onerror=()=>{if(!im.naturalWidth){const f=im.closest('figure');if(f)f.style.display='none'}};im.src=camSnap(c)}});upd();d._cam=setInterval(upd,15000)}}
+function ssTick(){const now=new Date();const t=$('ssvT');if(!t)return;t.textContent=now.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
+  $('ssvD').textContent=now.toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'});
+  document.querySelectorAll('#ssv .ssv-cd').forEach(e=>{const T=+e.dataset.t;if(!T){e.textContent='';return}const ms=T-Date.now();if(ms<=0){e.textContent='Starter nå';return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);e.textContent='om '+(d?d+' d '+h+' t':h?h+' t '+m+' min':m+' min')});
+  if(now.getSeconds()===0){const i=$('ssvIn');if(i)i.style.transform=`translate(${Math.round(Math.random()*6-3)}vw,${Math.round(Math.random()*6-3)}vh)`}}   /* flytter seg litt hvert minutt – skåner skjermen */
+function ssHide(){const d=$('ssv');ssOn=false;clearInterval(ssT);if(d){clearInterval(d._cam);d.classList.remove('on');d.innerHTML=''}ssPoke()}
+/* kameravarsel: lite bilde i hjørnet når et Reolink-kamera ser bevegelse */
+const caSt={};let caBox=null,caHide=0,caImgT=0;
+async function caPoll(){if(!camAlertOn()||document.hidden||curView==='cams')return;const L=(cams||[]).filter(c=>c.host&&c.user);
+  for(const c of L){const k=c.host+':'+(c.ch||0);const st=caSt[k]||(caSt[k]={fail:0,until:0,on:false});if(st.until>Date.now())continue;
+    try{const j=await camJ(camBase(c)+`/cgi-bin/api.cgi?cmd=GetMdState&channel=${c.ch||0}&user=${encodeURIComponent(c.user)}&password=${encodeURIComponent(c.pass)}`);
+      const v=Array.isArray(j)&&j[0]&&j[0].value;st.fail=0;const mov=!!(v&&+v.state===1);if(mov&&!st.on)caShow(c);if(mov)caKeep();st.on=mov}
+    catch(e){if(++st.fail>=3){st.until=Date.now()+10*60000;st.fail=0}}}}
+setInterval(caPoll,3000);
+function caShow(c){if(ssOn)ssHide();if(!caBox){caBox=document.createElement('div');caBox.id='camPip';document.body.appendChild(caBox)}
+  caBox.innerHTML=`<div class="cp-i"><img alt=""></div><div class="cp-b"><b>📷 Bevegelse</b><span>${esc(c.name||c.host)}</span></div>`;caBox.classList.add('on');const im=caBox.querySelector('img');
+  const u=()=>{im.src=camSnap(c)};u();clearInterval(caImgT);caImgT=setInterval(u,1200);caKeep()}
+function caKeep(){clearTimeout(caHide);caHide=setTimeout(()=>{if(caBox){caBox.classList.remove('on');clearInterval(caImgT)}},25000)}
 
 /* v330: YouTube rett fra toppmenyen (samme måte som fra Apper) */
 document.addEventListener('click',e=>{const b=e.target.closest('#nfYt');if(!b)return;e.preventDefault();e.stopPropagation();try{go('yt')}catch(x){}},true);
@@ -6171,7 +6221,10 @@ function renderSettings(){
    
    <div class="card"><h3>🕘 Fortsett å se</h3><p>${hist.length} oppføringer i historikken.</p><button data-act="clearhist" ${hist.length?'':'disabled'}>Tøm historikk</button></div>
    <div class="card"><h3>💾 Sikkerhetskopi / flytt til annen enhet</h3><p>Lagre kilder, favoritter, brukere og innstillinger i én fil, og last den inn på TV-boksen i stedet for å skrive inn alt med fjernkontrollen. <b>Filen inneholder innlogging til IPTV – slett den etterpå.</b></p><button class="primary" data-act="bk:save">Lagre til fil</button> <button data-act="bk:copy">Kopier som tekst</button> <button data-act="bk:load">Last inn fra fil …</button><input id="bkFile" type="file" accept=".json,.txt,application/json" hidden></div>
-   <div class="card"><h3>📺 TV-modus</h3><p>For Android TV og fjernkontroll: større knapper, enklere og raskere. Nå: <b>${TVM?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('tvmode')]||'automatisk'}).</p><button data-act="tv:auto">Automatisk</button> <button data-act="tv:1">På</button> <button data-act="tv:0">Av</button></div>
+   <div class="card"><h3>📺 TV-modus</h3><p>For Android TV og fjernkontroll: større knapper, enklere og raskere. Nå: <b>${TVM?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('tvmode')]||'automatisk'}).</p><button data-act="tv:auto">Automatisk</button> <button data-act="tv:1">På</button> <button data-act="tv:0">Av</button>
+   <p style="margin-top:16px"><b>Lett modus</b> – for enkle TV-bokser med lite minne: ingen trailere, mindre bilder og ingen tunge effekter. Nå: <b>${LITE?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('lite')]||'automatisk'}).</p><button data-act="lite:auto">Automatisk</button> <button data-act="lite:1">På</button> <button data-act="lite:0">Av</button>
+   <p style="margin-top:16px"><b>Skjermsparer</b> – klokke, vær, neste Brann-kamp og kamerabilder når ingenting skjer. Nå: <b>${ssMin()?'etter '+ssMin()+' min':'av'}</b>.</p>${[0,5,10,20,30].map(m=>`<button data-act="ss:${m}">${m?m+' min':'Av'}</button>`).join(' ')}
+   <p style="margin-top:16px"><b>Kameravarsel</b> – lite bilde i hjørnet når et kamera ser bevegelse. Nå: <b>${camAlertOn()?'på':'av'}</b>.</p><button data-act="ca:1">På</button> <button data-act="ca:0">Av</button></div>
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
   </div>`;
   setLayout();
@@ -6342,6 +6395,9 @@ document.addEventListener('click',e=>{
     else if(v==='prof'){renderProfiles();$('dlgProf').showModal()}
     else if(v.startsWith('bk:')){backup(v.slice(3))}
     else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
+    else if(v.startsWith('lite:')){const m=v.slice(5);if(m==='auto')localStorage.removeItem('lite');else localStorage.setItem('lite',m);location.reload()}
+    else if(v.startsWith('ss:')){localStorage.setItem('ssMin',v.slice(3));toast(+v.slice(3)?'Skjermsparer etter '+v.slice(3)+' min':'Skjermsparer av');try{renderSettings()}catch(x){}}
+    else if(v.startsWith('ca:')){localStorage.setItem('camAlert',v.slice(3));toast(v.slice(3)==='1'?'Kameravarsel på':'Kameravarsel av');try{renderSettings()}catch(x){}}
     else if(v.startsWith('th:')){setTheme(v.slice(3));renderSettings()}
     else if(v==='ba'){LSset('bestAudio',LSget('bestAudio',true)===false);renderSettings()}
     else if(v==='malert'){LSset('matchAlert',LSget('matchAlert',true)===false);renderSettings()}
@@ -7339,7 +7395,7 @@ function uvWheel(el,o){o=o||{};if(matchMedia('(max-width:760px)').matches)return
   requestAnimationFrame(()=>requestAnimationFrame(()=>W.classList.add('rdy')));
   if(TVM||DESKTOP)setTimeout(()=>{const a=document.activeElement;if(curView===VIEW&&(!a||a===document.body))set(cur,true)},600)}
 /* hovedruta: helbilder i full kvalitet – NRK, nye/anbefalte filmer og serier (bakgrunnsbilde fra TMDB) */
-const uvBig=u=>String(u||'').replace(/\/t\/p\/w\d+\//,'/t/p/w1280/');
+const uvBig=u=>String(u||'').replace(/\/t\/p\/w\d+\//,LITE?'/t/p/w780/':'/t/p/w1280/');
 async function uvSlide(k){const box=$('uvSl');if(!box)return false;const rnd=a=>a[Math.floor(Math.random()*a.length)];let it=null;
   const now=Date.now()/1000;
   const fromCat=async(cands,lab)=>{for(let n=0;n<6&&cands.length;n++){const c=cands.splice(Math.floor(Math.random()*cands.length),1)[0];if(!c||(UV.slSeen||(UV.slSeen=new Set())).has(c.key))continue;
@@ -7455,7 +7511,7 @@ async function uvPlay(tiles,k,next,depth){
     const x=ids[UV.pi.sport++%ids.length];id=x.id;lb=x.lb;
   }else{
     const pool=uvPool(k==='movies'?'vod':'ser');if(!pool.length){UV.cur=null;return next()}
-    for(let n=0;n<6&&!id;n++){const c=pool[UV.pi[k]++%pool.length];if(UV.bad[c.key])continue;it=c;id=(UV.ytBad>2||DESKTOP)?'':await uvTrailer(c).catch(()=>'');if(UV.cur!==k)return;
+    for(let n=0;n<6&&!id;n++){const c=pool[UV.pi[k]++%pool.length];if(UV.bad[c.key])continue;it=c;id=(UV.ytBad>2||DESKTOP||LITE)?'':await uvTrailer(c).catch(()=>'');if(UV.cur!==k)return;
       if(!id&&(UV.ytBad>2||DESKTOP)&&(!TVM||DESKTOP)){const r=await cinInfo(c).catch(()=>({}));url=c.t==='vod'?c.url:(r&&r.ep);if(url)break}}
     if(!it||(!id&&!url)){hs('Fant ingen trailer ('+(UV.ytBad>2?'YouTube feiler':'ingen treff')+')');UV.cur=null;return uvT(()=>next(),400)}
     lb=it.nm||it.name;
@@ -10242,6 +10298,45 @@ html.nocur,html.nocur *{cursor:none!important}
 
 /* v362 */
 .srcdup{color:#fbbf24!important;font-weight:700}
+
+/* ===== v363: lett modus ===== */
+html.lite *,html.lite *::before,html.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}
+html.lite .bbimg,html.lite .cs-bg,html.lite .uv-bg{filter:none!important}
+/* ===== v363: skjermsparer ===== */
+#ssv{position:fixed;inset:0;z-index:2147483000;background:#04050a;display:none;color:#fff;font-family:var(--ff);cursor:none}
+#ssv.on{display:block}
+#ssv .ssv-bg{position:absolute;inset:-20%;background:radial-gradient(40% 40% at 30% 35%,rgba(124,92,255,.22),transparent 70%),radial-gradient(35% 35% at 75% 70%,rgba(228,0,43,.16),transparent 70%);animation:ssvDrift 60s ease-in-out infinite alternate}
+@keyframes ssvDrift{to{transform:translate(8%,-6%) rotate(8deg)}}
+#ssv .ssv-in{position:absolute;left:7vw;top:12vh;right:7vw;transition:transform 4s ease}
+#ssv .ssv-time{font:200 clamp(90px,13vw,220px)/1 var(--ff);letter-spacing:-.04em}
+#ssv .ssv-date{font:500 clamp(22px,2.2vw,38px)/1.2 var(--ff);color:rgba(255,255,255,.75);text-transform:capitalize;margin-top:6px}
+#ssv .ssv-w{margin-top:18px;display:flex;align-items:baseline;gap:14px}
+#ssv .ssv-w b{font:600 clamp(28px,2.8vw,46px) var(--ff)}
+#ssv .ssv-w span{font:500 clamp(16px,1.4vw,24px) var(--ff);color:rgba(255,255,255,.6)}
+#ssv .ssv-m{display:flex;gap:20px;margin-top:5vh;flex-wrap:wrap}
+#ssv .ssv-mc{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px 22px;min-width:min(520px,80vw)}
+#ssv .ssv-mc.live{border-color:#e4002b;background:rgba(228,0,43,.12)}
+#ssv .ssv-mc small{font:800 13px var(--ff);letter-spacing:.14em;color:rgba(255,255,255,.6)}
+#ssv .ssv-mc.live small{color:#ff4d6a}
+#ssv .ssv-mt{display:flex;align-items:center;gap:12px;margin:10px 0 6px;font-size:clamp(20px,1.8vw,30px)}
+#ssv .ssv-mt img{width:44px;height:44px;object-fit:contain}
+#ssv .ssv-mt b{font-weight:800}
+#ssv .ssv-mt em{font-style:normal;font-weight:800;color:rgba(255,255,255,.7);padding:0 4px}
+#ssv .ssv-mc span{font:500 16px var(--ff);color:rgba(255,255,255,.7);text-transform:capitalize}
+#ssv .ssv-cd{display:block;font:800 clamp(18px,1.6vw,26px) var(--ff);font-style:normal;color:#fbbf24;margin-top:6px}
+#ssv .ssv-cams{display:flex;gap:16px;margin-top:4vh}
+#ssv .ssv-cams figure{margin:0;width:min(30vw,420px)}
+#ssv .ssv-ci{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#111}
+#ssv .ssv-ci img{width:100%;height:100%;object-fit:cover;display:block}
+#ssv .ssv-cams figcaption{font:600 14px var(--ff);color:rgba(255,255,255,.6);margin-top:6px}
+#ssv .ssv-hint{position:absolute;bottom:4vh;left:0;right:0;text-align:center;font:500 14px var(--ff);color:rgba(255,255,255,.3)}
+/* ===== v363: kameravarsel ===== */
+#camPip{position:fixed;right:28px;bottom:28px;z-index:2147482000;width:min(420px,40vw);background:#000;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6);border:2px solid #e4002b;transform:translateY(130%);transition:transform .35s ease}
+#camPip.on{transform:none}
+#camPip .cp-i{aspect-ratio:16/9;background:#111}
+#camPip .cp-i img{display:block;width:100%;height:100%;object-fit:cover}
+#camPip .cp-b{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font:600 14px var(--ff);color:#fff}
+#camPip b{color:#ff4d6a}
 </style>
 <script id="knkjs">
 (function(){
