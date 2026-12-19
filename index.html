@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=364;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=365;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2491,8 +2491,8 @@ const SERV=[
 /* v363: lett modus for enkle TV-bokser (f.eks. 1 GB minne): ingen trailere, mindre bilder, ingen tunge effekter */
 const LITE=(()=>{try{const m=localStorage.getItem('lite');if(m==='1')return true;if(m==='0')return false;const dm=navigator.deviceMemory;return !!(dm&&dm<=1)}catch(e){return false}})();
 if(LITE)document.documentElement.classList.add('lite');
-/* v364: datasparing – automatisk på Starlink (bobil) eller når enheten ber om det */
-function dsave(){try{const m=localStorage.getItem('dsave');if(m==='1')return true;if(m==='0')return false;if(navigator.connection&&navigator.connection.saveData)return true;const n=JSON.parse(localStorage.getItem('netInfo')||'null');return !!(n&&n.sl)}catch(e){return false}}
+/* v365: datasparing – bare når den slås på, eller når enheten selv ber om det (Starlink har fri data) */
+function dsave(){try{const m=localStorage.getItem('dsave');if(m==='1')return true;if(m==='0')return false;return !!(navigator.connection&&navigator.connection.saveData)}catch(e){return false}}
 function noAutoVid(){return LITE||dsave()}
 const TVM=(()=>{try{const m=localStorage.getItem('tvmode');if(m==='1')return true;if(m==='0')return false}catch(e){}
   const ua=navigator.userAgent;if(/Android.*(\bTV\b|AFT|BRAVIA|SHIELD|Chromecast|MiBOX|MIBOX)/i.test(ua))return true;
@@ -5988,9 +5988,7 @@ async function wxSearch(){const q=await oskAsk('Hvor er du? Skriv by eller sted'
     const i=r.length===1?0:await pickList('Velg sted',r.map(x=>[x.name,x.admin1,x.country].filter(Boolean).join(', ')));if(i<0)return;const x=r[i];
     LSset('wxPlace',{la:x.latitude,lo:x.longitude,city:x.name+(x.country_code&&x.country_code!=='NO'?', '+x.country_code:''),t:Date.now()});wxC=null;toast('Vær vises nå for '+x.name);try{renderSettings()}catch(e){}}catch(e){toast('Stedssøket virket ikke nå')}}
 /* sjekk nettet ved oppstart: Starlink → datasparing (automatisk) */
-setTimeout(async()=>{const was=LSget('netInfo',null);const n=await netCheck(true);if(!n)return;
-  if(n.sl&&localStorage.getItem('dsave')===null&&!sessionStorage.getItem('slT')){sessionStorage.setItem('slT','1');toast('🛰️ Starlink-nett – datasparing er på (ingen trailere som starter av seg selv). Kan endres i Innstillinger.',6000)}
-  if(!!(was&&was.sl)!==!!n.sl&&curView==='home'&&localStorage.getItem('dsave')===null&&!document.querySelector('dialog[open]')){try{showView('home',true)}catch(e){}}},4000);
+setTimeout(()=>{netCheck(true).catch(()=>{})},4000);
 
 /* ===== v363: skjermsparer og kameravarsel (laget for TV-pinnen, virker overalt) ===== */
 function ssMin(){const v=localStorage.getItem('ssMin');if(v!==null)return +v||0;return TVM?10:0}
@@ -6274,7 +6272,7 @@ function renderSettings(){
    <p style="margin-top:16px"><b>Kameravarsel</b> – lite bilde i hjørnet når et kamera ser bevegelse. Nå: <b>${camAlertOn()?'på':'av'}</b>.</p><button data-act="ca:1">På</button> <button data-act="ca:0">Av</button></div>
    <div class="card"><h3>🚐 Bobil og utland</h3>
    <p>Nett: <b id="setNet">${(n=>n?(n.sl?'🛰️ Starlink':esc(n.org||'vanlig nett'))+(landNavn(n)?' · '+esc(landNavn(n)):''):'sjekker …')(LSget('netInfo',null))}</b></p>
-   <p style="margin-top:12px"><b>Datasparing</b> – for Starlink og mobildata: ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('dsave')]||'automatisk – på når nettet er Starlink'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
+   <p style="margin-top:12px"><b>Datasparing</b> – for begrenset data (f.eks. mobildeling): ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'slått på','0':'slått av'})[localStorage.getItem('dsave')]||'av – slå på ved begrenset data'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
    <p style="margin-top:16px"><b>Sted for været</b> – på Starlink kan nettet tro du er et annet sted. Nå: <b>${esc(wxLbl())}</b>.</p><button data-act="wx:search">🔍 Søk sted</button> <button data-act="wx:geo">📍 Bruk posisjonen</button> <button data-act="wx:auto">Automatisk</button>
    <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
