@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=359;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=360;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8063,7 +8063,7 @@ const spTrHead=()=>`<div class="spx-trh"><span>#</span><span>Tittel</span><span>
 async function spListView(M,a,fromBack){
   const kind=a.kind,isLiked=kind==='liked';
   M.innerHTML=`<div class="spx-phd"><div class="spx-phc" id="spPhc">${isLiked?spLiked('spx-phi'):`<span class="spx-phi spx-ph">${SPI}</span>`}</div><div class="spx-pht"><span>${kind==='al'?'Album':'Spilleliste'}</span><h1 id="spPhT">${isLiked?'Likte sanger':'…'}</h1><p id="spPhS"></p></div></div>
-   <div class="spx-act" data-sprow><button class="spx-big spf" data-spplay="1" data-ctx="${esc(a.ctx||'')}"${isLiked?' data-liked="1"':''} title="Spill av">${SPIC.play}</button><button class="spx-gh spf" data-spback="1">${SPIC.back}<span>Tilbake</span></button></div>
+   <div class="spx-act" data-sprow><button class="spx-big spf" data-spplay="1" data-ctx="${esc(a.ctx||'')}"${isLiked?' data-liked="1"':''} title="Spill av">${SPIC.play}</button><button class="spx-gh spf" data-spxback="1">${SPIC.back}<span>Tilbake</span></button></div>
    <div class="spx-tl" id="spTl"><p class="muted spx-pad">Henter låter …</p></div>`;
   if(!fromBack)setTimeout(()=>{const b=M.querySelector('.spx-big');if(b&&document.activeElement&&(document.activeElement===document.body||$('v-spotify').contains(document.activeElement)))b.focus({preventScroll:true})},30);
   try{let tracks=[],title='',sub='',img='';
@@ -8142,7 +8142,7 @@ function renderSpotify(){const el=$('v-spotify');if(!el)return;
   el.onclick=async e=>{const t=e.target;
     const dv=t.closest('[data-spdev]');if(dv){spDevPick();return}
     const nv=t.closest('[data-spnav]');if(nv){spShow(nv.dataset.spnav,null,nv.dataset.spnav!=='home');return}
-    const bk=t.closest('[data-spback]');if(bk){if(!window.spBack())spShow('home');return}
+    const bk=t.closest('[data-spxback]');if(bk){if(!window.spBack())spShow('home');return}
     const op=t.closest('[data-spopen]');if(op){spShow('pl',{kind:op.dataset.spopen,id:op.dataset.id,ctx:op.dataset.ctx},true);return}
     const pb=t.closest('[data-spplay]');if(pb){if(pb.dataset.liked){try{const j=spState.liked||(spState.liked=await spApi('/me/tracks?limit=50'));const u=((j&&j.items)||[]).map(x=>x.track&&x.track.uri).filter(Boolean);if(u.length)spPlay({uris:u});else toast('Ingen likte sanger')}catch(x){toast('Spotify: '+x.message)}return}
       if(pb.dataset.ctx)spPlay({context_uri:pb.dataset.ctx});return}
