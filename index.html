@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=355;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=356;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6348,7 +6348,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   const tag=document.activeElement.tagName;
   if(e.key==='Escape'&&$('ov').classList.contains('on')){closePlayer();return}
-  if(e.key==='Enter'&&document.activeElement.dataset&&(document.activeElement.dataset.k||document.activeElement.dataset.go||document.activeElement.dataset.h||document.activeElement.dataset.find)){document.activeElement.click();return}
+  /* v356: OK skal bare «trykke» én gang – ellers åpnet kortet seg og lukket seg med en gang (Lukk-knappen fikk samme tastetrykk) */
+  if(e.key==='Enter'&&document.activeElement.dataset&&(document.activeElement.dataset.k||document.activeElement.dataset.go||document.activeElement.dataset.h||document.activeElement.dataset.find)){if(e.repeat){e.preventDefault();return}e.preventDefault();e.stopImmediatePropagation();document.activeElement.click();return}
   if(/INPUT|SELECT|TEXTAREA/.test(tag))return;
   if(e.key==='/'){e.preventDefault();$('tvSearch').click();return}
   if(curView==='live'&&!TVM){
@@ -7308,6 +7309,10 @@ function uvWheel(el,o){o=o||{};if(matchMedia('(max-width:760px)').matches)return
     if(curView!==VIEW||(o.ok&&!o.ok())||document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on'))||(window.hMenuOpen&&window.hMenuOpen()))return;
     const k=e.key,a=document.activeElement,inW=a&&W.contains(a),onP=a===pill,inH=a&&hero&&hero.contains(a)&&!onP;
     if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+    /* v356: hjulet styrer bare tastene når fokus er i hjulet/helten (eller ingen steder) – ellers virker OK og piler i radene som normalt */
+    const idle=!a||a===document.body;
+    if(!inW&&!inH&&!onP&&!idle)return;
+    if(!W.offsetParent&&!inH&&!onP)return;
     const hit=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(k==='ArrowLeft'||k==='ArrowRight'){if(onP)return;hit();step(k==='ArrowRight'?1:-1);return}
     if(k==='ArrowDown'){hit();if(onP&&hero){hero.focus({preventScroll:true});return}set(cur,true);return}
