@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=361;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=362;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2855,7 +2855,8 @@ function renderSources(){
   $('srcList').innerHTML=sources.length?sources.map(s=>{
     const n=s.data?`${(s.data.live||[]).length} live · ${(s.data.vod||[]).length} filmer · ${(s.data.ser||[]).length} serier`:'kun live (oppdater for filmer/serier)';
     const up=s.updated?new Date(s.updated).toLocaleString('no',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'aldri';
-    return `<div class="pl"><span>${s.id===activeSrc?'✅ ':''}${esc(s.name)}${s.profile==='*'?' <small>(delt)</small>':''} <small>${n} · oppdatert ${up}</small></span>
+    const dupOf=s.xt&&sources.find(o=>o!==s&&o.xt&&o.xt.user===s.xt.user&&(o.xt.host||'')===(s.xt.host||'')&&(o.id===activeSrc||(sources.indexOf(o)<sources.indexOf(s)&&s.id!==activeSrc)));
+    return `<div class="pl"><span>${s.id===activeSrc?'✅ ':''}${esc(s.name)}${s.profile==='*'?' <small>(delt)</small>':''}${dupOf?` <small class="srcdup">samme konto som «${esc(dupOf.name)}» – kan slettes</small>`:''} <small>${n} · oppdatert ${up}</small></span>
     <button data-use="${s.id}">Bruk</button><button data-upd="${s.id}" ${(s.url||s.xt)?'':'disabled'}>Oppdater</button><button class="danger" data-del="${s.id}">Slett</button></div>`}).join(''):'<small>Ingen kilder ennå for denne brukeren.</small>';
   if(sources.length>1)$('srcList').insertAdjacentHTML('afterbegin',`<div class="pl"><span>${activeSrc==='all'?'✅ ':''}<b>Alle kilder samlet</b> <small>(duplikater fjernes, samme filtre gjelder)</small></span><button data-use="all">Bruk</button><button data-updall="1">Oppdater alle</button></div>`);
 }
@@ -2945,8 +2946,7 @@ async function fetchAll(x,onP){
     ()=>pp('filmer','get_vod_categories','get_vod_streams',(s,c)=>[s.stream_id,cl(s.name),cl(s.stream_icon),c,s.container_extension||'mp4',s.rating||s.rating_5based||0,s.added||0]),
     ()=>pp('serier','get_series_categories','get_series',(s,c)=>[s.series_id,cl(s.name),cl(s.cover),c,s.rating||s.rating_5based||0,s.last_modified||0,cl(s.plot).slice(0,300),cl(s.genre||'')])];
   let live,vod,ser;
-  if(NATIVE){live=await jobs[0]();vod=await jobs[1]();ser=await jobs[2]()}
-  else [live,vod,ser]=await Promise.all(jobs.map(f=>f()));
+  live=await jobs[0]();vod=await jobs[1]();ser=await jobs[2]();   /* v362: én forespørsel om gangen – ingen topper mot leverandøren */
   if(!live)throw new Error('Live-TV: '+warn.join('; ')+' (sjekk brukernavn/passord)');
   return {data:{live,vod:vod||[],ser:ser||[]},warn};
 }
@@ -2954,13 +2954,8 @@ let refBusy=0;
 const srcBlocked=()=>(+localStorage.getItem('srcBlock')||0)>Date.now();
 const cleanErr=m=>String(m||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/\(Xtream:.*$/,'').trim().slice(0,140);
 async function refreshSource(s,quiet){if(refBusy&&quiet)return false;if(quiet&&srcBlocked())return false;refBusy++;try{return await refreshSource0(s,quiet)}finally{refBusy--}}
-/* v212: blir kontoen avvist (403), hent listen via en annen konto med samme innhold */
-async function fetchAllAcc(s,onP){
-  try{return await fetchAll(s.xt,onP)}catch(e){
-    if(!/HTTP (403|429)/.test(String(e&&e.message)))throw e;
-    const others=accList().filter(a=>a!==s&&a.xt.user!==s.xt.user);
-    for(const a of others){try{onP&&onP('«'+(s.name||'Kontoen')+'» ble avvist – prøver «'+(a.name||'annen konto')+'» …');const r=await fetchAll(a.xt,onP);r.warn=(r.warn||[]).concat(['Hentet via «'+(a.name||'annen konto')+'» fordi «'+(s.name||'hovedkontoen')+'» ble avvist (403)']);toast('«'+(s.name||'Hovedkontoen')+'» ble avvist – kanallisten er hentet via «'+(a.name||'annen konto')+'»',6000);return r}catch(e2){}}
-    throw e}}
+/* v362: avviser leverandøren (403/429), venter appen – den prøver ikke andre kontoer/adresser (det gjør bare sperren lengre) */
+async function fetchAllAcc(s,onP){return await fetchAll(s.xt,onP)}
 async function refreshSource0(s,quiet){
   try{
     const onP=t=>quiet?toast('Oppdaterer kilden: '+t):ssta(t,true);
@@ -2974,7 +2969,7 @@ async function refreshSource0(s,quiet){
     toast(quiet?'Kilden er oppdatert ✔':'',quiet?3500:0);
     if(!quiet)ssta('Oppdatert. '+warn.join(' · '),true);
     return true;
-  }catch(e){toast('');if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+30*60000));epgHold=Date.now()+30*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om 30 min.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else{try{dlog('src','oppdatering feilet: '+(e&&e.message)+dg)}catch(x){}toast('Kunne ikke oppdatere kanallista akkurat nå – bruker den lagrede. ('+cleanErr(e.message).slice(0,80)+')',7000)}return false}
+  }catch(e){toast('');if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+60*60000));epgHold=Date.now()+60*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om en time.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else{try{dlog('src','oppdatering feilet: '+(e&&e.message)+dg)}catch(x){}toast('Kunne ikke oppdatere kanallista akkurat nå – bruker den lagrede. ('+cleanErr(e.message).slice(0,80)+')',7000)}return false}
 }
 $('srcAdd').onclick=async()=>{
   const name=$('sName').value.trim()||'Kilde';
@@ -3027,9 +3022,14 @@ $('sAuto').checked=autoOn();$('sAuto').onchange=e=>localStorage.setItem('autoupd
 let autoBusy=false;
 async function autoUpdate(force){
   if(autoBusy||(!force&&!autoOn()))return;autoBusy=true;
-  try{for(const s of sources.slice()){
+  try{const seen=new Set();const accK=s=>s.xt?('x:'+(s.xt.host||'')+'|'+(s.xt.user||'')).toLowerCase():('u:'+(s.url||''));
+    const order=sources.slice().sort((a,b)=>(b.id===activeSrc)-(a.id===activeSrc)||(b.updated||0)-(a.updated||0));
+    for(const s of order){
     if(!(s.url||s.xt))continue;
-    if(!force&&s.updated&&Date.now()-s.updated<(startupDone?24:12)*3600e3)continue;
+    const k=accK(s);if(seen.has(k))continue;seen.add(k);   /* v362: samme konto lagt inn flere ganger hentes bare én gang */
+    if(srcBlocked())break;
+    if(!force&&activeSrc!=='all'&&s.id!==activeSrc)continue;   /* v362: bare kilden som er i bruk oppdateres automatisk */
+    if(!force&&s.updated&&Date.now()-s.updated<24*3600e3)continue;
     if(!force&&(!$('v').paused||!$('ovv').paused))continue;
     await refreshSource(s,true);
   }}finally{autoBusy=false;startupDone=true}
@@ -10239,6 +10239,9 @@ html.tvm #dlgSpDev .spdb button:focus,body.tv #dlgSpDev .spdb button:focus{backg
 
 /* v361: skjult musepeker */
 html.nocur,html.nocur *{cursor:none!important}
+
+/* v362 */
+.srcdup{color:#fbbf24!important;font-weight:700}
 </style>
 <script id="knkjs">
 (function(){
