@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=365;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=366;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5657,6 +5657,8 @@ function selectLive(c,autoplay){
     try{IPTV_CAR.play(c.nm||c.name,c.url,JSON.stringify((c._grp||[]).map(x=>x.url).filter(u=>u&&u!==c.url)));
       pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()});return}catch(e){}
   }
+  /* v366: på Android-TV-bokser spilles direkte-TV av boksens egen spiller (ExoPlayer) – lettere og jevnere */
+  if(autoplay&&natPlay(c)){$('vwrap').classList.remove('pfs','bar');return}
   if(autoplay){zapInfo(c);$('v-live').classList.add('playing');$('idle').style.display='none';livePlayer.play(c.url,true);keepAwake();
     pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()})}
 }
@@ -5956,6 +5958,28 @@ window.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft')return;const a=docu
   setTimeout(hide,TVM?800:3000)})();
 
 
+
+
+/* ===== v366: innebygd Android-spiller (ExoPlayer i APK-en) for direkte-TV ===== */
+function natPl(){try{if(!NATIVE||DESKTOP||window.IPTV_CAR)return null;const C=window.Capacitor;if(!C||!C.Plugins)return null;
+  if(C.isPluginAvailable&&!C.isPluginAvailable('NativePlayer'))return null;const P=C.Plugins.NativePlayer;if(!P||typeof P.play!=='function')return null;
+  const m=localStorage.getItem('natPl');if(m==='0')return null;return (m==='1'||TVM)?P:null}catch(e){return null}}
+function natHas(){try{const C=window.Capacitor;return !!(NATIVE&&!DESKTOP&&C&&C.isPluginAvailable&&C.isPluginAvailable('NativePlayer'))}catch(e){return false}}
+const liveByKey=k=>(filtered||[]).find(x=>x.key===k)||((DB&&DB.live)||[]).find(x=>x.key===k);
+let natHook=false;
+function natPlay(c){const P=natPl();if(!P)return false;
+  if(!natHook){natHook=true;try{
+    P.addListener('zap',d=>{const x=liveByKey(d&&d.key);if(!x)return;current=x;try{localStorage.setItem('last:'+pid,String(x.id))}catch(e){}$('nowName').textContent=x.nm||x.name;try{syncNow()}catch(e){}
+      document.querySelectorAll('.ch').forEach(r=>r.classList.toggle('active',!!r._c&&r._c.key===x.key));pushHist({k:x.key,type:'live',name:x.name,logo:x.logo,url:x.url,pos:0,dur:0,ts:Date.now()})});
+    P.addListener('closed',d=>{const x=liveByKey(d&&d.key);$('v-live').classList.remove('playing');$('vwrap').classList.remove('pfs','bar');$('idle').style.display='grid';
+      const row=x&&[...document.querySelectorAll('.ch')].find(r=>r._c&&r._c.key===x.key);if(row){try{row.scrollIntoView({block:'center'});if(row.tabIndex<0)row.tabIndex=0;row.focus()}catch(e){}}});
+  }catch(e){}}
+  let L=Array.isArray(filtered)&&filtered.length?filtered:[c],i=L.findIndex(x=>x.key===c.key),off=0;if(i<0){L=[c];i=0}
+  if(L.length>800){off=Math.max(0,i-400);L=L.slice(off,off+800);i-=off}
+  const pack=(x,j)=>{const g=x._grp||(x.alts?[x].concat(x.alts):[]);return {n:x.nm||x.name,u:x.url,a:g.map(y=>y.url).filter(u=>u&&u!==x.url),k:x.key,num:String(off+j+1)}};
+  try{livePlayer.stop()}catch(e){}
+  P.play({items:JSON.stringify(L.map(pack)),index:i}).catch(()=>{toast('Innebygd spiller virket ikke – bruker vanlig spiller',4000);try{localStorage.setItem('natPl','0')}catch(e){}selectLive(c,true)});
+  pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()});return true}
 
 /* ===== v364: bobil og utland – Starlink, værsted og datasparing ===== */
 async function netCheck(force){let n=LSget('netInfo',null);if(!force&&n&&Date.now()-n.t<30*60e3)return n;
@@ -6268,6 +6292,7 @@ function renderSettings(){
    <div class="card"><h3>💾 Sikkerhetskopi / flytt til annen enhet</h3><p>Lagre kilder, favoritter, brukere og innstillinger i én fil, og last den inn på TV-boksen i stedet for å skrive inn alt med fjernkontrollen. <b>Filen inneholder innlogging til IPTV – slett den etterpå.</b></p><button class="primary" data-act="bk:save">Lagre til fil</button> <button data-act="bk:copy">Kopier som tekst</button> <button data-act="bk:load">Last inn fra fil …</button><input id="bkFile" type="file" accept=".json,.txt,application/json" hidden></div>
    <div class="card"><h3>📺 TV-modus</h3><p>For Android TV og fjernkontroll: større knapper, enklere og raskere. Nå: <b>${TVM?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('tvmode')]||'automatisk'}).</p><button data-act="tv:auto">Automatisk</button> <button data-act="tv:1">På</button> <button data-act="tv:0">Av</button>
    <p style="margin-top:16px"><b>Lett modus</b> – for enkle TV-bokser med lite minne: ingen trailere, mindre bilder og ingen tunge effekter. Nå: <b>${LITE?'på':'av'}</b> (${({'1':'tvunget på','0':'tvunget av'})[localStorage.getItem('lite')]||'automatisk'}).</p><button data-act="lite:auto">Automatisk</button> <button data-act="lite:1">På</button> <button data-act="lite:0">Av</button>
+   <p style="margin-top:16px"><b>Innebygd spiller for direkte-TV</b> – Android-appen spiller kanalene med boksens egen spiller: lettere, jevnere bilde og raskt kanalbytte (opp/ned, OK = kanalliste, høyre = neste kilde). Nå: <b>${natHas()?(natPl()?'på':'av'):'finnes ikke i denne app-versjonen'}</b>.</p><button data-act="np:auto">Automatisk (TV)</button> <button data-act="np:1">På</button> <button data-act="np:0">Av</button>
    <p style="margin-top:16px"><b>Skjermsparer</b> – klokke, vær, neste Brann-kamp og kamerabilder når ingenting skjer. Nå: <b>${ssMin()?'etter '+ssMin()+' min':'av'}</b>.</p>${[0,5,10,20,30].map(m=>`<button data-act="ss:${m}">${m?m+' min':'Av'}</button>`).join(' ')}
    <p style="margin-top:16px"><b>Kameravarsel</b> – lite bilde i hjørnet når et kamera ser bevegelse. Nå: <b>${camAlertOn()?'på':'av'}</b>.</p><button data-act="ca:1">På</button> <button data-act="ca:0">Av</button></div>
    <div class="card"><h3>🚐 Bobil og utland</h3>
@@ -6445,6 +6470,7 @@ document.addEventListener('click',e=>{
     else if(v==='prof'){renderProfiles();$('dlgProf').showModal()}
     else if(v.startsWith('bk:')){backup(v.slice(3))}
     else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
+    else if(v.startsWith('np:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('natPl');else localStorage.setItem('natPl',m);toast(natPl()?'Innebygd spiller på':natHas()?'Innebygd spiller av':'Krever ny Android-app');try{renderSettings()}catch(x){}}
     else if(v.startsWith('ds:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('dsave');else localStorage.setItem('dsave',m);toast(dsave()?'Datasparing på':'Datasparing av');try{renderSettings()}catch(x){}}
     else if(v==='wx:search'){wxSearch()}
     else if(v==='wx:geo'){toast('Finner posisjonen …');geoNow().then(o=>{if(o){localStorage.removeItem('wxPlace');wxC=null;toast('Posisjon funnet'+(o.city?': '+o.city:''));try{renderSettings()}catch(x){}}else toast('Denne enheten ga ingen posisjon – bruk «Søk sted» i stedet',5000)})}
