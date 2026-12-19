@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=356;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=357;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4702,6 +4702,7 @@ function appBack(){
   if($('ov').classList.contains('on')){closePlayer();return true}
   const ds=document.querySelectorAll('dialog[open]'),d=ds[ds.length-1];if(d){d.close();return true}
   if(curView==='fotball'&&spOpen){spOpen=spParent(spOpen);renderFotball();return true}
+  if(curView==='spotify'&&window.spBack&&window.spBack())return true;
   if((curView==='arkiv'||(curView==='series'&&vf.nrk))&&window.akBack&&window.akBack())return true;
   if(curView!=='home'){if(navStack.length)goBack();else showView('home',true,true);return true}
   return false;
@@ -5206,7 +5207,7 @@ const chanBadNow=()=>{const b=LSget('chanBad',{}),now=Date.now();for(const k in 
 /* -- Fjernkontroll-vakt: merker når pilene ikke flytter noe, og setter markøren der den hører hjemme -- */
 const FOC='button:not([disabled]),[tabindex]:not([tabindex="-1"]),a[href],input:not([type=hidden]),select,textarea,[data-k],[data-go],[data-act]';
 const isVis=el=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden'};
-function firstFocus(){const root=document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on')?$('aiP'):null)||$('v-'+curView)||document.body;
+function firstFocus(){if(curView==='spotify'&&!document.querySelector('dialog[open]')&&window.spFirst){const f=window.spFirst();if(f)return f}const root=document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on')?$('aiP'):null)||$('v-'+curView)||document.body;
   const hb=(document.querySelector('header')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
   const ok=el=>isVis(el)&&!el.closest('#nfM,header')&&el.getAttribute('tabindex')!=='-1'&&!el.closest('[aria-hidden="true"]')&&!(el.classList.contains('ic')&&el.closest('.ch'));
   const L=[...root.querySelectorAll(FOC)].filter(ok);
@@ -7983,7 +7984,7 @@ async function spCmd(c){try{const pl=spState.pl;
     if(pl&&c==='toggle'){pl.is_playing=!pl.is_playing;spMini();spNowDraw()}
     setTimeout(()=>spPoll(true),600)}catch(e){if(e.status===404)toast('Ingen aktiv Spotify-enhet – velg en sang eller spilleliste først',5000);else toast('Spotify: '+e.message,5000)}}
 async function spPoll(now){clearTimeout(spPollT);if(!spOn())return spMini();
-  if(document.visibilityState==='visible'){try{const j=await spApi('/me/player?additional_types=episode');spState.pl=j&&j.item?j:null}catch(e){}}
+  if(document.visibilityState==='visible'){try{const j=await spApi('/me/player?additional_types=episode');spState.pl=j&&j.item?j:null;spState.plAt=Date.now()}catch(e){}}
   spMini();if(curView==='spotify')spNowDraw();
   const playing=spState.pl&&spState.pl.is_playing;spPollT=setTimeout(spPoll,(curView==='spotify'||playing)?5000:30000)}
 const spArt=(it,sz)=>{const im=(it&&((it.album&&it.album.images)||it.images))||[];const s=im.slice().sort((a,b)=>(a.width||0)-(b.width||0));return (s.find(x=>(x.width||0)>=(sz||200))||s[s.length-1]||{}).url||''};
@@ -8001,52 +8002,183 @@ function spVolSet(v){v=Math.max(0,Math.min(100,Math.round(v)));spSdk.vol=v;spSdk
   clearTimeout(spSdk.volD);spSdk.volD=setTimeout(()=>{const d=spState.pl&&spState.pl.device;spApi('/me/player/volume?volume_percent='+v+(d&&d.id?'&device_id='+encodeURIComponent(d.id):''),{method:'PUT'}).catch(e=>toast('Volum: '+e.message,4000))},250)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-spv]');if(!b)return;e.preventDefault();e.stopPropagation();const c=spVolCur(spState.pl);spVolSet((c==null?50:c)+(+b.dataset.spv))},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='spVol')spVolSet(+e.target.value)},true);
-function spNowDraw(){const el=$('spNow');if(!el)return;if(document.activeElement&&document.activeElement.id==='spVol'&&Date.now()-(spSdk.volT||0)<3000)return;const pl=spState.pl,it=pl&&pl.item;
-  el.innerHTML=it?`<div class="spn-art" style="background-image:url('${esc(spArt(it,300))}')"></div><div class="spn-i"><span class="spn-k">${pl.is_playing?'NÅ SPILLES':'PAUSET'}</span><b>${esc(it.name)}</b><small>${spArtists(it)}${it.album?' · '+esc(it.album.name):''}</small>
-    <i class="spn-bar"><em style="width:${it.duration_ms?Math.min(100,Math.round((pl.progress_ms||0)/it.duration_ms*100)):0}%"></em></i>
-    <div class="spn-c"><button data-spc="prev" title="Forrige">⏮</button><button class="primary" data-spc="toggle">${pl.is_playing?'❚❚ Pause':'▶ Spill'}</button><button data-spc="next" title="Neste">⏭</button><button id="spDev" data-spdev="1"></button>${spVolHtml(pl)}</div></div>`
-   :`<div class="spn-art spn-e">${SPI}</div><div class="spn-i"><span class="spn-k">INGENTING SPILLES</span><b>Velg en spilleliste eller sang under</b><small>${NATIVE&&DESKTOP?'Musikken spilles i Spotify-appen på PC-en eller på en høyttaler.':NATIVE?'Musikken spilles i Spotify-appen eller på en høyttaler.':'Musikken spilles her i nettleseren, eller på en annen Spotify-enhet.'}</small><div class="spn-c"><button id="spDev" data-spdev="1"></button></div></div>`;
-  spDevLbl()}
+/* ===== v357: Spotify som vanlig Spotify – bibliotek til venstre, innhold i midten, spillerlinje nederst ===== */
+const SPV={view:'home',arg:null,back:[]};
+const SPIC={
+ home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.6 2.3a1 1 0 0 0-1.2 0l-8 6A1 1 0 0 0 3 9.1V21a1 1 0 0 0 1 1h5.5a.5.5 0 0 0 .5-.5V16a2 2 0 0 1 4 0v5.5a.5.5 0 0 0 .5.5H20a1 1 0 0 0 1-1V9.1a1 1 0 0 0-.4-.8z"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7"/></svg>',
+ lib:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 22a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v18a1 1 0 0 1-1 1zm4 0a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v18a1 1 0 0 1-1 1zm8.5-19.9 6 3.4a1 1 0 0 1 .5.9V21a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V3a1 1 0 0 1 1.5-.9zM16 4.7V20h4V7.1z"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.05 3.6A1 1 0 0 0 5.5 4.45v15.1a1 1 0 0 0 1.55.85l11.9-7.55a1 1 0 0 0 0-1.7z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="3.5" width="4.5" height="17" rx="1.2"/><rect x="14" y="3.5" width="4.5" height="17" rx="1.2"/></svg>',
+ prev:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="2.6" height="16" rx="1"/><path d="M19.4 4.6a.9.9 0 0 0-1.4-.74L8.6 11.26a.9.9 0 0 0 0 1.48L18 20.14a.9.9 0 0 0 1.4-.74z"/></svg>',
+ next:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="17.4" y="4" width="2.6" height="16" rx="1"/><path d="M4.6 4.6A.9.9 0 0 1 6 3.86l9.4 7.4a.9.9 0 0 1 0 1.48L6 20.14a.9.9 0 0 1-1.4-.74z"/></svg>',
+ dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="2.5" width="12" height="19" rx="2.2"/><circle cx="12" cy="14.2" r="3.4"/><circle cx="12" cy="6.6" r=".9" fill="currentColor"/></svg>',
+ vol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ eq:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="3" height="10" rx="1"/><rect x="10.5" y="5" width="3" height="15" rx="1"/><rect x="17" y="13" width="3" height="7" rx="1"/></svg>'
+};
+const spGreet=()=>{const h=new Date().getHours();return h<5?'God natt':h<10?'God morgen':h<17?'God ettermiddag':'God kveld'};
+const spDur=ms=>{const s=Math.max(0,Math.floor((ms||0)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const spImgH=(u,cls)=>u?`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">`:`<span class="${cls} spx-ph">${SPI}</span>`;
+const spLiked=cls=>`<span class="${cls} spx-liked"><b>♥</b></span>`;
+const spCardH=o=>`<button class="spx-card spf" ${o.attr||''}><span class="spx-cimg">${o.liked?spLiked('spx-ci'):spImgH(o.img,'spx-ci')}<i class="spx-cplay">${SPIC.play}</i></span><b>${esc(o.t)}</b><small>${esc(o.s||'')}</small></button>`;
+const spRowH=(title,cards)=>cards.length?`<section class="spx-row"><h2>${esc(title)}</h2><div class="spx-rs" data-sprow>${cards.join('')}</div></section>`:'';
+const spOpenAttr=(kind,id,ctx)=>`data-spopen="${kind}" data-id="${esc(id||'')}" data-ctx="${esc(ctx||'')}"`;
+const spPlArr=()=>((spState.lists&&spState.lists.items)||[]).filter(Boolean);
+async function spLoadLists(){try{if(!spState.lists)spState.lists=await spApi('/me/playlists?limit=50')}catch(e){spState.listsErr=e.message}return spPlArr()}
+async function spLoadRecent(){try{if(!spState.recent)spState.recent=await spApi('/me/player/recently-played?limit=40')}catch(e){}return ((spState.recent&&spState.recent.items)||[])}
+function spLibFill(){const L=$('spLib');if(!L)return;const pl=spPlArr();
+  L.innerHTML=`<button class="spx-li spf" ${spOpenAttr('liked','liked','')}>${spLiked('spx-lim')}<span><b>Likte sanger</b><small>Spilleliste · dine favoritter</small></span></button>`
+   +pl.map(p=>`<button class="spx-li spf" ${spOpenAttr('pl',p.id,p.uri)}>${spImgH(spArt(p,64),'spx-lim')}<span><b>${esc(p.name)}</b><small>Spilleliste · ${esc((p.owner&&p.owner.display_name)||'')}</small></span></button>`).join('')
+   +(spState.listsErr&&!pl.length?`<p class="muted" style="padding:8px 12px">Kunne ikke hente spillelister: ${esc(spState.listsErr)}</p>`:'');
+  spMarkSide()}
+function spMarkSide(){const v=SPV.view,a=SPV.arg||{};document.querySelectorAll('#v-spotify [data-spnav]').forEach(b=>b.classList.toggle('on',b.dataset.spnav===v||(v==='pl'&&false)));
+  document.querySelectorAll('#spLib .spx-li').forEach(b=>b.classList.toggle('on',v==='pl'&&b.dataset.id===String(a.id||'')))}
+window.spBack=()=>{if(curView!=='spotify'||!SPV.back.length)return false;const p=SPV.back.pop();spShow(p.view,p.arg,false,true);return true};
+function spShow(view,arg,push,fromBack){if(push&&(SPV.view!==view||JSON.stringify(SPV.arg)!==JSON.stringify(arg)))SPV.back.push({view:SPV.view,arg:SPV.arg});
+  SPV.view=view;SPV.arg=arg||null;if(view==='home')SPV.back=[];
+  const M=$('spMain');if(!M)return;M.scrollTop=0;M.style.background='';spMarkSide();
+  if(view==='search')return spSearchView(M);
+  if(view==='lib')return spLibView(M);
+  if(view==='pl')return spListView(M,arg||{},fromBack);
+  return spHomeView(M)}
+function spTabsH(){return `<div class="spx-tabs" data-sprow><button class="spx-tab spf${SPV.view==='home'?' on':''}" data-spnav="home">Hjem</button><button class="spx-tab spf${SPV.view==='search'?' on':''}" data-spnav="search">Søk</button><button class="spx-tab spf${SPV.view==='lib'?' on':''}" data-spnav="lib">Bibliotek</button></div>`}
+async function spHomeView(M){
+  M.innerHTML=`<div class="spx-hero">${spTabsH()}<h1>${spGreet()}</h1><div id="spQuick"></div></div><div id="spRows"><p class="muted spx-pad">Henter …</p></div>`;
+  const [pl,rec]=await Promise.all([spLoadLists(),spLoadRecent()]);if(SPV.view!=='home'||!$('spQuick'))return;
+  spLibFill();
+  const q=[{liked:1,t:'Likte sanger',attr:spOpenAttr('liked','liked','')},...pl.slice(0,7).map(p=>({t:p.name,img:spArt(p,64),attr:spOpenAttr('pl',p.id,p.uri)}))];
+  const qh=x=>`<button class="spx-q spf" ${x.attr}>${x.liked?spLiked('spx-qi'):spImgH(x.img,'spx-qi')}<b>${esc(x.t)}</b><i class="spx-qplay">${SPIC.play}</i></button>`;
+  $('spQuick').innerHTML=`<div class="spx-qg"><div class="spx-qr" data-sprow>${q.slice(0,4).map(qh).join('')}</div>${q.length>4?`<div class="spx-qr" data-sprow>${q.slice(4,8).map(qh).join('')}</div>`:''}</div>`;
+  const seen=new Set(),recC=[];rec.forEach(x=>{const t=x.track;if(!t||seen.has(t.id))return;seen.add(t.id);const ctx=x.context&&/playlist|album/.test(x.context.type)?x.context.uri:'';
+    recC.push(spCardH({t:t.name,s:(t.artists||[]).map(a=>a.name).join(', '),img:spArt(t,300),attr:`data-sptr="1" data-u="${esc(t.uri)}" data-ctx="${esc(ctx)}"`}))});
+  const plC=pl.map(p=>spCardH({t:p.name,s:'Av '+((p.owner&&p.owner.display_name)||''),img:spArt(p,300),attr:spOpenAttr('pl',p.id,p.uri)}));
+  $('spRows').innerHTML=spRowH('Nylig spilt',recC.slice(0,24))+spRowH('Dine spillelister',plC)+(!recC.length&&!plC.length?'<p class="muted spx-pad">Ingenting her ennå.</p>':'')}
+function spLibView(M){M.innerHTML=`<div class="spx-hero">${spTabsH()}<h1>Ditt bibliotek</h1></div><div class="spx-libv" id="spLibV"></div>`;
+  spLoadLists().then(pl=>{const L=$('spLibV');if(!L)return;
+    L.innerHTML=`<button class="spx-li spf" data-sprow ${spOpenAttr('liked','liked','')}>${spLiked('spx-lim')}<span><b>Likte sanger</b><small>Spilleliste</small></span></button>`+pl.map(p=>`<button class="spx-li spf" data-sprow ${spOpenAttr('pl',p.id,p.uri)}>${spImgH(spArt(p,64),'spx-lim')}<span><b>${esc(p.name)}</b><small>Spilleliste · ${esc((p.owner&&p.owner.display_name)||'')}</small></span></button>`).join('')})}
+const spTrH=(t,i,o)=>`<button class="spx-tr spf" data-sprow data-sptr="1" data-u="${esc(t.uri)}" data-ctx="${esc(o.ctx||'')}"${o.liked?' data-liked="1"':''}><span class="spx-trn"><em>${i+1}</em><i>${SPIC.eq}</i></span>${o.noimg?'':spImgH(spArt(t,64),'spx-tri')}<span class="spx-trt"><b>${esc(t.name)}</b><small>${t.explicit?'<u>E</u>':''}${esc((t.artists||[]).map(a=>a.name).join(', '))}</small></span><span class="spx-tra">${esc((t.album&&t.album.name)||'')}</span><span class="spx-trd">${spDur(t.duration_ms)}</span></button>`;
+const spTrHead=()=>`<div class="spx-trh"><span>#</span><span>Tittel</span><span>Album</span><span>${SPIC.clock}</span></div>`;
+async function spListView(M,a,fromBack){
+  const kind=a.kind,isLiked=kind==='liked';
+  M.innerHTML=`<div class="spx-phd"><div class="spx-phc" id="spPhc">${isLiked?spLiked('spx-phi'):`<span class="spx-phi spx-ph">${SPI}</span>`}</div><div class="spx-pht"><span>${kind==='al'?'Album':'Spilleliste'}</span><h1 id="spPhT">${isLiked?'Likte sanger':'…'}</h1><p id="spPhS"></p></div></div>
+   <div class="spx-act" data-sprow><button class="spx-big spf" data-spplay="1" data-ctx="${esc(a.ctx||'')}"${isLiked?' data-liked="1"':''} title="Spill av">${SPIC.play}</button><button class="spx-gh spf" data-spback="1">${SPIC.back}<span>Tilbake</span></button></div>
+   <div class="spx-tl" id="spTl"><p class="muted spx-pad">Henter låter …</p></div>`;
+  if(!fromBack)setTimeout(()=>{const b=M.querySelector('.spx-big');if(b&&document.activeElement&&(document.activeElement===document.body||$('v-spotify').contains(document.activeElement)))b.focus({preventScroll:true})},30);
+  try{let tracks=[],title='',sub='',img='';
+    if(isLiked){const j=spState.liked||(spState.liked=await spApi('/me/tracks?limit=50'));tracks=((j&&j.items)||[]).map(x=>x.track).filter(Boolean);title='Likte sanger';sub=(spState.me&&spState.me.display_name?spState.me.display_name+' · ':'')+((j&&j.total)||tracks.length)+' låter'}
+    else if(kind==='al'){const j=await spApi('/albums/'+encodeURIComponent(a.id));title=j.name;img=spArt(j,300);sub=(j.artists||[]).map(x=>x.name).join(', ')+' · '+((j.release_date||'').slice(0,4))+' · '+((j.tracks&&j.tracks.total)||0)+' låter';tracks=((j.tracks&&j.tracks.items)||[]).map(t=>Object.assign({album:{name:j.name,images:j.images}},t))}
+    else{const p=spPlArr().find(x=>x.id===a.id);if(p){title=p.name;img=spArt(p,300);sub=((p.owner&&p.owner.display_name)||'')+' · '+((p.tracks&&p.tracks.total)||'')+' låter'}
+      try{const j=await spApi('/playlists/'+encodeURIComponent(a.id)+'/tracks?limit=100');tracks=((j&&j.items)||[]).map(x=>x&&x.track).filter(t=>t&&t.uri&&!/^spotify:local/.test(t.uri));if(!p&&j&&j.total)sub=j.total+' låter'}
+      catch(e){tracks=null;sub=sub||'';spState.tlErr=e.message}
+      if(!title){try{const j=await spApi('/playlists/'+encodeURIComponent(a.id)+'?fields=name,images,owner(display_name),tracks(total)');title=j.name;img=spArt(j,300);sub=((j.owner&&j.owner.display_name)||'')+' · '+((j.tracks&&j.tracks.total)||'')+' låter'}catch(e){title='Spilleliste'}}}
+    if(SPV.view!=='pl'||(SPV.arg||{}).id!==a.id)return;
+    $('spPhT').textContent=title;$('spPhS').textContent=sub;if(img){$('spPhc').innerHTML=`<img class="spx-phi" src="${esc(img)}" alt="">`;spTint(img)}
+    const T=$('spTl');if(!T)return;
+    if(tracks===null){T.innerHTML='<p class="muted spx-pad">Spotify viser ikke låtlisten for denne spillelisten her – trykk den grønne knappen for å spille den.</p>'}
+    else T.innerHTML=tracks.length?spTrHead()+tracks.map((t,i)=>spTrH(t,i,{ctx:isLiked?'':a.ctx,liked:isLiked,noimg:kind==='al'})).join(''):'<p class="muted spx-pad">Ingen låter her.</p>';
+    spState.curList=isLiked?tracks.map(t=>t.uri):null;spMarkNow()}
+  catch(e){const T=$('spTl');if(T)T.innerHTML='<p class="muted spx-pad">Kunne ikke hente: '+esc(e.message)+'</p>'}}
+async function spSearchView(M){
+  M.innerHTML=`<div class="spx-hero">${spTabsH()}<div class="spx-sbox" data-sprow>${SPIC.search}<input id="spQ" class="spf" placeholder="Hva vil du høre på?" autocomplete="off" enterkeyhint="search" value="${esc(spState.lastQ||'')}"><button class="spx-sgo spf" id="spQb">Søk</button></div></div><div id="spRes"></div>`;
+  const doS=async()=>{const q=$('spQ').value.trim();if(!q)return;spState.lastQ=q;const R=$('spRes');R.innerHTML='<p class="muted spx-pad">Søker …</p>';
+    try{const j=await spApi('/search?type=track,playlist,album,artist&limit=12&q='+encodeURIComponent(q));if(!$('spRes'))return;
+      const tr=((j.tracks&&j.tracks.items)||[]).filter(Boolean),pl=((j.playlists&&j.playlists.items)||[]).filter(Boolean),al=((j.albums&&j.albums.items)||[]).filter(Boolean),ar=((j.artists&&j.artists.items)||[]).filter(Boolean);
+      R.innerHTML=(tr.length?`<section class="spx-row"><h2>Sanger</h2><div class="spx-tl">${tr.slice(0,8).map((t,i)=>spTrH(t,i,{})).join('')}</div></section>`:'')
+       +spRowH('Artister',ar.map(x=>spCardH({t:x.name,s:'Artist',img:spArt(x,300),attr:`data-spplay="1" data-ctx="${esc(x.uri)}"`})))
+       +spRowH('Album',al.map(x=>spCardH({t:x.name,s:(x.artists||[]).map(y=>y.name).join(', '),img:spArt(x,300),attr:spOpenAttr('al',x.id,x.uri)})))
+       +spRowH('Spillelister',pl.map(x=>spCardH({t:x.name,s:'Av '+((x.owner&&x.owner.display_name)||''),img:spArt(x,300),attr:spOpenAttr('pl',x.id,x.uri)})))||'<p class="muted spx-pad">Ingen treff.</p>';
+      spMarkNow()}
+    catch(e){R.innerHTML='<p class="muted spx-pad">Søket feilet: '+esc(e.message)+'</p>'}};
+  $('spQb').onclick=doS;$('spQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();doS()}};
+  if(spState.lastQ)doS();
+  setTimeout(()=>{const i=$('spQ');if(i&&(!DESKTOP||!TVM))i.focus({preventScroll:true})},40)}
+function spTint(u){try{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(im,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+  r=r/n;g=g/n;b=b/n;const m=Math.max(r,g,b)||1,k=Math.min(1,150/m);const col=`${Math.round(r*k)},${Math.round(g*k)},${Math.round(b*k)}`;const h=document.querySelector('#spMain .spx-phd');const M=$('spMain');if(h)h.style.background=`linear-gradient(180deg,rgba(${col},.85),rgba(${col},.25))`;if(M)M.style.background=`linear-gradient(180deg,rgba(${col},.45) 0,#121212 520px)`}catch(e){}};im.src=u}catch(e){}}
+function spMarkNow(){const pl=spState.pl,u=pl&&pl.item&&pl.item.uri;document.querySelectorAll('#spMain .spx-tr').forEach(b=>b.classList.toggle('on',!!u&&b.dataset.u===u))}
+/* spillerlinja nederst – bygges én gang, oppdateres på stedet (fokus blir der det er) */
+function spBarH(){return `<div class="spb-l"><span class="spb-art" id="spbArt"></span><span class="spb-tx"><b id="spbT">Ingenting spilles</b><small id="spbA">Velg en spilleliste eller sang</small></span></div>
+ <div class="spb-c"><div class="spb-btn"><button class="spb-ib spf" data-spc="prev" title="Forrige">${SPIC.prev}</button><button class="spb-pp spf" data-spc="toggle" id="spbPP" title="Spill / pause">${SPIC.play}</button><button class="spb-ib spf" data-spc="next" title="Neste">${SPIC.next}</button></div>
+  <div class="spb-pr"><span id="spbT0">0:00</span><i><em id="spbBar"></em></i><span id="spbT1">0:00</span></div></div>
+ <div class="spb-r"><button class="spb-dev spf" data-spdev="1" id="spDev" title="Koble til en enhet">${SPIC.dev}<span id="spbDev">Velg enhet</span></button><span class="spb-vol">${SPIC.vol}<input type="range" id="spVol" min="0" max="100" step="2" value="50" aria-label="Volum"><b id="spVolN">50%</b></span></div>`}
+function spNowDraw(){const B=$('spNow');if(!B)return;if(!B.querySelector('#spbPP'))B.innerHTML=spBarH();
+  const pl=spState.pl,it=pl&&pl.item;B.classList.toggle('idle',!it);
+  const art=it?spArt(it,128):'';const A=$('spbArt');if(A.dataset.u!==art){A.dataset.u=art;A.innerHTML=art?`<img src="${esc(art)}" alt="">`:SPI}
+  $('spbT').textContent=it?it.name:'Ingenting spilles';$('spbA').innerHTML=it?spArtists(it):'Velg en spilleliste eller sang';
+  const pp=$('spbPP');const playing=!!(pl&&pl.is_playing);if(pp.dataset.s!==String(playing)){pp.dataset.s=String(playing);pp.innerHTML=playing?SPIC.pause:SPIC.play;pp.title=playing?'Pause':'Spill'}
+  spProg();
+  const act=pl&&pl.device,mine=localStorage.getItem('sp_devname');const here=act&&(act.id===spSdk.dev||act.id===localStorage.getItem('sp_dev'));
+  const dn=act?act.name:(mine||'Velg enhet');$('spbDev').textContent=act&&!here?'Spiller på '+dn:dn;$('spDev').classList.toggle('other',!!(act&&!here));
+  const v=spVolCur(pl);const r=$('spVol');if(r&&document.activeElement!==r&&v!=null){r.value=v;$('spVolN').textContent=v+'%'}
+  B.querySelector('.spb-vol').hidden=v==null;spMarkNow()}
+function spProg(){const pl=spState.pl,it=pl&&pl.item;const t0=$('spbT0');if(!t0)return;
+  let p=pl?(pl.progress_ms||0):0;if(pl&&pl.is_playing&&spState.plAt)p+=Date.now()-spState.plAt;const d=it?it.duration_ms||0:0;p=Math.min(p,d||p);
+  t0.textContent=spDur(p);$('spbT1').textContent=spDur(d);$('spbBar').style.width=(d?Math.min(100,p/d*100):0)+'%'}
+setInterval(()=>{if(curView==='spotify'&&spState.pl&&spState.pl.is_playing)spProg()},1000);
 async function spDevPick(after){const devs=await spDevices();let d=$('dlgSpDev');if(!d){d=document.createElement('dialog');d.id='dlgSpDev';d.className='spdlg';document.body.appendChild(d)}
-  const L=devs.slice();if(spSdk.dev&&!L.find(x=>x.id===spSdk.dev))L.unshift({id:spSdk.dev,name:'Eskedals Univers (denne)',type:'Computer'});
-  d.innerHTML=`<h3>🔊 Spill på denne skjermen</h3><p class="muted" style="margin:0 0 6px">Velg Spotify-enheten som står her. Valget huskes bare på denne enheten.</p>${L.length?L.map(x=>`<button class="spdv${x.id===localStorage.getItem('sp_dev')?' on':''}" data-id="${esc(x.id)}" data-nm="${esc(x.name)}">${/phone|smartphone/i.test(x.type)?'📱':/speaker|avr|stb/i.test(x.type)?'🔊':/tv|cast/i.test(x.type)?'📺':'💻'} ${esc(x.name)}${x.is_active?' · aktiv':''}</button>`).join(''):'<p>Ingen enheter funnet. Åpne Spotify på PC-en, telefonen eller en høyttaler, og prøv igjen.</p>'}<div class="spdb"><button id="spDvX">Lukk</button></div>`;
+  const L=devs.slice();if(spSdk.dev&&!L.find(x=>x.id===spSdk.dev))L.unshift({id:spSdk.dev,name:'Eskedals Univers',type:'Computer'});
+  const mine=localStorage.getItem('sp_dev'),act=(spState.pl&&spState.pl.device&&spState.pl.device.id)||(L.find(x=>x.is_active)||{}).id;
+  const ic=t=>/phone|smartphone|tablet/i.test(t)?'📱':/speaker|avr|stb|audio/i.test(t)?'🔊':/tv|cast|game/i.test(t)?'📺':'💻';
+  const sub=x=>[x.id===act?'Spiller nå':'',x.id===spSdk.dev||x.id===mine?'Denne skjermen':'',x.type==='Computer'?'Datamaskin':x.type==='Smartphone'?'Telefon':x.type==='Speaker'?'Høyttaler':x.type==='TV'?'TV':''].filter(Boolean).join(' · ');
+  d.innerHTML=`<h3>Koble til en enhet</h3><p class="muted" style="margin:0 0 10px">Velg hvor musikken skal spille. Valget huskes på denne skjermen.</p>${L.length?`<div class="spdl">${L.map(x=>`<button class="spdv${x.id===act?' act':''}${x.id===mine?' on':''}" data-id="${esc(x.id)}" data-nm="${esc(x.name)}"><span class="spdi">${ic(x.type)}</span><span class="spdt"><b>${esc(x.name)}</b><small>${esc(sub(x))}</small></span>${x.id===act?`<i class="spdeq">${SPIC.eq}</i>`:''}</button>`).join('')}</div>`:'<p>Ingen enheter funnet. Åpne Spotify på PC-en, telefonen eller en høyttaler, og prøv igjen.</p>'}<div class="spdb"><button id="spDvX">Lukk</button></div>`;
   d.showModal();$('spDvX').onclick=()=>d.close();
-  d.querySelectorAll('.spdv').forEach(b=>b.onclick=async()=>{spRemember(b.dataset.id,b.dataset.nm);d.close();if(after){after();return}try{await spApi('/me/player',{method:'PUT',body:{device_ids:[b.dataset.id],play:!!(spState.pl&&spState.pl.is_playing)}});toast('Bytter til '+b.textContent.trim(),3000);setTimeout(()=>spPoll(true),900)}catch(e){toast('Spotify: '+e.message,5000)}});
-  const f=d.querySelector('.spdv');if(f)f.focus()}
+  d.querySelectorAll('.spdv').forEach(b=>b.onclick=async()=>{spRemember(b.dataset.id,b.dataset.nm);d.close();if(after){after();return}try{await spApi('/me/player',{method:'PUT',body:{device_ids:[b.dataset.id],play:!!(spState.pl&&spState.pl.is_playing)}});toast('Spiller nå på '+b.dataset.nm,3000);setTimeout(()=>spPoll(true),900)}catch(e){toast('Spotify: '+e.message,5000)}});
+  const f=d.querySelector('.spdv.on')||d.querySelector('.spdv.act')||d.querySelector('.spdv');if(f)f.focus()}
 /* siden */
-const spCard=(o)=>`<button class="spc" data-spk="${esc(o.k)}" ${o.u?`data-spu="${esc(o.u)}"`:''}${o.ctx?` data-ctx="${esc(o.ctx)}"`:''}><span class="spc-a"${o.img?` style="background-image:url('${esc(o.img)}')"`:''}>${o.img?'':o.ic||SPI}</span><b>${esc(o.t)}</b><small>${esc(o.s||'')}</small></button>`;
 function renderSpotify(){const el=$('v-spotify');if(!el)return;
-  if(!spCid()){el.innerHTML=`<div class="sph0">${SPI}<h2>Spotify</h2><p>Spotify er ikke ferdig satt opp ennå – nøkkelen fra Spotify mangler.</p></div>`;return}
-  if(!spTok()){el.innerHTML=`<div class="sph0">${SPI}<h2>Spotify</h2><p>Koble til Spotify-kontoen din (Premium) for å spille musikk og styre avspillingen herfra.</p><button class="primary" id="spGo">Koble til Spotify</button></div>`;$('spGo').onclick=spLogin;setTimeout(()=>{const b=$('spGo');if(b)b.focus({preventScroll:true})},50);return}
-  el.innerHTML=`<div class="spw"><div class="sptop"><h2>${SPI} Spotify</h2><span class="muted" id="spMe"></span><span class="sp"></span><button id="spOut" class="ghost">Logg ut</button></div>
-   <div class="spnow" id="spNow"></div>
-   <div class="spsrch"><input id="spQ" placeholder="Søk etter sang, artist eller spilleliste …" autocomplete="off"><button id="spQb">Søk</button></div>
-   <div id="spRes"></div>
-   <h3 class="sech">Dine spillelister</h3><div class="spg" id="spLists"><p class="muted">Henter …</p></div>
-   <h3 class="sech">Nylig spilt</h3><div class="spg" id="spRecent"><p class="muted">Henter …</p></div></div>`;
+  if(!spCid()){el.classList.remove('spx');el.innerHTML=`<div class="sph0">${SPI}<h2>Spotify</h2><p>Spotify er ikke ferdig satt opp ennå – nøkkelen fra Spotify mangler.</p></div>`;return}
+  if(!spTok()){el.classList.remove('spx');el.innerHTML=`<div class="sph0">${SPI}<h2>Spotify</h2><p>Koble til Spotify-kontoen din (Premium) for å spille musikk og styre avspillingen herfra.</p><button class="primary" id="spGo">Koble til Spotify</button></div>`;$('spGo').onclick=spLogin;setTimeout(()=>{const b=$('spGo');if(b)b.focus({preventScroll:true})},50);return}
+  el.classList.add('spx');
+  el.innerHTML=`<div class="spx-w"><aside class="spx-side" data-spz="side"><nav class="spx-nav"><button class="spx-ni spf" data-spnav="home">${SPIC.home}<span>Hjem</span></button><button class="spx-ni spf" data-spnav="search">${SPIC.search}<span>Søk</span></button></nav>
+     <div class="spx-lib"><div class="spx-libh">${SPIC.lib}<span>Ditt bibliotek</span><button class="spx-out spf" id="spOut" title="Logg ut av Spotify">Logg ut</button></div><div class="spx-libl" id="spLib"><p class="muted" style="padding:8px 12px">Henter …</p></div></div></aside>
+   <main class="spx-main" id="spMain" data-spz="main"></main></div><footer class="spx-bar" id="spNow" data-spz="bar"></footer>`;
   spNowDraw();spPoll(true);
   $('spOut').onclick=()=>{localStorage.removeItem('sp_tok');spState.pl=null;try{spSdk.player&&spSdk.player.disconnect()}catch(e){}spSdk.player=null;spSdk.dev=null;spMini();renderSpotify()};
-  const doS=async()=>{const q=$('spQ').value.trim();if(!q)return;const R=$('spRes');R.innerHTML='<p class="muted">Søker …</p>';
-    try{const j=await spApi('/search?type=track,playlist,album&limit=10&q='+encodeURIComponent(q));
-      const tr=((j.tracks&&j.tracks.items)||[]).filter(Boolean),pl=((j.playlists&&j.playlists.items)||[]).filter(Boolean),al=((j.albums&&j.albums.items)||[]).filter(Boolean);
-      R.innerHTML=(tr.length?`<h3 class="sech">Sanger</h3><div class="spg">${tr.map(t=>spCard({k:'t',u:t.uri,t:t.name,s:(t.artists||[]).map(a=>a.name).join(', '),img:spArt(t,200)})).join('')}</div>`:'')
-       +(al.length?`<h3 class="sech">Album</h3><div class="spg">${al.map(a=>spCard({k:'c',ctx:a.uri,t:a.name,s:(a.artists||[]).map(x=>x.name).join(', '),img:spArt(a,200)})).join('')}</div>`:'')
-       +(pl.length?`<h3 class="sech">Spillelister</h3><div class="spg">${pl.map(p=>spCard({k:'c',ctx:p.uri,t:p.name,s:p.owner&&p.owner.display_name||'',img:spArt(p,200)})).join('')}</div>`:'')||'<p class="muted">Ingen treff.</p>'}
-    catch(e){R.innerHTML='<p class="muted">Søket feilet: '+esc(e.message)+'</p>'}};
-  $('spQb').onclick=doS;$('spQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doS()}};
-  el.onclick=async e=>{const dv=e.target.closest('[data-spdev]');if(dv){spDevPick();return}
-    const c=e.target.closest('.spc');if(!c)return;
-    if(c.dataset.spk==='liked'){try{const j=spState.liked||(spState.liked=await spApi('/me/tracks?limit=50'));const u=((j&&j.items)||[]).map(x=>x.track&&x.track.uri).filter(Boolean);if(u.length)spPlay({uris:u});else toast('Ingen likte sanger')}catch(x){toast('Spotify: '+x.message)}return}
-    if(c.dataset.ctx)spPlay({context_uri:c.dataset.ctx});else if(c.dataset.spu)spPlay({uris:[c.dataset.spu]})};
-  (async()=>{try{const me=spState.me||(spState.me=await spApi('/me'));const m=$('spMe');if(m)m.textContent='Innlogget som '+(me.display_name||me.id)}catch(e){}})();
-  (async()=>{const L=$('spLists');try{const j=spState.lists||(spState.lists=await spApi('/me/playlists?limit=50'));if(!$('spLists'))return;
-      L.innerHTML=spCard({k:'liked',t:'Likte sanger',s:'Dine favoritter',ic:'<b class="spheart">♥</b>'})+((j&&j.items)||[]).filter(Boolean).map(p=>spCard({k:'c',ctx:p.uri,t:p.name,s:(p.owner&&p.owner.display_name)||'',img:spArt(p,200)})).join('')}
-    catch(e){L.innerHTML='<p class="muted">Kunne ikke hente spillelister: '+esc(e.message)+'</p>'}})();
-  (async()=>{const L=$('spRecent');try{const j=spState.recent||(spState.recent=await spApi('/me/player/recently-played?limit=30'));if(!$('spRecent'))return;
-      const seen=new Set(),it=((j&&j.items)||[]).map(x=>x.track).filter(t=>t&&!seen.has(t.id)&&seen.add(t.id));
-      L.innerHTML=it.length?it.map(t=>spCard({k:'t',u:t.uri,t:t.name,s:(t.artists||[]).map(a=>a.name).join(', '),img:spArt(t,200)})).join(''):'<p class="muted">Ingenting ennå.</p>'}
-    catch(e){L.innerHTML='<p class="muted">Kunne ikke hente: '+esc(e.message)+'</p>'}})();
+  el.onclick=async e=>{const t=e.target;
+    const dv=t.closest('[data-spdev]');if(dv){spDevPick();return}
+    const nv=t.closest('[data-spnav]');if(nv){spShow(nv.dataset.spnav,null,nv.dataset.spnav!=='home');return}
+    const bk=t.closest('[data-spback]');if(bk){if(!window.spBack())spShow('home');return}
+    const op=t.closest('[data-spopen]');if(op){spShow('pl',{kind:op.dataset.spopen,id:op.dataset.id,ctx:op.dataset.ctx},true);return}
+    const pb=t.closest('[data-spplay]');if(pb){if(pb.dataset.liked){try{const j=spState.liked||(spState.liked=await spApi('/me/tracks?limit=50'));const u=((j&&j.items)||[]).map(x=>x.track&&x.track.uri).filter(Boolean);if(u.length)spPlay({uris:u});else toast('Ingen likte sanger')}catch(x){toast('Spotify: '+x.message)}return}
+      if(pb.dataset.ctx)spPlay({context_uri:pb.dataset.ctx});return}
+    const tr=t.closest('[data-sptr]');if(tr){const u=tr.dataset.u;
+      if(tr.dataset.liked&&spState.curList&&spState.curList.length)spPlay({uris:spState.curList,offset:{uri:u}});
+      else if(tr.dataset.ctx)spPlay({context_uri:tr.dataset.ctx,offset:{uri:u}});else spPlay({uris:[u]});return}};
+  (async()=>{try{spState.me=spState.me||await spApi('/me')}catch(e){}})();
+  spLoadLists().then(spLibFill);
+  spShow(SPV.view==='pl'&&!SPV.arg?'home':SPV.view,SPV.arg,false,true);
   spSdkInit()}
+/* fjernkontroll: tre soner – biblioteket, innholdet (rad for rad) og spillerlinja */
+window.spFirst=()=>{const M=$('spMain');if(!M)return null;const r=[...M.querySelectorAll('[data-sprow]')].find(x=>x.offsetParent);if(!r)return null;return r.matches('.spf')?r:r.querySelector('.spf')};
+let spLastMain=null;document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.closest&&t.closest('#spMain'))spLastMain=t},true);
+addEventListener('keydown',e=>{if(curView!=='spotify'||document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on'))||$('ov').classList.contains('on'))return;
+  const k=e.key,root=$('v-spotify');if(!root||!root.classList.contains('spx'))return;
+  const a=document.activeElement;const vis=x=>x&&x.offsetParent!==null;
+  const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  const go=x=>{if(!x)return;x.focus({preventScroll:true});try{x.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(_){}};
+  if((k==='Escape'||k==='Backspace'||k==='BrowserBack'||k==='GoBack')&&!(a&&a.tagName==='INPUT'&&k==='Backspace')&&SPV.back.length){stop();window.spBack();return}
+  if(!/^Arrow/.test(k))return;
+  if(!a||a===document.body){if(k==='ArrowDown'||k==='ArrowRight'){stop();go(window.spFirst())}return}
+  if(!root.contains(a))return;
+  if(a.tagName==='INPUT'&&(k==='ArrowLeft'||k==='ArrowRight'))return;
+  const z=(a.closest('[data-spz]')||{}).dataset;const zone=z&&z.spz;if(!zone)return;
+  const side=()=>{const L=[...root.querySelectorAll('[data-spz=side] .spf')].filter(vis);return L.find(x=>x.classList.contains('on'))||L[0]};
+  const barMain=()=>root.querySelector('#spbPP');
+  const mainBack=()=>(spLastMain&&spLastMain.isConnected&&vis(spLastMain))?spLastMain:window.spFirst();
+  if(zone==='side'){const L=[...root.querySelectorAll('[data-spz=side] .spf')].filter(vis),i=L.indexOf(a);stop();
+    if(k==='ArrowDown')go(L[i+1]||barMain());else if(k==='ArrowUp'){if(i>0)go(L[i-1]);else go(document.querySelector('#nfM .nfm-b.on'))}else if(k==='ArrowRight')go(mainBack());return}
+  if(zone==='bar'){const L=[...root.querySelectorAll('#spNow .spf, #spNow input[type=range]')].filter(vis),i=L.indexOf(a);
+    if(a.type==='range'&&(k==='ArrowLeft'||k==='ArrowRight'))return;stop();
+    if(k==='ArrowRight')go(L[i+1]);else if(k==='ArrowLeft'){if(i>0)go(L[i-1]);else go(side())}else if(k==='ArrowUp')go(mainBack());return}
+  if(zone==='main'){const R=[...root.querySelectorAll('#spMain [data-sprow]')].filter(vis);const its=r=>r.matches('.spf')?[r]:[...r.querySelectorAll('.spf')].filter(vis);
+    let ri=R.findIndex(r=>r===a||r.contains(a));if(ri<0)return;stop();const I=its(R[ri]),ci=I.indexOf(a);
+    const near=(row)=>{const L=its(row);if(!L.length)return null;const ax=a.getBoundingClientRect();const cx=ax.left+ax.width/2;let b=L[0],bd=1e9;L.forEach(x=>{const r=x.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;b=x}});return b};
+    if(k==='ArrowRight'){if(ci<I.length-1)go(I[ci+1]);return}
+    if(k==='ArrowLeft'){if(ci>0)go(I[ci-1]);else go(side());return}
+    if(k==='ArrowDown'){if(ri<R.length-1)go(near(R[ri+1]));else go(barMain());return}
+    if(k==='ArrowUp'){if(ri>0)go(near(R[ri-1]));else{const M=$('spMain');if(M)M.scrollTo({top:0,behavior:'smooth'});go(document.querySelector('#nfM .nfm-b.on'))}return}}},true);
+
 setTimeout(()=>{if(spOn()){spSdkInit();spPoll()}},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&spOn())spPoll(true)});
 
@@ -9890,6 +10022,185 @@ html.incar .pfs video,html.incar #vwrap.pfs video{object-fit:cover!important}
 
 /* v354: tydelig fokus på knappene til høyre i toppfeltet */
 #nfAi:focus-visible,#nfUser:focus-visible,#nfRl:focus-visible,#nfFs:focus-visible{outline:3px solid #fff!important;outline-offset:3px;border-radius:999px}
+/* ===== v357: Spotify-utseende ===== */
+body:has(#v-spotify.on) #spMini{display:none!important}
+#v-spotify.spx.on{display:flex;flex-direction:column;overflow:hidden;padding:6px 8px 0!important;background:#000;gap:8px}
+#v-spotify.spx{--g:#1ed760;--p:#121212;--p2:#1f1f1f;--h:#2a2a2a;--t2:#b3b3b3;color:#fff;font-family:var(--ff)}
+.spx-w{flex:1;min-height:0;display:grid;grid-template-columns:clamp(260px,21vw,360px) 1fr;gap:8px}
+.spx-side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.spx-nav{background:var(--p);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.spx-ni{display:flex;align-items:center;gap:18px;background:none;border:0;color:var(--t2);font:700 16px var(--ff);padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left}
+.spx-ni svg{width:26px;height:26px}
+.spx-ni.on,.spx-ni:hover{color:#fff}
+.spx-lib{flex:1;min-height:0;background:var(--p);border-radius:10px;display:flex;flex-direction:column}
+.spx-libh{display:flex;align-items:center;gap:12px;color:var(--t2);font:700 16px var(--ff);padding:14px 20px 10px}
+.spx-libh svg{width:26px;height:26px}
+.spx-libh span{flex:1}
+.spx-out{background:none;border:1px solid #3e3e3e;color:var(--t2);border-radius:999px;font:600 12px var(--ff);padding:5px 12px;cursor:pointer}
+.spx-libl{flex:1;min-height:0;overflow:auto;padding:0 8px 10px}
+.spx-li{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:#fff;padding:8px;border-radius:8px;cursor:pointer;text-align:left}
+.spx-li:hover{background:#1a1a1a}
+.spx-li.on{background:var(--h)}
+.spx-li.on b{color:var(--g)}
+.spx-lim{width:48px;height:48px;border-radius:5px;object-fit:cover;flex:none}
+.spx-li span{min-width:0;display:flex;flex-direction:column;gap:3px}
+.spx-li b{font:600 15px var(--ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-li small{font:500 13px var(--ff);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-ph{display:grid;place-items:center;background:#282828;color:#7f7f7f}
+.spx-ph svg{width:45%;height:45%}
+.spx-liked{display:grid;place-items:center;background:linear-gradient(135deg,#450af5,#8e8ee5 90%);color:#fff;font-size:20px}
+.spx-main{min-height:0;overflow:auto;background:linear-gradient(180deg,#22283a 0,var(--p) 340px);border-radius:10px;padding:0 0 30px;scroll-padding:80px 0 60px}
+.spx-hero{padding:20px 26px 4px}
+.spx-hero h1{font:800 clamp(26px,2.3vw,34px)/1.15 var(--ff);margin:6px 0 18px;letter-spacing:-.02em}
+.spx-tabs{display:none;gap:8px;margin-bottom:6px}
+.spx-tab{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:999px;padding:8px 16px;font:600 14px var(--ff)}
+.spx-tab.on{background:#fff;color:#000}
+.spx-pad{padding:10px 26px}
+.spx-qg{display:flex;flex-direction:column;gap:10px}
+.spx-qr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.spx-q{position:relative;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border:0;border-radius:6px;overflow:hidden;color:#fff;height:64px;padding:0 54px 0 0;cursor:pointer;text-align:left;transition:background .15s}
+.spx-q:hover,.spx-q:focus-visible{background:rgba(255,255,255,.18)}
+.spx-qi{width:64px;height:64px;object-fit:cover;flex:none;border-radius:0}
+.spx-q b{font:700 15px/1.25 var(--ff);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.spx-qplay{position:absolute;right:10px;width:38px;height:38px;border-radius:50%;background:var(--g);color:#000;display:grid;place-items:center;opacity:0;transform:translateY(4px);transition:.18s;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.spx-qplay svg{width:18px;height:18px}
+.spx-q:hover .spx-qplay,.spx-q:focus-visible .spx-qplay{opacity:1;transform:none}
+.spx-row{padding:18px 26px 4px}
+.spx-row h2{font:800 22px/1.2 var(--ff);margin:0 0 10px;letter-spacing:-.01em}
+.spx-rs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 8px;margin:0 -10px}
+.spx-rs::-webkit-scrollbar{display:none}
+.spx-card{flex:0 0 clamp(150px,11.5vw,200px);background:none;border:0;color:#fff;border-radius:8px;padding:10px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+.spx-card:hover,.spx-card:focus-visible{background:#1f1f1f}
+.spx-cimg{position:relative;display:block;margin-bottom:6px}
+.spx-ci{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:grid;place-items:center}
+.spx-cplay{position:absolute;right:8px;bottom:8px;width:46px;height:46px;border-radius:50%;background:var(--g);color:#000;display:grid;place-items:center;opacity:0;transform:translateY(8px);transition:.2s;box-shadow:0 8px 16px rgba(0,0,0,.45)}
+.spx-cplay svg{width:22px;height:22px}
+.spx-card:hover .spx-cplay,.spx-card:focus-visible .spx-cplay{opacity:1;transform:none}
+.spx-card b{font:700 15px/1.3 var(--ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-card small{font:500 13px/1.35 var(--ff);color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* spilleliste / album */
+.spx-main .spx-phd{display:flex;align-items:flex-end;gap:24px;padding:30px 26px 22px;background:linear-gradient(180deg,rgba(80,70,140,.55),rgba(18,18,18,0))}
+.spx-phc{flex:none}
+.spx-phi{width:clamp(150px,13vw,232px);height:clamp(150px,13vw,232px);object-fit:cover;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:64px}
+.spx-pht span{font:600 13px var(--ff)}
+.spx-pht h1{font:900 clamp(32px,4.4vw,72px)/1.02 var(--ff);letter-spacing:-.03em;margin:6px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.spx-pht p{margin:0;color:#e6e6e6;font:600 14px var(--ff)}
+.spx-act{display:flex;align-items:center;gap:20px;padding:6px 26px 16px}
+.spx-big{width:58px;height:58px;border-radius:50%;background:var(--g);border:0;color:#000;display:grid;place-items:center;cursor:pointer;transition:transform .12s}
+.spx-big svg{width:26px;height:26px}
+.spx-big:hover,.spx-big:focus-visible{transform:scale(1.06);background:#3be477}
+.spx-gh{display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--t2);font:700 14px var(--ff);cursor:pointer;padding:8px 10px;border-radius:999px}
+.spx-gh svg{width:20px;height:20px}
+.spx-gh:hover,.spx-gh:focus-visible{color:#fff;background:rgba(255,255,255,.08)}
+.spx-tl{padding:0 18px}
+.spx-row .spx-tl{padding:0;margin:0 -8px}
+.spx-trh{display:grid;grid-template-columns:40px minmax(0,1.6fr) minmax(0,1fr) 70px;gap:14px;padding:0 16px 8px;margin:0 0 6px;border-bottom:1px solid #2a2a2a;color:var(--t2);font:500 13px var(--ff)}
+.spx-trh span:last-child{text-align:right}
+.spx-trh svg{width:16px;height:16px}
+.spx-tr{display:grid;grid-template-columns:40px auto minmax(0,1.6fr) minmax(0,1fr) 70px;align-items:center;gap:14px;width:100%;background:none;border:0;color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;text-align:left}
+.spx-tl:not(:has(.spx-tri)) .spx-tr{grid-template-columns:40px minmax(0,1.6fr) minmax(0,1fr) 70px}
+.spx-tr:hover,.spx-tr:focus-visible{background:#2a2a2a}
+.spx-trn{color:var(--t2);font:500 15px var(--ff);text-align:center}
+.spx-trn i{display:none;color:var(--g)}
+.spx-trn i svg{width:16px;height:16px}
+.spx-tr.on .spx-trn em{display:none}
+.spx-tr.on .spx-trn i{display:inline-block}
+.spx-tr.on .spx-trt b{color:var(--g)}
+.spx-tri{width:42px;height:42px;border-radius:4px;object-fit:cover}
+.spx-trt{min-width:0;display:flex;flex-direction:column;gap:3px}
+.spx-trt b{font:500 16px var(--ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-trt small{font:500 14px var(--ff);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-trt u{text-decoration:none;background:#9a9a9a;color:#121212;font:700 9px var(--ff);border-radius:2px;padding:1px 4px;margin-right:6px;vertical-align:1px}
+.spx-tra{font:500 14px var(--ff);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-trd{font:500 14px var(--ff);color:var(--t2);text-align:right}
+/* søk */
+.spx-sbox{display:flex;align-items:center;gap:10px;max-width:560px;background:#242424;border-radius:999px;padding:4px 6px 4px 16px;border:2px solid transparent}
+.spx-sbox:focus-within{border-color:#fff;background:#2a2a2a}
+.spx-sbox svg{width:22px;height:22px;color:var(--t2);flex:none}
+.spx-sbox input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:500 16px var(--ff);padding:10px 0}
+.spx-sgo{background:#fff;color:#000;border:0;border-radius:999px;font:700 14px var(--ff);padding:9px 18px;cursor:pointer}
+/* spillerlinja */
+.spx-bar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:16px;height:84px;padding:0 14px 6px;background:#000}
+.spb-l{display:flex;align-items:center;gap:14px;min-width:0}
+.spb-art{width:58px;height:58px;border-radius:5px;overflow:hidden;flex:none;background:#282828;display:grid;place-items:center;color:var(--g)}
+.spb-art img{width:100%;height:100%;object-fit:cover}
+.spb-art svg{width:50%}
+.spb-tx{min-width:0;display:flex;flex-direction:column;gap:4px}
+.spb-tx b{font:600 15px var(--ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spb-tx small{font:500 13px var(--ff);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spb-c{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.spb-btn{display:flex;align-items:center;gap:22px}
+.spb-ib{background:none;border:0;color:var(--t2);width:36px;height:36px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.spb-ib svg{width:20px;height:20px}
+.spb-ib:hover,.spb-ib:focus-visible{color:#fff}
+.spb-pp{width:40px;height:40px;border-radius:50%;background:#fff;color:#000;border:0;display:grid;place-items:center;cursor:pointer;transition:transform .1s}
+.spb-pp svg{width:18px;height:18px}
+.spb-pp:hover,.spb-pp:focus-visible{transform:scale(1.07)}
+.spb-pr{display:flex;align-items:center;gap:10px;width:100%;max-width:640px;font:500 12px var(--ff);color:var(--t2)}
+.spb-pr span{min-width:38px;text-align:center}
+.spb-pr i{flex:1;height:4px;border-radius:4px;background:#4d4d4d;overflow:hidden}
+.spb-pr em{display:block;height:100%;background:#fff;border-radius:4px;width:0}
+.spx-bar:hover .spb-pr em{background:var(--g)}
+.spb-r{display:flex;align-items:center;justify-content:flex-end;gap:14px;min-width:0}
+.spb-dev{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--t2);font:600 13px var(--ff);cursor:pointer;padding:6px 10px;border-radius:999px;min-width:0;max-width:260px}
+.spb-dev svg{width:20px;height:20px;flex:none}
+.spb-dev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spb-dev:hover,.spb-dev:focus-visible{color:#fff;background:rgba(255,255,255,.08)}
+.spb-dev.other{color:var(--g)}
+.spb-vol{display:flex;align-items:center;gap:8px;color:var(--t2)}
+.spb-vol[hidden]{display:none}
+.spb-vol svg{width:20px;height:20px}
+.spb-vol input{width:110px;accent-color:#fff;height:4px}
+.spb-vol input:focus-visible{accent-color:var(--g);outline:2px solid #fff;outline-offset:6px;border-radius:4px}
+.spb-vol b{font:600 12px var(--ff);min-width:34px}
+.spx-bar.idle .spb-pr,.spx-bar.idle .spb-ib{opacity:.4}
+/* fjernkontroll: tydelig, rolig fokus */
+#v-spotify.spx .spf:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#v-spotify.spx .spx-card:focus-visible{outline-offset:0}
+#v-spotify.spx .spx-sbox input:focus-visible{outline:0}
+/* enhetsvelgeren */
+#dlgSpDev{background:#282828;color:#fff;border:0;border-radius:12px;padding:20px 18px 14px;min-width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#dlgSpDev h3{margin:0 0 4px;font:800 20px var(--ff)}
+#dlgSpDev .spdl{display:flex;flex-direction:column;gap:4px;margin:4px 0 12px}
+#dlgSpDev .spdv{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-radius:8px;color:#fff;padding:10px 12px;text-align:left;cursor:pointer;font-family:var(--ff)}
+#dlgSpDev .spdv:hover,#dlgSpDev .spdv:focus-visible{background:#3e3e3e;outline:2px solid #fff;outline-offset:-2px}
+#dlgSpDev .spdi{font-size:24px;width:32px;text-align:center}
+#dlgSpDev .spdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#dlgSpDev .spdt b{font:600 16px var(--ff)}
+#dlgSpDev .spdt small{font:500 13px var(--ff);color:#b3b3b3}
+#dlgSpDev .spdv.act .spdt b,#dlgSpDev .spdv.act .spdt small{color:#1ed760}
+#dlgSpDev .spdeq{color:#1ed760}
+#dlgSpDev .spdeq svg{width:18px;height:18px}
+#dlgSpDev .spdb{display:flex;justify-content:flex-end}
+#dlgSpDev .spdb button{background:#fff;color:#000;border:0;border-radius:999px;font:700 14px var(--ff);padding:9px 20px;cursor:pointer}
+/* mobil */
+@media (max-width:760px){
+ #v-spotify.spx.on{padding:0!important}
+ body.mob #v-spotify.spx.on{padding-bottom:calc(78px + env(safe-area-inset-bottom))!important}
+ .spx-w{grid-template-columns:1fr}
+ .spx-side{display:none}
+ .spx-main{border-radius:0}
+ .spx-tabs{display:flex}
+ .spx-hero{padding:14px 14px 2px}
+ .spx-qr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .spx-q{height:56px}.spx-qi{width:56px;height:56px}
+ .spx-row{padding:14px 14px 2px}
+ .spx-card{flex-basis:42vw}
+ .spx-main .spx-phd{flex-direction:column;align-items:flex-start;padding:18px 14px}
+ .spx-act{padding:6px 14px 12px}
+ .spx-tl{padding:0 4px}
+ .spx-tr,.spx-tl:not(:has(.spx-tri)) .spx-tr{grid-template-columns:32px minmax(0,1fr) 48px}
+ .spx-tr .spx-tri,.spx-tr .spx-tra,.spx-trh{display:none}
+ .spx-libv .spx-li{padding:8px 14px}
+ .spx-bar{grid-template-columns:minmax(0,1fr) auto;height:70px;padding:0 10px 4px;position:relative}
+ .spb-c{flex-direction:row}
+ .spb-pr{position:absolute;left:10px;right:10px;top:0;max-width:none}
+ .spb-pr span{display:none}
+ .spb-pr i{height:2px}
+ .spb-btn{gap:4px}.spb-btn .spb-ib[data-spc="prev"]{display:none}
+ .spb-r{display:none}
+ .spb-art{width:46px;height:46px}
+}
 </style>
 <script id="knkjs">
 (function(){
