@@ -3310,7 +3310,8 @@ const accListAll=()=>(sources||[]).filter(s=>s.xt&&s.xt.host&&s.xt.user);
 /* v369: lokal portaltest (bare Windows-appen, settes opp av en lokal fil – ingen adresser i koden).
    Én konto, bare den nye portalen; gamle adresser beholdes, men prøves ikke automatisk. */
 function provTest(){try{if(!DESKTOP)return null;const t=JSON.parse(localStorage.getItem('prov_test')||'null');return t&&/^https?:\/\//.test(t.host||'')?t:null}catch(e){return null}}
-function provTestAcc(){const t=provTest();if(!t)return null;const L=accListAll();return L.find(a=>a.id===t.acct)||L.find(a=>a.id===activeSrc)||L[0]||null}
+const ptH=()=>{const t=provTest();return t?hostNorm(t.host).toLowerCase():''};
+function provTestAcc(){const t=provTest();if(!t)return null;const L=accListAll(),th=ptH();return L.find(a=>hostNorm(a.xt.host).toLowerCase()===th)||L.find(a=>a.id===t.acct)||L.find(a=>a.id===activeSrc)||L[0]||null}
 const accList=()=>{const t=provTest();if(t){const a=provTestAcc();return a?[a]:[]}return accListAll()};
 setTimeout(async()=>{if(!DESKTOP||!window.IPTV_WIN)return;try{const r=await fetch('prov-test.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&/^https?:\/\/[^\s\/]+(:\d+)?\/?$/.test(j.host||'')){const prev=provTest();localStorage.setItem('prov_test',JSON.stringify({host:j.host.replace(/\/+$/,''),acct:prev&&prev.acct||null}));
@@ -3327,12 +3328,12 @@ function hostsAll(a){const al=(acctAlts()[a.id]||[]).map(hostNorm).filter(Boolea
 function hostsOf(a){const t=provTest();if(t){const ta=provTestAcc();return ta&&a.id===ta.id?[hostNorm(t.host)]:[]}return hostsAll(a)}
 function hostFail(h){h=hostNorm(h);const o=hostBad[h]||{n:0,t:0};const now=Date.now();o.n=(now-o.t<60000)?o.n+1:1;o.t=now;if(o.n>=2)o.until=now+300000;hostBad[h]=o}
 function bestHost(a){const L=hostsOf(a),now=Date.now();return L.find(h=>!(hostBad[h]&&hostBad[h].until>now))||L[0]}
-function altsFor(x){const a=accListAll().find(a=>a.xt===x||(hostNorm(a.xt.host)===hostNorm(x.host)&&a.xt.user===x.user));if(provTest())return a?hostsOf(a):[];return a?hostsOf(a):[hostNorm(x.host)]}
+function altsFor(x){const a=accListAll().find(a=>a.xt===x||(hostNorm(a.xt.host)===hostNorm(x.host)&&a.xt.user===x.user));if(provTest()){const th=ptH();if(a&&hostsOf(a).length)return hostsOf(a);return hostNorm(x.host).toLowerCase()===th?[hostNorm(provTest().host)]:[]}return a?hostsOf(a):[hostNorm(x.host)]}
 function accRewrite(url,who){try{
   const L=accList();if(!L.length)return url;
   const m=String(url).match(/^(https?:\/\/[^\/]+)\/(live|movie|series)\/([^\/]+)\/([^\/]+)\/(.+)$/i);if(!m)return url;
   const dec=s=>{try{return decodeURIComponent(s)}catch(e){return s}};
-  const cur=L.find(a=>(hostsAll(a).includes(m[1])||hostsOf(a).includes(m[1]))&&a.xt.user===dec(m[3]));if(!cur)return provTest()?null:url;
+  const cur=L.find(a=>(hostsAll(a).includes(m[1])||hostsOf(a).includes(m[1]))&&a.xt.user===dec(m[3]));if(!cur)return provTest()?(m[1].toLowerCase()===ptH()?url:null):url;
   accRefresh();
   if(who==='pv'){const anyMain=Object.keys(accUse).some(k=>accUse[k].who!=='pv');
     if(L.length<2)return anyMain?null:(accUse[cur.id]={who,t:Date.now()},accBeatSoon(),bestHost(cur)+'/'+m[2]+'/'+m[3]+'/'+m[4]+'/'+m[5])}
