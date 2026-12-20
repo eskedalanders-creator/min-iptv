@@ -2943,7 +2943,8 @@ async function xapi(x,action,extra){const ttl=PC_TTL[action];if(!ttl)return xapi
   const k='x:'+String(x.user||'')+':'+action+':'+String(extra||'');const c=await provCacheGet(k,ttl);if(c!==undefined)return c;
   const j=await xapi0(x,action,extra);if(j&&typeof j==='object')provCachePut(k,j);return j}
 async function xapi0(x,action,extra){
-  let hs;try{hs=altsFor(x)}catch(e){hs=[x.host]}
+  let hs;try{hs=altsFor(x)}catch(e){hs=provTest()?[]:[x.host]}
+  if(!hs.length)throw new Error('Kontoen er ikke med i portaltesten');
   let last;const errs=[];for(const h of hs){try{return await xapi1(x,action,extra,h)}catch(e){last=e;errs.push(String((e&&e.message)||e).slice(0,110));if(e&&/^HTTP 4/.test(e.message||''))break}}
   if(errs.length>1){const e2=new Error(errs.join(' | '));throw e2}
   throw last}
@@ -3305,7 +3306,16 @@ window.addEventListener('unhandledrejection',ev=>dlog('rej',ev.reason&&(ev.reaso
 setTimeout(()=>dlog('boot','v'+APP_BUILD+' '+dlDev+' '+innerWidth+'x'+innerHeight+' '+(navigator.userAgent.match(/(Android [\d.]+|Windows NT [\d.]+|Chrome\/[\d.]+)/g)||[]).join(' ')+(window.Capacitor?' cap':'')),6000);
 /* ---- Kontoer: velg konto, 1 strøm per konto (auto-bytte til ledig konto) ---- */
 var accUse={},accRemote={},accT=0,accLast={};
-const accList=()=>(sources||[]).filter(s=>s.xt&&s.xt.host&&s.xt.user);
+const accListAll=()=>(sources||[]).filter(s=>s.xt&&s.xt.host&&s.xt.user);
+/* v369: lokal portaltest (bare Windows-appen, settes opp av en lokal fil – ingen adresser i koden).
+   Én konto, bare den nye portalen; gamle adresser beholdes, men prøves ikke automatisk. */
+function provTest(){try{if(!DESKTOP)return null;const t=JSON.parse(localStorage.getItem('prov_test')||'null');return t&&/^https?:\/\//.test(t.host||'')?t:null}catch(e){return null}}
+function provTestAcc(){const t=provTest();if(!t)return null;const L=accListAll();return L.find(a=>a.id===t.acct)||L.find(a=>a.id===activeSrc)||L[0]||null}
+const accList=()=>{const t=provTest();if(t){const a=provTestAcc();return a?[a]:[]}return accListAll()};
+setTimeout(async()=>{if(!DESKTOP||!window.IPTV_WIN)return;try{const r=await fetch('prov-test.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(j&&/^https?:\/\/[^\s\/]+(:\d+)?\/?$/.test(j.host||'')){const prev=provTest();localStorage.setItem('prov_test',JSON.stringify({host:j.host.replace(/\/+$/,''),acct:prev&&prev.acct||null}));
+    const a=provTestAcc();if(a){const t=provTest();t.acct=a.id;localStorage.setItem('prov_test',JSON.stringify(t))}
+    toast('Portaltest: bare én konto («'+((provTestAcc()||{}).name||'?')+'») via den nye portalen. Gamle adresser prøves ikke.',8000)}}catch(e){}},2500);
 const accPref=()=>localStorage.getItem('acct_pref')||'auto';
 var accRej={};
 function accBusy(id,who){if(accRej[id]>Date.now())return 'avvist av leverandøren';const u=accUse[id];if(u&&u.who!==who)return 'denne enheten';const r=accRemote[id];if(r&&r.d!==dlDev&&Date.now()-r.t<75000)return r.d;return ''}
@@ -3313,15 +3323,16 @@ function accBusy(id,who){if(accRej[id]>Date.now())return 'avvist av leverandøre
 var hostBad={};
 const hostNorm=h=>{h=String(h||'').trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//i.test(h))h='http://'+h;return h};
 function acctAlts(){try{return JSON.parse(localStorage.getItem('acct_alts')||'{}')||{}}catch(e){return{}}}
-function hostsOf(a){const al=(acctAlts()[a.id]||[]).map(hostNorm).filter(Boolean);return [hostNorm(a.xt.host)].concat(al.filter(h=>h!==hostNorm(a.xt.host)))}
+function hostsAll(a){const al=(acctAlts()[a.id]||[]).map(hostNorm).filter(Boolean);return [hostNorm(a.xt.host)].concat(al.filter(h=>h!==hostNorm(a.xt.host)))}
+function hostsOf(a){const t=provTest();if(t){const ta=provTestAcc();return ta&&a.id===ta.id?[hostNorm(t.host)]:[]}return hostsAll(a)}
 function hostFail(h){h=hostNorm(h);const o=hostBad[h]||{n:0,t:0};const now=Date.now();o.n=(now-o.t<60000)?o.n+1:1;o.t=now;if(o.n>=2)o.until=now+300000;hostBad[h]=o}
 function bestHost(a){const L=hostsOf(a),now=Date.now();return L.find(h=>!(hostBad[h]&&hostBad[h].until>now))||L[0]}
-function altsFor(x){const a=accList().find(a=>a.xt===x||(hostNorm(a.xt.host)===hostNorm(x.host)&&a.xt.user===x.user));return a?hostsOf(a):[hostNorm(x.host)]}
+function altsFor(x){const a=accListAll().find(a=>a.xt===x||(hostNorm(a.xt.host)===hostNorm(x.host)&&a.xt.user===x.user));if(provTest())return a?hostsOf(a):[];return a?hostsOf(a):[hostNorm(x.host)]}
 function accRewrite(url,who){try{
   const L=accList();if(!L.length)return url;
   const m=String(url).match(/^(https?:\/\/[^\/]+)\/(live|movie|series)\/([^\/]+)\/([^\/]+)\/(.+)$/i);if(!m)return url;
   const dec=s=>{try{return decodeURIComponent(s)}catch(e){return s}};
-  const cur=L.find(a=>hostsOf(a).includes(m[1])&&a.xt.user===dec(m[3]));if(!cur)return url;
+  const cur=L.find(a=>(hostsAll(a).includes(m[1])||hostsOf(a).includes(m[1]))&&a.xt.user===dec(m[3]));if(!cur)return provTest()?null:url;
   accRefresh();
   if(who==='pv'){const anyMain=Object.keys(accUse).some(k=>accUse[k].who!=='pv');
     if(L.length<2)return anyMain?null:(accUse[cur.id]={who,t:Date.now()},accBeatSoon(),bestHost(cur)+'/'+m[2]+'/'+m[3]+'/'+m[4]+'/'+m[5])}
@@ -3367,7 +3378,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -5561,7 +5572,7 @@ if(DESKTOP){history.pushState({b:1},'');addEventListener('popstate',()=>{appBack
 document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();appBack()}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.defaultPrevented){const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable))return;if(appBack())e.preventDefault()}else if(e.altKey&&e.key==='ArrowLeft'){if(appBack())e.preventDefault()}});
 async function backupData(cloud){
-  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
+  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(prov_test|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
   const src=(await dbAll()).map(x=>({id:x.id,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile,text:(x.url||x.xt)?undefined:x.text}));
   return JSON.stringify({app:'min-iptv',v:1,ls,src});
 }
@@ -6071,7 +6082,7 @@ function haMsg(ev,pb,extra){const c=haCfg()||{};const playing=['playing','paused
     app:{build:APP_BUILD,bridge:(window.IPTV_WIN&&IPTV_WIN.ver)||0,tv_mode:!!TVM,device:String(c.device||'Stue-PC').slice(0,40),session_start:haSessIso()},playback:pb,provider:haProv()},extra||{})}
 function haProv(){let p={};try{const pa=provBlocked();p={paused:pa,pause_until:pa?haIso(new Date(provBlockUntil())):null,pause_source:pa?(localStorage.getItem('provSrc')||'local'):null,
   requests_10m:pv10(PVS.req),rejections_10m:pv10(PVS.rej),errors_10m:pv10(PVS.err),cache_hits_10m:pv10(PVS.hit),queue:PV.q.length,last_status:PVS.last,retry_after_s:PVS.ra,
-  pause_level:+localStorage.getItem('provLvl')||0,chan_check_auto:localStorage.getItem('chkAuto')==='1'}}catch(e){}return p}
+  pause_level:+localStorage.getItem('provLvl')||0,chan_check_auto:localStorage.getItem('chkAuto')==='1',test_portal:!!provTest()}}catch(e){}return p}
 function haUrl(c){return String(c.url).trim().replace(/\/+$/,'')+'/api/webhook/'+encodeURIComponent(String(c.id).trim())}
 async function haPost(msg,keep){const c=haCfg();if(!c)return{ok:false,why:'ikke satt opp'};
   HA.sentAt=Date.now();
@@ -6451,7 +6462,7 @@ function renderSettings(){
    <p style="margin-top:12px"><b>Datasparing</b> – for begrenset data (f.eks. mobildeling): ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'slått på','0':'slått av'})[localStorage.getItem('dsave')]||'av – slå på ved begrenset data'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
    <p style="margin-top:16px"><b>Sted for været</b> – på Starlink kan nettet tro du er et annet sted. Nå: <b>${esc(wxLbl())}</b>.</p><button data-act="wx:search">🔍 Søk sted</button> <button data-act="wx:geo">📍 Bruk posisjonen</button> <button data-act="wx:auto">Automatisk</button>
    <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>${DESKTOP?haCard():''}
-   <div class="card"><h3>🛡️ Leverandørvern</h3><p>Appen begrenser forespørsler til IPTV-leverandøren, husker programinfo og tar pause ved gjentatte avvisninger (403). Nå: <b>${provBlocked()?esc(provPauseTxt()):'ingen pause'}</b> · avvisninger siste 10 min: <b>${provRecent()}</b>.</p><button data-act="prov:clear">Prøv igjen nå</button>
+   <div class="card"><h3>🛡️ Leverandørvern</h3><p>Appen begrenser forespørsler til IPTV-leverandøren, husker programinfo og tar pause ved gjentatte avvisninger (403). Nå: <b>${provBlocked()?esc(provPauseTxt()):'ingen pause'}</b> · avvisninger siste 10 min: <b>${provRecent()}</b>.</p><button data-act="prov:clear">Prøv igjen nå</button>${provTest()?' <button data-act="prov:testoff">Avslutt portaltest</button><p style="margin-top:8px">Portaltest aktiv: én konto via ny portal, gamle adresser prøves ikke.</p>':''}
    <p style="margin-top:16px"><b>Nattlig kanalsjekk</b> – åpner opptil 15 kanaler kl. 3–5 for å finne døde kanaler. Bruker leverandørens tilkoblinger, derfor av som standard. Nå: <b>${localStorage.getItem('chkAuto')==='1'?'på':'av'}</b>.</p><button data-act="chk:1">På</button> <button data-act="chk:0">Av</button> <button data-act="chk:now">Sjekk kanalene nå</button></div>
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
   </div>`;
@@ -6626,6 +6637,7 @@ document.addEventListener('click',e=>{
     else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
     else if(v.startsWith('ha:')){haSetting(v)}
     else if(v==='prov:clear'){['provBlock','srcBlock','prov403','provSrc'].forEach(k=>localStorage.removeItem(k));epgHold=0;provShare(0);toast('Pausen er opphevet');try{renderSettings()}catch(x){}}
+    else if(v==='prov:testoff'){localStorage.removeItem('prov_test');toast('Portaltesten er avsluttet – start appen på nytt');try{renderSettings()}catch(x){}}
     else if(v==='chk:1'||v==='chk:0'){localStorage.setItem('chkAuto',v==='chk:1'?'1':'0');toast(v==='chk:1'?'Nattlig kanalsjekk på':'Nattlig kanalsjekk av');try{renderSettings()}catch(x){}}
     else if(v==='chk:now'){if(provBlocked()){toast(provPauseTxt(),6000)}else if(nowPlaying()){toast('Stopp avspillingen først')}else{toast('Sjekker kanalene i bakgrunnen – tar noen minutter',5000);chanCheck(true).then(()=>toast('✓ Kanalsjekk ferdig',4000))}}
     else if(v.startsWith('np:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('natPl');else localStorage.setItem('natPl',m);toast(natPl()?'Innebygd spiller på':natHas()?'Innebygd spiller av':'Krever ny Android-app');try{renderSettings()}catch(x){}}
