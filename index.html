@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=366;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=367;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3314,7 +3314,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -5507,7 +5507,7 @@ if(DESKTOP){history.pushState({b:1},'');addEventListener('popstate',()=>{appBack
 document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();appBack()}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.defaultPrevented){const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable))return;if(appBack())e.preventDefault()}else if(e.altKey&&e.key==='ArrowLeft'){if(appBack())e.preventDefault()}});
 async function backupData(cloud){
-  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
+  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
   const src=(await dbAll()).map(x=>({id:x.id,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile,text:(x.url||x.xt)?undefined:x.text}));
   return JSON.stringify({app:'min-iptv',v:1,ls,src});
 }
@@ -5960,6 +5960,99 @@ window.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft')return;const a=docu
 
 
 
+
+/* ===== v367: status til Home Assistant – bare i Windows-appen, og bare der det er satt opp lokalt =====
+   Sender aldri strømadresser, innlogginger eller kontoinformasjon. Titler er av som standard. */
+const HA_KEY='ha_cfg';
+function haCfg(){try{const c=JSON.parse(localStorage.getItem(HA_KEY)||'null');return c&&c.url&&c.id?c:null}catch(e){return null}}
+function haOn(){return !!(DESKTOP&&window.IPTV_WIN&&haCfg())}
+const HA={seq:0,k:'',since:null,sentAt:0,started:false,busy:false,ok:null,err:null,at:0};
+try{if(!sessionStorage.getItem('ha_sess'))sessionStorage.setItem('ha_sess',new Date().toISOString())}catch(e){}
+function haIso(d){d=d||new Date();const o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+(o>=0?'+':'-')+p(o/60)+':'+p(o%60)}
+function haSessIso(){try{const s=sessionStorage.getItem('ha_sess');return s?haIso(new Date(s)):null}catch(e){return null}}
+function haErrOf(v,msgEl){const m=String((msgEl&&msgEl.style.display!=='none'&&msgEl.textContent)||'');const c=v&&v.error&&v.error.code;
+  if(/403|sperret|blokkert/i.test(m))return{code:'blocked',text:'Sperret av leverandøren'};
+  if(/i bruk|opptatt|for mange|tilkobling/i.test(m))return{code:'account_busy',text:'Kontoen er i bruk på en annen enhet'};
+  if(/signal|fant ikke|404/i.test(m))return{code:'no_signal',text:'Fant ikke signal'};
+  if(c===2||/nett|tidsavbrudd|timeout|forbindelse/i.test(m))return{code:'network',text:'Nettverksfeil'};
+  if(c===3||c===4||/format|støtte/i.test(m))return{code:'decode',text:'Kan ikke spille av formatet'};
+  return{code:'unknown',text:'Ukjent feil'}}
+function haVidState(v,msgEl){const m=String((msgEl&&msgEl.style.display!=='none'&&msgEl.textContent)||'');
+  if(v.error||(/feil|fant ikke|kunne ikke|sperret|403|opptatt|i bruk/i.test(m)&&!/laster/i.test(m)))return 'error';
+  if(v.paused)return 'paused';return v.readyState>2?'playing':'buffering'}
+async function haPlayback(){
+  const W=window.IPTV_WIN,c=haCfg()||{},T=c.titles===true;
+  const base={active:0,state:'idle',type:'none',player:null,live:false,position_s:null,duration_s:null,progress_pct:null,error:null,titles:T};
+  const typeOf=x=>x.type==='live'?'live':x.type==='ep'?'series':'movie';
+  const prog=(pos,len)=>(len>0&&pos!=null&&pos>=0)?Math.round(Math.min(100,pos/len*100)*10)/10:null;
+  const ep=t=>{const m=String(t||'').match(/^(.*?)\s+[–-]\s+S(\d+|\?)E(\d+)\s*(.*)$/);return m?{series:m[1].trim()||null,season:+m[2]||null,episode:+m[3]||null,title:(m[4]||'').trim()||null}:{series:null,season:null,episode:null,title:t||null}};
+  const titles=(o,x,typ)=>{if(!T)return o;if(typ==='series')Object.assign(o,ep(x.title));else if(typ==='movie')o.title=x.title||null;else if(typ==='live')o.channel=x.title||null;return o};
+  let x=window.__mpvCtx,o;
+  if(x&&W&&W.mpvCmd){const g=async p=>{try{return await W.mpvCmd(['get_property',p])}catch(e){return null}};
+    const r=await Promise.all([g('pause'),g('paused-for-cache'),g('time-pos'),g('duration')]);const typ=typeOf(x);
+    o=Object.assign({},base,{active:1,player:'mpv',type:typ,live:typ==='live',state:r[1]===true?'buffering':r[0]===true?'paused':(typeof r[2]==='number'?'playing':'buffering')});
+    if(typ!=='live'){o.position_s=typeof r[2]==='number'?Math.floor(r[2]):null;o.duration_s=typeof r[3]==='number'&&r[3]>0?Math.floor(r[3]):(x.dur||null);o.progress_pct=prog(o.position_s,o.duration_s)}
+    return titles(o,x,typ)}
+  x=window.__vlcCtx;
+  if(x&&W&&W.vlcStatus){let st=null;try{st=await W.vlcStatus()}catch(e){}const typ=typeOf(x);
+    o=Object.assign({},base,{active:1,player:'vlc',type:typ,live:typ==='live',state:!st?'buffering':st.state==='paused'?'paused':st.state==='playing'?'playing':'buffering'});
+    if(st&&typ!=='live'){o.position_s=Math.floor(st.time||0);o.duration_s=Math.floor(st.length||x.dur||0)||null;o.progress_pct=prog(o.position_s,o.duration_s)}
+    return titles(o,x,typ)}
+  if($('ov').classList.contains('on')&&ovCtx){const v=$('ovv'),typ=typeOf(ovCtx);
+    o=Object.assign({},base,{active:1,player:'innebygd',type:typ,live:typ==='live',state:haVidState(v,$('ovmsg'))});
+    if(typ!=='live'){o.position_s=Math.floor(v.currentTime||0);o.duration_s=isFinite(v.duration)&&v.duration>0?Math.floor(v.duration):(ovCtx.dur||null);o.progress_pct=prog(o.position_s,o.duration_s)}
+    if(o.state==='error'){o.active=0;o.error=haErrOf(v,$('ovmsg'))}
+    return titles(o,ovCtx,typ)}
+  if($('v-live').classList.contains('playing')&&current){const v=$('v');
+    o=Object.assign({},base,{active:1,player:'innebygd',type:'live',live:true,state:haVidState(v,$('msg'))});
+    if(o.state==='error'){o.active=0;o.error=haErrOf(v,$('msg'))}
+    if(T){o.channel=current.nm||current.name||null;try{const h=EPG.get(current.key),n=h&&h.list&&epgNow(h.list);if(n&&n.now)o.program=n.now.t}catch(e){}}
+    return o}
+  const au=[...document.querySelectorAll('audio')].find(a=>!a.paused&&!a.muted&&a.currentSrc);
+  if(au)return Object.assign({},base,{active:1,player:'innebygd',type:'radio',live:true,state:'playing'});
+  return base}
+function haMsg(ev,pb,extra){const c=haCfg()||{};const playing=['playing','paused','buffering'].includes(pb.state);
+  return Object.assign({schema:1,source:'app',event:ev,sent:haIso(),seq:++HA.seq,interval_s:playing?15:60,
+    app:{build:APP_BUILD,bridge:(window.IPTV_WIN&&IPTV_WIN.ver)||0,tv_mode:!!TVM,device:String(c.device||'Stue-PC').slice(0,40),session_start:haSessIso()},playback:pb},extra||{})}
+function haUrl(c){return String(c.url).trim().replace(/\/+$/,'')+'/api/webhook/'+encodeURIComponent(String(c.id).trim())}
+async function haPost(msg,keep){const c=haCfg();if(!c)return{ok:false,why:'ikke satt opp'};
+  HA.sentAt=Date.now();
+  try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+    const r=await fetch(haUrl(c),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg),keepalive:!!keep,signal:ac.signal,cache:'no-store'});
+    clearTimeout(t);HA.ok=r.ok;HA.err=r.ok?null:'HTTP '+r.status;HA.at=Date.now();return{ok:r.ok,status:r.status}}
+  catch(e){HA.ok=false;HA.err=(e&&e.name==='AbortError')?'tidsavbrudd':'ingen forbindelse';HA.at=Date.now();return{ok:false,why:HA.err}}}
+async function haTick(force){if(!haOn()||HA.busy)return;HA.busy=true;try{
+    const pb=await haPlayback();const k=[pb.state,pb.type,pb.active,pb.titles?[pb.channel,pb.title,pb.series,pb.season,pb.episode,pb.program].join('/'):''].join('|');
+    if(k!==HA.k){HA.since=haIso()}pb.since=HA.since||haIso();
+    const playing=['playing','paused','buffering'].includes(pb.state);
+    if(!HA.started){HA.started=true;HA.k=k;await haPost(haMsg('start',pb))}
+    else if(k!==HA.k){HA.k=k;await haPost(haMsg('change',pb))}
+    else if(force||Date.now()-HA.sentAt>=(playing?15000:60000)-500){await haPost(haMsg('heartbeat',pb))}
+  }catch(e){}finally{HA.busy=false}}
+setInterval(()=>haTick(),3000);
+addEventListener('beforeunload',()=>{if(!haOn())return;const pb={active:0,state:'idle',type:'none',player:null,live:false,position_s:null,duration_s:null,progress_pct:null,since:haIso(),error:null,titles:(haCfg()||{}).titles===true};
+  try{haPost(haMsg('stop',pb,{reason:window.__haReason||'reload'}),true)}catch(e){}});
+/* oppsett fra fil lagt klar lokalt av installasjonen på stue-PC-en (ha.json i appens mappe) */
+setTimeout(async()=>{if(!DESKTOP||!window.IPTV_WIN||haCfg())return;try{const r=await fetch('ha.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(j&&/^https?:\/\//.test(j.url||'')&&/^[A-Za-z0-9_-]{16,128}$/.test(j.id||'')){localStorage.setItem(HA_KEY,JSON.stringify({url:j.url,id:j.id,device:String(j.device||'Stue-PC').slice(0,40),titles:false}));toast('Home Assistant er koblet til (titler er av)',5000)}}catch(e){}},6000);
+function haCard(){const c=haCfg();const st=!c?'ikke satt opp':HA.ok===null?'venter på første sending':HA.ok?'siste sending OK kl. '+new Date(HA.at).toLocaleTimeString('nb-NO'):'siste sending feilet ('+(HA.err||'ukjent')+')';
+  return `<div class="card"><h3>🏠 Home Assistant</h3>
+   <p>Sender driftsstatus og avspillingsstatus til Home Assistant på hjemmenettet. Bare denne PC-en, aldri strømadresser eller innlogginger. Nå: <b id="haSt">${esc(st)}</b></p>
+   <p style="margin-top:10px">Adresse: <b>${c?esc(c.url):'–'}</b> · Webhook-ID: <b>${c?'lagret (vises ikke)':'mangler'}</b> · Enhet: <b>${c?esc(c.device||'Stue-PC'):'–'}</b></p>
+   <button data-act="ha:url">Adresse</button> <button data-act="ha:id">Webhook-ID</button> <button data-act="ha:dev">Enhetsnavn</button>
+   <p style="margin-top:16px"><b>Send titler</b> (film, serie og TV-kanal). Nå: <b>${c&&c.titles===true?'på':'av'}</b>.</p><button data-act="ha:t1">På</button> <button data-act="ha:t0">Av</button>
+   <p style="margin-top:16px"></p><button data-act="ha:test">Send test</button> <button data-act="ha:off">Koble fra</button></div>`}
+async function haSetting(v){let c=haCfg()||JSON.parse(localStorage.getItem(HA_KEY)||'null')||{url:'http://192.168.68.65',id:'',device:'Stue-PC',titles:false};
+  const save=(ny)=>{localStorage.setItem(HA_KEY,JSON.stringify(c));if(ny){HA.started=false;HA.k=''}try{renderSettings()}catch(e){}};
+  if(v==='ha:url'){const a=await oskAsk('Adresse til Home Assistant (uten portnummer hvis den bruker port 80)',c.url||'http://192.168.68.65');if(a&&/^https?:\/\/[^\s]+$/.test(a.trim())){c.url=a.trim();save(true)}else if(a)toast('Ugyldig adresse')}
+  else if(v==='ha:id'){const a=await oskAsk('Webhook-ID for appen (eskedal_media_app_webhook)','');if(a&&/^[A-Za-z0-9_-]{16,128}$/.test(a.trim())){c.id=a.trim();save(true);toast('Webhook-ID lagret på denne PC-en')}else if(a)toast('Ugyldig webhook-ID')}
+  else if(v==='ha:dev'){const a=await oskAsk('Navn på denne enheten',c.device||'Stue-PC');if(a&&a.trim()){c.device=a.trim().slice(0,40);save()}}
+  else if(v==='ha:t1'||v==='ha:t0'){c.titles=v==='ha:t1';save();toast(c.titles?'Titler sendes til Home Assistant':'Titler sendes ikke');haTick(true)}
+  else if(v==='ha:test'){if(!haCfg()){toast('Legg inn adresse og webhook-ID først');return}const pb=await haPlayback();pb.since=HA.since||haIso();const r=await haPost(haMsg('test',pb));
+    toast(r.ok?'Test sendt til Home Assistant (HTTP '+r.status+')':'Test feilet: '+(r.why||('HTTP '+r.status)),5000);try{renderSettings()}catch(e){}}
+  else if(v==='ha:off'){localStorage.removeItem(HA_KEY);HA.started=false;HA.ok=null;toast('Home Assistant er koblet fra på denne PC-en');try{renderSettings()}catch(e){}}}
+
 /* ===== v366: innebygd Android-spiller (ExoPlayer i APK-en) for direkte-TV ===== */
 function natPl(){try{if(!NATIVE||DESKTOP||window.IPTV_CAR)return null;const C=window.Capacitor;if(!C||!C.Plugins)return null;
   if(C.isPluginAvailable&&!C.isPluginAvailable('NativePlayer'))return null;const P=C.Plugins.NativePlayer;if(!P||typeof P.play!=='function')return null;
@@ -6299,7 +6392,7 @@ function renderSettings(){
    <p>Nett: <b id="setNet">${(n=>n?(n.sl?'🛰️ Starlink':esc(n.org||'vanlig nett'))+(landNavn(n)?' · '+esc(landNavn(n)):''):'sjekker …')(LSget('netInfo',null))}</b></p>
    <p style="margin-top:12px"><b>Datasparing</b> – for begrenset data (f.eks. mobildeling): ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'slått på','0':'slått av'})[localStorage.getItem('dsave')]||'av – slå på ved begrenset data'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
    <p style="margin-top:16px"><b>Sted for været</b> – på Starlink kan nettet tro du er et annet sted. Nå: <b>${esc(wxLbl())}</b>.</p><button data-act="wx:search">🔍 Søk sted</button> <button data-act="wx:geo">📍 Bruk posisjonen</button> <button data-act="wx:auto">Automatisk</button>
-   <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>
+   <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>${DESKTOP?haCard():''}
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
   </div>`;
   setLayout();
@@ -6470,6 +6563,7 @@ document.addEventListener('click',e=>{
     else if(v==='prof'){renderProfiles();$('dlgProf').showModal()}
     else if(v.startsWith('bk:')){backup(v.slice(3))}
     else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
+    else if(v.startsWith('ha:')){haSetting(v)}
     else if(v.startsWith('np:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('natPl');else localStorage.setItem('natPl',m);toast(natPl()?'Innebygd spiller på':natHas()?'Innebygd spiller av':'Krever ny Android-app');try{renderSettings()}catch(x){}}
     else if(v.startsWith('ds:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('dsave');else localStorage.setItem('dsave',m);toast(dsave()?'Datasparing på':'Datasparing av');try{renderSettings()}catch(x){}}
     else if(v==='wx:search'){wxSearch()}
@@ -8762,6 +8856,7 @@ async function checkAppUpdate(manual){
     h=h.split('https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.0.8/400.css').join('lib/bebas.css').split('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').join('lib/hls.min.js').split('https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js').join('lib/mpegts.js');
     localStorage.setItem('remote_html',h);localStorage.setItem('remote_ver',String(rv));
     const busy=()=>{try{return $('ov').classList.contains('on')||($('v-live').classList.contains('playing')&&current)}catch(e){return false}};
+    window.__haReason='update';
     if(!busy()){toast('Ny versjon lastet ned – laster appen på nytt om 5 sekunder …',6000);setTimeout(()=>{if(!busy())location.reload()},5500)}
     else toast('Ny versjon er klar – bruk ⟳ øverst (eller start appen på nytt) når du er ferdig å se.',9000);
   }catch(e){}
