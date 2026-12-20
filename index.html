@@ -6112,9 +6112,9 @@ function haCard(){const c=haCfg();const st=!c?'ikke satt opp':HA.ok===null?'vent
    <button data-act="ha:url">Adresse</button> <button data-act="ha:id">Webhook-ID</button> <button data-act="ha:dev">Enhetsnavn</button>
    <p style="margin-top:16px"><b>Send titler</b> (film, serie og TV-kanal). Nå: <b>${c&&c.titles===true?'på':'av'}</b>.</p><button data-act="ha:t1">På</button> <button data-act="ha:t0">Av</button>
    <p style="margin-top:16px"></p><button data-act="ha:test">Send test</button> <button data-act="ha:off">Koble fra</button></div>`}
-async function haSetting(v){let c=haCfg()||JSON.parse(localStorage.getItem(HA_KEY)||'null')||{url:'http://192.168.68.65',id:'',device:'Stue-PC',titles:false};
+async function haSetting(v){let c=haCfg()||JSON.parse(localStorage.getItem(HA_KEY)||'null')||{url:'http://homeassistant.local',id:'',device:'Stue-PC',titles:false};
   const save=(ny)=>{localStorage.setItem(HA_KEY,JSON.stringify(c));if(ny){HA.started=false;HA.k=''}try{renderSettings()}catch(e){}};
-  if(v==='ha:url'){const a=await oskAsk('Adresse til Home Assistant (uten portnummer hvis den bruker port 80)',c.url||'http://192.168.68.65');if(a&&/^https?:\/\/[^\s]+$/.test(a.trim())){c.url=a.trim();save(true)}else if(a)toast('Ugyldig adresse')}
+  if(v==='ha:url'){const a=await oskAsk('Adresse til Home Assistant (uten portnummer hvis den bruker port 80)',c.url||'http://homeassistant.local');if(a&&/^https?:\/\/[^\s]+$/.test(a.trim())){c.url=a.trim();save(true)}else if(a)toast('Ugyldig adresse')}
   else if(v==='ha:id'){const a=await oskAsk('Webhook-ID for appen (eskedal_media_app_webhook)','');if(a&&/^[A-Za-z0-9_-]{16,128}$/.test(a.trim())){c.id=a.trim();save(true);toast('Webhook-ID lagret på denne PC-en')}else if(a)toast('Ugyldig webhook-ID')}
   else if(v==='ha:dev'){const a=await oskAsk('Navn på denne enheten',c.device||'Stue-PC');if(a&&a.trim()){c.device=a.trim().slice(0,40);save()}}
   else if(v==='ha:t1'||v==='ha:t0'){c.titles=v==='ha:t1';save();toast(c.titles?'Titler sendes til Home Assistant':'Titler sendes ikke');haTick(true)}
