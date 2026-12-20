@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CastPlugin.class);
         registerPlugin(AutoBridgePlugin.class);
         registerPlugin(NativePlayerPlugin.class);
+        registerPlugin(HomeControlPlugin.class);
         super.onCreate(savedInstanceState);
         /* Posisjon brukes bare for å sperre bilde i bilen når den beveger seg */
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED

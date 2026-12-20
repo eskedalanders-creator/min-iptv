@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=370;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=371;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5331,7 +5331,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'||e.altKey||e.ctrlKe
     sh.addEventListener('click',e=>{if(e.target===sh){closeMore();return}const b=e.target.closest('[data-mm]');if(!b)return;closeMore();const k=b.dataset.mm;
       const n=k.startsWith('#')?document.querySelector(k):nb(k);if(n)n.click();setTimeout(mark,50)})}
   function openMore(){const sh=$('mobMore');const items=[...document.querySelectorAll('#nfM .nfm-b[data-nfk]')].filter(b=>!VMAP[b.dataset.nfk]&&b.dataset.nfk!=='home'&&!b.hidden);
-    const IC={nrk:'📺',spotify:'🎵',youtube:'▶️',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
+    const IC={hc:'🏠',nrk:'📺',spotify:'🎵',youtube:'▶️',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
     sh.innerHTML=`<div class="mm-s"><i class="mm-h"></i><div class="mm-g">${items.map(b=>`<button type="button" data-mm="${b.dataset.nfk}"><b>${IC[b.dataset.nfk]||'•'}</b><span>${esc(b.textContent.trim())}</span></button>`).join('')}
       <button type="button" data-mm="#nfAi"><b>🔍</b><span>Søk</span></button><button type="button" data-mm="#nfUser"><b>👤</b><span>Bytt bruker</span></button><button type="button" data-mm="#nfRl"><b>⟳</b><span>Oppdater appen</span></button></div></div>`;
     sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));const f=sh.querySelector('button');if(f)f.focus({preventScroll:true})}
@@ -6141,7 +6141,14 @@ async function haSetting(v){let c=haCfg()||JSON.parse(localStorage.getItem(HA_KE
 const HC_KEY='hc_cfg';
 function hcCfg(){try{return JSON.parse(localStorage.getItem(HC_KEY)||'null')||{}}catch(e){return{}}}
 function hcSaveCfg(c){localStorage.setItem(HC_KEY,JSON.stringify(c))}
-const hcCan=()=>!!(DESKTOP&&window.IPTV_WIN&&typeof IPTV_WIN.hcShow==='function');
+/* Felles bro: Windows-appen (v16+) eller Android-appen (HomeControl-plugin). Nettleser/eldre apper: ingen Home Control. */
+const HCA=(()=>{try{
+  if(DESKTOP&&window.IPTV_WIN&&typeof IPTV_WIN.hcShow==='function')return{show:(u,t)=>IPTV_WIN.hcShow(u,t),hide:t=>IPTV_WIN.hcHide(t),top:t=>IPTV_WIN.hcTop(t),reload:()=>IPTV_WIN.hcReload(),test:u=>IPTV_WIN.hcTest(u),logout:u=>IPTV_WIN.hcLogout(u),on:cb=>IPTV_WIN.onHc(cb)};
+  const C=window.Capacitor;if(NATIVE&&!DESKTOP&&C&&C.isPluginAvailable&&C.isPluginAvailable('HomeControl')&&C.Plugins.HomeControl){const P=C.Plugins.HomeControl;
+    return{show:(u,t,b)=>P.show({url:u,top:t,bottom:b||0}),hide:t=>P.hide({temp:!!t}),top:(t,b)=>P.top({top:t,bottom:b||0}),reload:()=>P.reload(),test:u=>P.test({url:u}),logout:u=>P.logout({url:u}),on:cb=>P.addListener('hc',d=>cb(d&&d.ev,d||{}))}}
+}catch(e){}return null})();
+const hcCan=()=>!!HCA;
+function hcBot(){const t=$('mobTab');if(!document.body.classList.contains('mob')||!t)return 0;return Math.max(0,Math.ceil(innerHeight-t.getBoundingClientRect().top))}
 const hcEnabled=()=>{const c=hcCfg();return hcCan()&&!!c.url&&c.on!==false};
 var HC={st:'idle',err:'',login:null,test:null,retryN:0,retryT:0,unlocked:0,left:0,fails:0,lockUntil:0,ovl:false,mo:null};
 const HC_ICON='<svg class="hcbig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
@@ -6157,18 +6164,18 @@ async function hcHash(pin,salt){const km=await crypto.subtle.importKey('raw',new
 const hcLocked=()=>{const c=hcCfg();return !!(c.pin&&c.pin.h)&&!(HC.unlocked&&(!HC.left||Date.now()-HC.left<10*60000))};
 function hcOverlay(){const mm=$('mobMore');return !!(document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on'))||(mm&&!mm.hidden)||($('ov')&&$('ov').classList.contains('on')))}
 function hcWatch(on){if(on&&!HC.mo){HC.mo=new MutationObserver(()=>{if(curView!=='hc'||HC.st!=='ok')return;const o=hcOverlay();if(o===HC.ovl)return;HC.ovl=o;
-    if(o)IPTV_WIN.hcHide(true);else IPTV_WIN.hcShow(hcCfg().url,hcHB())});HC.mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','hidden']})}
+    if(o)HCA.hide(true);else HCA.show(hcCfg().url,hcHB(),hcBot())});HC.mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','hidden']})}
   if(!on&&HC.mo){HC.mo.disconnect();HC.mo=null;HC.ovl=false}}
 async function hcEnter(){document.body.classList.add('hcview');clearTimeout(HC.rt);
-  if(!hcCan()){hcBox(HC_ICON+'<h2>Home Control</h2><p>Krever Windows-appen versjon 16 eller nyere.</p>');return}
+  if(!hcCan()){hcBox(HC_ICON+'<h2>Home Control</h2><p>Krever Windows-appen versjon 16 eller den nyeste Android-appen.</p>');return}
   if(!hcEnabled()){hcBox(HC_ICON+'<h2>Home Control er ikke satt opp</h2><p>Legg inn adressen til dashboardet under Innstillinger.</p><div class="hcbtns"><button class="primary" data-hc="settings">Innstillinger</button></div>');return}
   if(hcLocked()){hcPinBox();return}
   hcOpen()}
 async function hcOpen(){if(curView!=='hc')return;if(!HC.unlocked){HC.unlocked=Date.now();HC.left=0}hcLoading();hcWatch(true);
-  try{const r=await IPTV_WIN.hcShow(hcCfg().url,hcHB());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown')HC.st='ok'}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
-function hcLeave(){document.body.classList.remove('hcview');clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcWatch(false);HC.left=Date.now();try{if(hcCan())IPTV_WIN.hcHide(false)}catch(e){}}
+  try{const r=await HCA.show(hcCfg().url,hcHB(),hcBot());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown')HC.st='ok'}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
+function hcLeave(){document.body.classList.remove('hcview');clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcWatch(false);HC.left=Date.now();try{if(hcCan())HCA.hide(false)}catch(e){}}
 function hcRetrySoon(){clearTimeout(HC.rt);clearInterval(HC.cd);if(curView!=='hc')return;const d=Math.min(60,5*Math.pow(2,HC.retryN++))*1000;HC.retryT=Date.now()+d;
-  HC.rt=setTimeout(()=>{HC.retryT=0;clearInterval(HC.cd);if(curView==='hc'){hcLoading();IPTV_WIN.hcReload()}},d);
+  HC.rt=setTimeout(()=>{HC.retryT=0;clearInterval(HC.cd);if(curView==='hc'){hcLoading();HCA.reload()}},d);
   HC.cd=setInterval(()=>{const e=$('hcCd');if(e)e.textContent=Math.max(1,Math.round((HC.retryT-Date.now())/1000));else clearInterval(HC.cd)},1000)}
 function hcEvent(ev,d){
   if(ev==='loading'){if(curView==='hc'&&HC.st!=='ok')hcLoading()}
@@ -6178,7 +6185,7 @@ function hcEvent(ev,d){
   else if(ev==='back'){HC.st=HC.st==='ok'?'ok':HC.st;if(curView==='hc'){if(!appBack())showView('home')}}
   else if(ev==='home'){if(curView==='hc')showView('home')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;const a=b.dataset.hc;
-  if(a==='retry'){HC.retryN=0;clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcLoading();if(hcCan())IPTV_WIN.hcReload()}
+  if(a==='retry'){HC.retryN=0;clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcLoading();if(hcCan())HCA.reload()}
   else if(a==='settings')showView('settings');
   else if(a==='unlock')hcUnlock()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='hcPin'){e.preventDefault();hcUnlock()}},true);
@@ -6186,12 +6193,16 @@ async function hcUnlock(){const i=$('hcPin');if(!i)return;const c=hcCfg();if(!c.
   if(Date.now()<HC.lockUntil){hcPinBox('For mange feil. Vent '+Math.ceil((HC.lockUntil-Date.now())/1000)+' sekunder.');return}
   const h=await hcHash(i.value,c.pin.s);if(h===c.pin.h){HC.fails=0;HC.unlocked=Date.now();HC.left=0;hcOpen()}
   else{HC.fails++;if(HC.fails>=5){HC.lockUntil=Date.now()+Math.min(600,30*Math.pow(2,HC.fails-5))*1000}hcPinBox(HC.fails>=5?'Feil PIN. Låst en stund.':'Feil PIN-kode. Prøv igjen.')}}
-addEventListener('resize',()=>{if(curView==='hc'&&hcCan())IPTV_WIN.hcTop(hcHB())});
+addEventListener('resize',()=>{if(curView==='hc'&&hcCan())HCA.top(hcHB(),hcBot())});
 {const sv0=showView;showView=function(v){if(curView==='hc'&&v!=='hc')hcLeave();const r=sv0.apply(this,arguments);if(v==='hc'&&curView==='hc')hcEnter();return r}}
-if(hcCan()){try{IPTV_WIN.onHc(hcEvent)}catch(e){}}
+if(hcCan()){try{HCA.on(hcEvent)}catch(e){}}
 hcMenu();
+/* Forhåndsutfylt adresse fra en lokal fil som bare ligger i den installerte appen (hc-default.json) – aldri i koden eller på GitHub */
+setTimeout(async()=>{if(!hcCan())return;const c=hcCfg();if(c.url||c.cleared)return;
+  try{const r=await fetch('hc-default.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j&&/^https:\/\/[^\s]+$/.test(j.url||'')){const n=hcCfg();if(n.url||n.cleared)return;n.url=j.url;if(n.on===undefined)n.on=true;hcSaveCfg(n);hcMenu();try{if(curView==='settings')renderSettings()}catch(e){}}}catch(e){}},1500);
 /* --- Innstillinger --- */
-function hcStTxt(){const c=hcCfg();if(!hcCan())return 'krever Windows-appen versjon 16';if(!c.url)return 'ikke satt opp';if(c.on===false)return 'av';
+function hcStTxt(){const c=hcCfg();if(!hcCan())return 'krever Windows-appen versjon 16 eller nyeste Android-app';if(!c.url)return 'ikke satt opp';if(c.on===false)return 'av';
   const t=HC.test;let s=HC.st==='ok'?'tilkoblet':HC.st==='err'?'siste feil: '+HC.err:'ikke åpnet ennå';
   if(t)s+=' · siste test '+(t.ok?'OK ('+t.ms+' ms)':'feilet ('+(t.err||('HTTP '+t.status))+')')+' kl. '+new Date(t.at).toLocaleTimeString('nb-NO');
   const li=t&&t.loggedIn!=null?(t.loggedIn?'ja':'nei'):HC.login==='ok'?'ja':HC.login==='login'?'nei (innloggingssiden vises)':'ukjent';return s+' · innlogget: '+li}
@@ -6206,17 +6217,17 @@ async function hcSetting(v){const c=hcCfg();const save=()=>{hcSaveCfg(c);hcMenu(
   const askPin=async t=>{const a=await oskAsk(t,'');return a==null?null:String(a).trim()};
   const pinOk=async()=>{if(!(c.pin&&c.pin.h))return true;const a=await askPin('Nåværende PIN-kode');if(a==null)return false;if(await hcHash(a,c.pin.s)===c.pin.h)return true;toast('Feil PIN-kode');return false};
   if(v==='hc:url'){const a=await oskAsk('Adresse til Home Control-dashboardet (https://…?kiosk)',c.url||'');if(a==null)return;const u=a.trim();
-    if(!u){delete c.url;save();return}
+    if(!u){delete c.url;c.cleared=true;save();return}
     if(!/^https?:\/\/[^\s]+$/i.test(u)){toast('Ugyldig adresse – må starte med https://');return}
     if(/^http:/i.test(u))toast('Merk: adressen bruker ikke https',5000);
     if(c.url&&c.url!==u&&!(await pinOk()))return;
-    c.url=u;if(c.on===undefined)c.on=true;HC.st='idle';HC.test=null;save();toast('Adressen er lagret på denne PC-en')}
+    c.url=u;delete c.cleared;if(c.on===undefined)c.on=true;HC.st='idle';HC.test=null;save();toast('Adressen er lagret på denne PC-en')}
   else if(v==='hc:on'){c.on=true;save()}
-  else if(v==='hc:off'){if(!(await pinOk()))return;c.on=false;save();try{IPTV_WIN.hcHide(false)}catch(e){}}
+  else if(v==='hc:off'){if(!(await pinOk()))return;c.on=false;save();try{HCA.hide(false)}catch(e){}}
   else if(v==='hc:test'){if(!c.url){toast('Legg inn adressen først');return}toast('Tester forbindelsen …',3000);
-    const r=await IPTV_WIN.hcTest(c.url);HC.test=Object.assign({at:Date.now()},r||{});hcStRefresh();
+    const r=await HCA.test(c.url);HC.test=Object.assign({at:Date.now()},r||{});hcStRefresh();
     toast(r&&r.ok?'Home Assistant svarer ('+r.ms+' ms)':'Ingen kontakt: '+((r&&(r.err||('HTTP '+r.status)))||'ukjent'),6000)}
-  else if(v==='hc:logout'){if(!(await pinOk()))return;const r=await IPTV_WIN.hcLogout(c.url||'');HC.st='idle';HC.login=null;HC.test=null;HC.unlocked=0;hcStRefresh();
+  else if(v==='hc:logout'){if(!(await pinOk()))return;const r=await HCA.logout(c.url||'');HC.st='idle';HC.login=null;HC.test=null;HC.unlocked=0;hcStRefresh();
     toast(r&&r.revoked?'Logget ut – innloggingen er også trukket tilbake i Home Assistant':'Logget ut på denne PC-en',6000)}
   else if(v==='hc:pin'){if(!(await pinOk()))return;const a=await askPin('Ny PIN-kode (4–8 sifre)');if(a==null)return;if(!/^\d{4,8}$/.test(a)){toast('PIN-koden må være 4–8 sifre');return}
     const b=await askPin('Gjenta PIN-koden');if(b!==a){toast('PIN-kodene var ulike');return}
@@ -6563,7 +6574,7 @@ function renderSettings(){
    <p>Nett: <b id="setNet">${(n=>n?(n.sl?'🛰️ Starlink':esc(n.org||'vanlig nett'))+(landNavn(n)?' · '+esc(landNavn(n)):''):'sjekker …')(LSget('netInfo',null))}</b></p>
    <p style="margin-top:12px"><b>Datasparing</b> – for begrenset data (f.eks. mobildeling): ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'slått på','0':'slått av'})[localStorage.getItem('dsave')]||'av – slå på ved begrenset data'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
    <p style="margin-top:16px"><b>Sted for været</b> – på Starlink kan nettet tro du er et annet sted. Nå: <b>${esc(wxLbl())}</b>.</p><button data-act="wx:search">🔍 Søk sted</button> <button data-act="wx:geo">📍 Bruk posisjonen</button> <button data-act="wx:auto">Automatisk</button>
-   <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>${DESKTOP?haCard()+hcCard():''}
+   <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>${DESKTOP?haCard():''}${DESKTOP||hcCan()?hcCard():''}
    <div class="card"><h3>🛡️ Leverandørvern</h3><p>Appen begrenser forespørsler til IPTV-leverandøren, husker programinfo og tar pause ved gjentatte avvisninger (403). Nå: <b>${provBlocked()?esc(provPauseTxt()):'ingen pause'}</b> · avvisninger siste 10 min: <b>${provRecent()}</b>.</p><button data-act="prov:clear">Prøv igjen nå</button>${provTest()?' <button data-act="prov:testoff">Avslutt portaltest</button><p style="margin-top:8px">Portaltest aktiv: én konto via ny portal, gamle adresser prøves ikke.</p>':''}
    <p style="margin-top:16px"><b>Nattlig kanalsjekk</b> – åpner opptil 15 kanaler kl. 3–5 for å finne døde kanaler. Bruker leverandørens tilkoblinger, derfor av som standard. Nå: <b>${localStorage.getItem('chkAuto')==='1'?'på':'av'}</b>.</p><button data-act="chk:1">På</button> <button data-act="chk:0">Av</button> <button data-act="chk:now">Sjekk kanalene nå</button></div>
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>

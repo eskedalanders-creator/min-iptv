@@ -47,6 +47,7 @@ try {
   if (Test-Path "$root\www") { Remove-Item "$root\www" -Recurse -Force }
   New-Item -ItemType Directory -Force "$root\www\lib\fonts" | Out-Null
   foreach($f in "index.html","manifest.webmanifest","bg.svg","icon.svg","icon-192.png","icon-512.png"){ Copy-Item "$root\..\$f" "$root\www\$f" -Force }
+  if (Test-Path "$root\hc-default.json") { Copy-Item "$root\hc-default.json" "$root\www\hc-default.json" -Force; Write-Host "Home Control-adresse (lokal fil) tatt med" }
   if (Test-Path "$root\seed.json") { Copy-Item "$root\seed.json" "$root\www\seed.json" -Force; Write-Host "Innlogging (seed.json) tatt med" }
   Copy-Item "$root\node_modules\hls.js\dist\hls.min.js" "$root\www\lib\hls.min.js"
   Copy-Item "$root\node_modules\mpegts.js\dist\mpegts.js" "$root\www\lib\mpegts.js"

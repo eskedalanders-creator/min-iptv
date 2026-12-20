@@ -12,7 +12,7 @@ try {
     Move-Item "$root\$f.ny" "$root\$f" -Force
     Write-Host "Hentet $f"
   }
-  foreach ($f in 'NativePlayerActivity.java','NativePlayerPlugin.java','MainActivity.java') {
+  foreach ($f in 'NativePlayerActivity.java','NativePlayerPlugin.java','HomeControlPlugin.java','MainActivity.java') {
     Invoke-WebRequest "$b/android-src/$f" -OutFile "$aa\cast\$f" -UseBasicParsing
     Write-Host "Hentet $f"
   }
