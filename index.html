@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=368;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=369;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2886,9 +2886,9 @@ async function fetchText(url,onP){
 async function fetchText0(url,onP){
   const NH=NATIVE&&!DESKTOP&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
   if(NH){let rr;try{if(onP)onP(0);rr=await NH.get({url:url,headers:{'User-Agent':'VLC/3.0.20 LibVLC/3.0.20','Accept':'*/*'},responseType:'text',readTimeout:120000,connectTimeout:20000})}catch(e){throw new Error('Nettverksfeil mot '+String(url).replace(/^https?:\/\//,'').split('/')[0]+': '+String((e&&(e.message||e.code))||e).slice(0,120))}
-    provNote(rr.status);if(rr.status<200||rr.status>=300)throw new Error('HTTP '+rr.status+(typeof rr.data==='string'&&rr.data?' – '+rr.data.slice(0,120):''));
+    provNote(rr.status,rr.headers&&(rr.headers['Retry-After']||rr.headers['retry-after']));if(rr.status<200||rr.status>=300)throw new Error('HTTP '+rr.status+(typeof rr.data==='string'&&rr.data?' – '+rr.data.slice(0,120):''));
     return typeof rr.data==='string'?rr.data:JSON.stringify(rr.data)}
-  const r=await fetch(px(url));provNote(r.status);
+  const r=await fetch(px(url));provNote(r.status,r.headers.get('Retry-After'));
   if(!r.ok){let t='';try{t=(await r.text()).slice(0,250)}catch(e){}throw new Error('HTTP '+r.status+(t?' – '+t:''))}
   if(!r.body||!onP)return r.text();
   const rd=r.body.getReader(),dec=new TextDecoder();let s='',n=0;
@@ -2898,26 +2898,42 @@ async function fetchText0(url,onP){
 /* ===== v368: skånsom mot leverandøren – felles port for alle forespørsler =====
    Maks 2 samtidige API-kall, minst 250 ms mellom hvert, mellomlagring av info/EPG, og full pause ved gjentatte 403/429. */
 const PV={act:0,q:[],last:0};
+/* v369: statistikk (bare tall, aldri adresser) */
+const PVS={req:[],rej:[],err:[],hit:[],last:null,ra:null};
+const pv10=a=>{const t=Date.now()-10*60000;while(a.length&&a[0]<t)a.shift();return a.length};
+function provRA(v){if(v==null||v==='')return 0;v=String(v).trim();let s=/^\d+$/.test(v)?+v:Math.round((Date.parse(v)-Date.now())/1000);return isFinite(s)?Math.max(0,Math.min(6*3600,s)):0}
+function provBlockSet(until,why,shared){const cur=provBlockUntil();if(until<=cur)return;localStorage.setItem('provBlock',String(until));localStorage.setItem('srcBlock',String(until));epgHold=until;
+  localStorage.setItem('provSrc',shared?'shared':'local');
+  if(!shared)provShare(until);
+  toast((shared?'En annen enhet på hjemmenettet har fått avvisning fra leverandøren. ':'Leverandøren avviser forespørsler fra dette nettet ('+why+'). ')+'Appen tar pause til kl. '+new Date(until).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})+'.',9000);
+  try{dlog('prov','pause til '+new Date(until).toISOString()+' '+why+(shared?' (delt)':''))}catch(e){}}
+/* v369: del pausen med andre enheter med samme synkode OG samme offentlige IP (lagres bare som saltet hash) */
+async function provIpHash(){const n=await netCheck().catch(()=>null);return n&&n.ih||null}
+async function provShare(until){try{const id=localStorage.getItem('sync_id');if(!id)return;const h=await provIpHash();if(!h)return;await syncPut(id+'pv',{u:until,h,t:Date.now()})}catch(e){}}
+async function provSharedCheck(){try{const id=localStorage.getItem('sync_id');if(!id)return;const d=await syncGet(id+'pv');if(!d||!(+d.u>Date.now()))return;const h=await provIpHash();
+  if(h&&d.h===h)provBlockSet(+d.u,'delt',true)}catch(e){}}
+setTimeout(provSharedCheck,12000);setInterval(()=>{if(document.visibilityState==='visible')provSharedCheck()},5*60000);
 const provBlockUntil=()=>+localStorage.getItem('provBlock')||0;
 function provBlocked(){return provBlockUntil()>Date.now()}
 function provRecent(){try{return LSget('prov403',[]).filter(t=>Date.now()-t<10*60000).length}catch(e){return 0}}
-function provNote(st){try{st=+st||0;
+function provNote(st,ra){try{st=+st||0;PVS.last=st||PVS.last;if(st>=500)PVS.err.push(Date.now());if(st===401||st===403||st===429)PVS.rej.push(Date.now());
+  const ras=provRA(ra);if(ras>0&&(st===429||st===503||st===403)){PVS.ra=ras;provBlockSet(Date.now()+ras*1000,'Retry-After '+ras+' s')}
   if(st>=200&&st<400){if(localStorage.getItem('prov403'))localStorage.removeItem('prov403');if(!provBlocked())localStorage.removeItem('provLvl');return}
   if(st===401||st===403||st===429){const now=Date.now();const a=LSget('prov403',[]).filter(t=>now-t<10*60000);a.push(now);LSset('prov403',a.slice(-20));
     if(a.length>=3&&!provBlocked()){const lvl=Math.min(3,(+localStorage.getItem('provLvl')||0)+1),min=[0,30,60,120][lvl];localStorage.setItem('provLvl',String(lvl));
-      localStorage.setItem('provBlock',String(now+min*60000));localStorage.setItem('srcBlock',String(now+min*60000));epgHold=now+min*60000;
-      toast('Leverandøren avviser forespørsler fra dette nettet ('+st+'). Appen tar pause i '+min+' minutter for ikke å gjøre det verre.',9000);try{dlog('prov','pause '+min+' min etter '+a.length+'x'+st)}catch(e){}}}}catch(e){}}
+      provBlockSet(now+min*60000,a.length+'×'+st)}}}catch(e){}}
 function provPauseTxt(){return 'Leverandøren har stengt for dette nettet en stund (403). Appen prøver igjen etter kl. '+new Date(provBlockUntil()).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})+'.'}
 async function provGate(){if(provBlocked())throw new Error('HTTP 403 (pause)');
-  while(PV.act>=2)await new Promise(r=>PV.q.push(r));
-  PV.act++;const w=PV.last+250-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));PV.last=Date.now()}
+  const busy=()=>{try{return !!nowPlaying()}catch(e){return false}};
+  while(PV.act>=(busy()?1:2))await new Promise(r=>PV.q.push(r));
+  PV.act++;PVS.req.push(Date.now());const w=PV.last+(busy()?2000:250)-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));PV.last=Date.now()}
 function provDone(){PV.act=Math.max(0,PV.act-1);const n=PV.q.shift();if(n)n()}
 /* mellomlagring som overlever omstart (Cache API, ellers bare minne) */
 const PCM=new Map();let pcStore=null;
 async function pcOpen(){if(pcStore!==null)return pcStore;try{pcStore=window.caches?await caches.open('esk-prov-v1'):false}catch(e){pcStore=false}return pcStore}
 const pcReq=k=>'https://cache.local/'+encodeURIComponent(k);
-async function provCacheGet(k,ttl){const m=PCM.get(k);if(m&&Date.now()-m.t<ttl)return m.v;const st=await pcOpen();if(!st)return undefined;
-  try{const r=await st.match(pcReq(k));if(!r)return undefined;const o=await r.json();if(o&&Date.now()-o.t<ttl){PCM.set(k,o);return o.v}}catch(e){}return undefined}
+async function provCacheGet(k,ttl){const m=PCM.get(k);if(m&&Date.now()-m.t<ttl){PVS.hit.push(Date.now());return m.v}const st=await pcOpen();if(!st)return undefined;
+  try{const r=await st.match(pcReq(k));if(!r)return undefined;const o=await r.json();if(o&&Date.now()-o.t<ttl){PCM.set(k,o);PVS.hit.push(Date.now());return o.v}}catch(e){}return undefined}
 async function provCachePut(k,v){const o={t:Date.now(),v};PCM.set(k,o);if(PCM.size>800)PCM.delete(PCM.keys().next().value);const st=await pcOpen();if(!st)return;
   try{await st.put(pcReq(k),new Response(JSON.stringify(o),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
 setTimeout(async()=>{try{if(Date.now()-(+localStorage.getItem('pcPrune')||0)<864e5)return;localStorage.setItem('pcPrune',String(Date.now()));const st=await pcOpen();if(!st)return;
@@ -2941,13 +2957,13 @@ async function xapi1b(x,action,extra,host){
     let rr,he=null;
     try{rr=await Promise.race([H.get({url:u,headers:{'User-Agent':'VLC/3.0.20 LibVLC/3.0.20','Accept':'*/*'},responseType:'text',readTimeout:60000,connectTimeout:20000}),new Promise((_,j)=>setTimeout(()=>j(new Error('tidsavbrudd')),75000))])}catch(e){if(e&&e.message==='tidsavbrudd')throw e;rr=null;he=e}
     if(rr){
-      provNote(rr.status);if(rr.status<200||rr.status>=300)throw new Error('HTTP '+rr.status);
+      provNote(rr.status,rr.headers&&(rr.headers['Retry-After']||rr.headers['retry-after']));if(rr.status<200||rr.status>=300)throw new Error('HTTP '+rr.status);
       return typeof rr.data==='string'?JSON.parse(rr.data):rr.data;
     }
     /* Ikke fall tilbake på Capacitors patchede fetch (den velter seg og skjuler den ekte feilen) */
     throw new Error('Nettverksfeil mot '+String(host).replace(/^https?:\/\//,'')+': '+String((he&&(he.message||he.code||he))||'ingen svar').slice(0,120));
   }
-  const r=await fetch(px(u));provNote(r.status);
+  const r=await fetch(px(u));provNote(r.status,r.headers.get('Retry-After'));
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r.json();
 }
@@ -3062,7 +3078,7 @@ const autoOn=()=>localStorage.getItem('autoupd')!=='0';
 $('sAuto').checked=autoOn();$('sAuto').onchange=e=>localStorage.setItem('autoupd',e.target.checked?'1':'0');
 let autoBusy=false;
 async function autoUpdate(force){
-  if(autoBusy||(!force&&!autoOn()))return;autoBusy=true;
+  if(autoBusy||(!force&&!autoOn()))return;if(!force&&nowPlaying())return;autoBusy=true;
   try{const seen=new Set();const accK=s=>s.xt?('x:'+(s.xt.host||'')+'|'+(s.xt.user||'')).toLowerCase():('u:'+(s.url||''));
     const order=sources.slice().sort((a,b)=>(b.id===activeSrc)-(a.id===activeSrc)||(b.updated||0)-(a.updated||0));
     for(const s of order){
@@ -3106,7 +3122,7 @@ function makePlayer(video,msgEl){
         if(retries++<3){show('Mistet forbindelsen – prøver igjen …');setTimeout(()=>{if(me===alive)play(url,true,forceHls)},2500);return}
         show('Kunne ikke spille av kanalen. '+(why||'')+(proxyOn?'':' (Hvis strømmen er http, start server.js.)')+' Sjekker årsak …');
         const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),6000);const t1=Date.now();
-        fetch(px(m?src.replace(/\.m3u8$/,'.ts'):url),{signal:ac.signal}).then(async r=>{clearTimeout(tt);provNote(r.status);let tx='';if(!r.ok)try{tx=(await r.text()).slice(0,160)}catch(e){}ac.abort();
+        fetch(px(m?src.replace(/\.m3u8$/,'.ts'):url),{signal:ac.signal}).then(async r=>{clearTimeout(tt);provNote(r.status,r.headers.get('Retry-After'));let tx='';if(!r.ok)try{tx=(await r.text()).slice(0,160)}catch(e){}ac.abort();
           if(me===alive&&[401,403,429,458,509,512,551].includes(r.status)&&(video._hop||0)<2&&provRecent()<2&&!provBlocked()&&accHop(url)){video._hop=(video._hop||0)+1;retries=0;try{stat('c',(current&&current.key)||url,'avvist')}catch(_){}play(url,true);return}
           if(me===alive)show('Kunne ikke spille av kanalen. Leverandøren svarte '+r.status+' etter '+(Date.now()-t1)+' ms'+(tx?': '+tx.replace(/(username|password)=[^&\s]+/g,'$1=…'):(r.ok?' (strømmen starter, men spilleren klarer ikke å vise den – prøv «Annen kilde»)':'')))}).catch(e=>{clearTimeout(tt);if(me===alive)show('Kunne ikke spille av kanalen. Leverandøren svarte ikke innen 6 sekunder ('+(e.name==='AbortError'?'tidsavbrudd':e.message)+'). Kanalen er trolig nede eller tilkoblingene dine er brukt opp.')});
       };
@@ -3129,7 +3145,7 @@ function makePlayer(video,msgEl){
       video.addEventListener('timeupdate',tu);
       video.onerror=()=>{if(me!==alive)return;const ec=video.error?video.error.code:0;try{dlog('play','vod-feil kode='+ec+' t='+Math.round(vt)+' forsøk='+vr)}catch(x){}
         if(vr<6&&(vt>0||ec!==4)){vr++;const at=vt;show('Mistet forbindelsen – fortsetter …');setTimeout(()=>{if(me!==alive)return;video.src=px(url);video.addEventListener('loadedmetadata',()=>{if(at>2)try{video.currentTime=at}catch(x){}},{once:true});const pr=video.play();if(pr&&pr.catch)pr.catch(()=>{})},vr===1?600:2500);return}
-        if((video._hop||0)<1){const ac=new AbortController();setTimeout(()=>ac.abort(),6000);fetch(px(url),{signal:ac.signal}).then(r=>{ac.abort();provNote(r.status);if(me===alive&&[401,403,429,458,509,512,551].includes(r.status)&&provRecent()<2&&!provBlocked()&&accHop(url)){video._hop=1;play(url,false)}}).catch(()=>{})}
+        if((video._hop||0)<1){const ac=new AbortController();setTimeout(()=>ac.abort(),6000);fetch(px(url),{signal:ac.signal}).then(r=>{ac.abort();provNote(r.status,r.headers.get('Retry-After'));if(me===alive&&[401,403,429,458,509,512,551].includes(r.status)&&provRecent()<2&&!provBlocked()&&accHop(url)){video._hop=1;play(url,false)}}).catch(()=>{})}
         show('Kunne ikke spille av filen. Leverandøren svarer ikke, eller formatet støttes ikke. Prøv igjen om litt, eller velg en annen kilde.')};
       video.src=px(url);
     }
@@ -3351,7 +3367,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(prov403|provBlock|provLvl|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -5394,13 +5410,13 @@ async function chanCheck(force){if(!S||!DB.live.length||provBlocked())return;con
   const bad=LSget('chanBad',{});let nb=0,nok=0;
   for(const c of L){if(nowPlaying()||provBlocked())break;const u=accRewrite(c.url,'chk');if(!u)break;
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);let ok=false,code=0;
-    try{await provGate();try{const r=await fetch(px(u),{signal:ac.signal});code=r.status;provNote(code);if(r.ok&&r.body){const rd=r.body.getReader();const x=await rd.read();ok=!!(x&&x.value&&x.value.length>1000);try{rd.cancel()}catch(_){}}}finally{provDone()}}catch(_){}
+    try{await provGate();try{const r=await fetch(px(u),{signal:ac.signal});code=r.status;provNote(code,r.headers.get('Retry-After'));if(r.ok&&r.body){const rd=r.body.getReader();const x=await rd.read();ok=!!(x&&x.value&&x.value.length>1000);try{rd.cancel()}catch(_){}}}finally{provDone()}}catch(_){}
     clearTimeout(to);try{ac.abort()}catch(_){}accRelease('chk');
     if(ok){nok++;if(bad[c.key])delete bad[c.key]}else if(code!==403&&code!==429){nb++;bad[c.key]={t:Date.now(),w:'sjekk',code}}
     if(code===401||code===403||code===429)break;
     await new Promise(r=>setTimeout(r,4000))}
   LSset('chanBad',bad);dlog('chk','kanalsjekk ok='+nok+' feil='+nb);stat('d',todayK(),'chk',1)}
-setInterval(()=>{const h=new Date().getHours();if(DESKTOP&&h>=3&&h<5)chanCheck()},15*60000);
+setInterval(()=>{const h=new Date().getHours();if(DESKTOP&&h>=3&&h<5&&localStorage.getItem('chkAuto')==='1')chanCheck()},15*60000);   /* v369: av som standard */
 
 /* -- Ukens nytt (fredag–søndag) -- */
 function weekRow(){const d=new Date().getDay();if(!(d===5||d===6||d===0))return '';const now=Date.now()/1000,ok=c=>fvis(c)&&!c.kid&&(c.logo||c.nm||c.name);
@@ -6052,7 +6068,10 @@ async function haPlayback(){
   return base}
 function haMsg(ev,pb,extra){const c=haCfg()||{};const playing=['playing','paused','buffering'].includes(pb.state);
   return Object.assign({schema:1,source:'app',event:ev,sent:haIso(),seq:++HA.seq,interval_s:playing?15:60,
-    app:{build:APP_BUILD,bridge:(window.IPTV_WIN&&IPTV_WIN.ver)||0,tv_mode:!!TVM,device:String(c.device||'Stue-PC').slice(0,40),session_start:haSessIso()},playback:pb},extra||{})}
+    app:{build:APP_BUILD,bridge:(window.IPTV_WIN&&IPTV_WIN.ver)||0,tv_mode:!!TVM,device:String(c.device||'Stue-PC').slice(0,40),session_start:haSessIso()},playback:pb,provider:haProv()},extra||{})}
+function haProv(){let p={};try{const pa=provBlocked();p={paused:pa,pause_until:pa?haIso(new Date(provBlockUntil())):null,pause_source:pa?(localStorage.getItem('provSrc')||'local'):null,
+  requests_10m:pv10(PVS.req),rejections_10m:pv10(PVS.rej),errors_10m:pv10(PVS.err),cache_hits_10m:pv10(PVS.hit),queue:PV.q.length,last_status:PVS.last,retry_after_s:PVS.ra,
+  pause_level:+localStorage.getItem('provLvl')||0,chan_check_auto:localStorage.getItem('chkAuto')==='1'}}catch(e){}return p}
 function haUrl(c){return String(c.url).trim().replace(/\/+$/,'')+'/api/webhook/'+encodeURIComponent(String(c.id).trim())}
 async function haPost(msg,keep){const c=haCfg();if(!c)return{ok:false,why:'ikke satt opp'};
   HA.sentAt=Date.now();
@@ -6116,7 +6135,8 @@ function natPlay(c){const P=natPl();if(!P)return false;
 async function netCheck(force){let n=LSget('netInfo',null);if(!force&&n&&Date.now()-n.t<30*60e3)return n;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const g=await (await fetch('https://get.geojs.io/v1/ip/geo.json',{signal:c.signal})).json();clearTimeout(t);
     const org=String(g.organization||'')+' '+String(g.organization_name||'');
-    n={sl:/starlink|spacex|\bAS14593\b/i.test(org),cc:g.country_code||'',land:g.country||'',city:g.city||g.region||'',la:+g.latitude,lo:+g.longitude,org:(g.organization_name||g.organization||'').trim(),t:Date.now()};LSset('netInfo',n)}catch(e){}
+    let ih=null;try{if(g.ip&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('esk-pv|'+g.ip+'|'+(localStorage.getItem('sync_id')||'')));ih=[...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+    n={ih,sl:/starlink|spacex|\bAS14593\b/i.test(org),cc:g.country_code||'',land:g.country||'',city:g.city||g.region||'',la:+g.latitude,lo:+g.longitude,org:(g.organization_name||g.organization||'').trim(),t:Date.now()};LSset('netInfo',n)}catch(e){}
   return n}
 function landNavn(n){try{return n.cc?new Intl.DisplayNames(['nb'],{type:'region'}).of(n.cc):(n.land||'')}catch(e){return n.land||''}}
 function geoNow(){return new Promise(res=>{try{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(async p=>{const o={la:p.coords.latitude,lo:p.coords.longitude,city:'',t:Date.now(),geo:1};
@@ -6431,7 +6451,8 @@ function renderSettings(){
    <p style="margin-top:12px"><b>Datasparing</b> – for begrenset data (f.eks. mobildeling): ingen trailere eller smakebiter som starter av seg selv, mindre bilder og færre kamerabilder. Nå: <b>${dsave()?'på':'av'}</b> (${({'1':'slått på','0':'slått av'})[localStorage.getItem('dsave')]||'av – slå på ved begrenset data'}).</p><button data-act="ds:auto">Automatisk</button> <button data-act="ds:1">På</button> <button data-act="ds:0">Av</button>
    <p style="margin-top:16px"><b>Sted for været</b> – på Starlink kan nettet tro du er et annet sted. Nå: <b>${esc(wxLbl())}</b>.</p><button data-act="wx:search">🔍 Søk sted</button> <button data-act="wx:geo">📍 Bruk posisjonen</button> <button data-act="wx:auto">Automatisk</button>
    <p style="margin-top:16px"><b>Kamera hjemmefra</b> – virker når denne enheten har Tailscale og PC-en hjemme er på. Nå: <b id="setCamSrv">sjekker …</b></p></div>${DESKTOP?haCard():''}
-   <div class="card"><h3>🛡️ Leverandørvern</h3><p>Appen begrenser forespørsler til IPTV-leverandøren, husker programinfo og tar pause ved gjentatte avvisninger (403). Nå: <b>${provBlocked()?esc(provPauseTxt()):'ingen pause'}</b> · avvisninger siste 10 min: <b>${provRecent()}</b>.</p><button data-act="prov:clear">Prøv igjen nå</button></div>
+   <div class="card"><h3>🛡️ Leverandørvern</h3><p>Appen begrenser forespørsler til IPTV-leverandøren, husker programinfo og tar pause ved gjentatte avvisninger (403). Nå: <b>${provBlocked()?esc(provPauseTxt()):'ingen pause'}</b> · avvisninger siste 10 min: <b>${provRecent()}</b>.</p><button data-act="prov:clear">Prøv igjen nå</button>
+   <p style="margin-top:16px"><b>Nattlig kanalsjekk</b> – åpner opptil 15 kanaler kl. 3–5 for å finne døde kanaler. Bruker leverandørens tilkoblinger, derfor av som standard. Nå: <b>${localStorage.getItem('chkAuto')==='1'?'på':'av'}</b>.</p><button data-act="chk:1">På</button> <button data-act="chk:0">Av</button> <button data-act="chk:now">Sjekk kanalene nå</button></div>
    <div class="card"><h3>ℹ️ Om</h3><p class="muted" style="font-size:12px">Sportsbilder fra Wikimedia Commons: Lake Placid 1980 (NOAA, fri), Buckley MMA (US Air Force, fri), Morio (CC BY-SA 3.0), CivArmy (CC BY-SA 4.0), Kergourlay (CC BY-SA 4.0), PattayaPatrol (CC BY-SA 4.0), Letartean (CC BY 3.0).</p><p>Eskedals Univers · server.js ${proxyOn?'<b style="color:var(--ok)">er aktiv</b>':'<b>er ikke aktiv</b> (start start.bat)'}. Bruk bare lovlige kilder du har abonnement på.</p></div>
   </div>`;
   setLayout();
@@ -6543,7 +6564,7 @@ async function loadSeries(c,auto){
 const EPK=()=>K('epseen'),NEWK=()=>K('epnew');
 async function checkNewEps(force){
   try{
-    if(provBlocked())return;if(!force&&Date.now()-(+LSget(K('epchk'),0))<12*3600e3)return;
+    if(provBlocked())return;if(!force&&nowPlaying())return;if(!force&&Date.now()-(+LSget(K('epchk'),0))<12*3600e3)return;
     const list=(DB&&DB.ser||[]).filter(c=>isFav(c)&&c.xt).slice(0,40);if(!list.length)return;
     const seen=LSget(EPK(),{}),nw=LSget(NEWK(),{}),fresh=[];
     for(const c of list){
@@ -6604,7 +6625,9 @@ document.addEventListener('click',e=>{
     else if(v.startsWith('bk:')){backup(v.slice(3))}
     else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
     else if(v.startsWith('ha:')){haSetting(v)}
-    else if(v==='prov:clear'){['provBlock','srcBlock','prov403'].forEach(k=>localStorage.removeItem(k));epgHold=0;toast('Pausen er opphevet');try{renderSettings()}catch(x){}}
+    else if(v==='prov:clear'){['provBlock','srcBlock','prov403','provSrc'].forEach(k=>localStorage.removeItem(k));epgHold=0;provShare(0);toast('Pausen er opphevet');try{renderSettings()}catch(x){}}
+    else if(v==='chk:1'||v==='chk:0'){localStorage.setItem('chkAuto',v==='chk:1'?'1':'0');toast(v==='chk:1'?'Nattlig kanalsjekk på':'Nattlig kanalsjekk av');try{renderSettings()}catch(x){}}
+    else if(v==='chk:now'){if(provBlocked()){toast(provPauseTxt(),6000)}else if(nowPlaying()){toast('Stopp avspillingen først')}else{toast('Sjekker kanalene i bakgrunnen – tar noen minutter',5000);chanCheck(true).then(()=>toast('✓ Kanalsjekk ferdig',4000))}}
     else if(v.startsWith('np:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('natPl');else localStorage.setItem('natPl',m);toast(natPl()?'Innebygd spiller på':natHas()?'Innebygd spiller av':'Krever ny Android-app');try{renderSettings()}catch(x){}}
     else if(v.startsWith('ds:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('dsave');else localStorage.setItem('dsave',m);toast(dsave()?'Datasparing på':'Datasparing av');try{renderSettings()}catch(x){}}
     else if(v==='wx:search'){wxSearch()}
