@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=373;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=374;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3399,7 +3399,7 @@ const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.char
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
 function fsReloadIdle(){if(window.__fsRl)return;window.__fsRl=setInterval(()=>{
-  const busy=mediaBusy()||($('ov')&&$('ov').classList.contains('on'))||document.querySelector('dialog[open]')||(document.visibilityState==='visible'&&Date.now()-fsLastAct<120000);
+  const busy=appBusy()||($('ov')&&$('ov').classList.contains('on'))||document.querySelector('dialog[open]')||(document.visibilityState==='visible'&&Date.now()-fsLastAct<120000);
   if(busy)return;clearInterval(window.__fsRl);try{dlog('fsauto','laster inn nye innstillinger fra andre enheter')}catch(e){}location.reload()},15000)}
 /* hent → flett (3-veis mot forrige synk) → last opp. Endringer gjort lokalt vinner over gamle verdier fra skyen. */
 async function fsAuto(why){
@@ -5263,7 +5263,7 @@ function stat(kind,key,f,n,extra){try{const o=stGet(),b=o[kind],e=b[key]=b[key]|
   clearTimeout(STt);STt=setTimeout(()=>{try{LSset('stats',STm)}catch(_){}},20000)}catch(_){}}
 const todayK=()=>new Date().toISOString().slice(0,10);
 /* v373: noe spiller (TV, film, mpv/VLC, radio/lyd) eller Home Control er åpen → ikke last appen på nytt */
-function mediaBusy(){try{if(nowPlaying())return true}catch(e){}
+function appBusy(){try{if(nowPlaying())return true}catch(e){}
   try{for(const m of document.querySelectorAll('audio,video'))if(!m.paused&&!m.ended&&m.currentTime>0)return true}catch(e){}
   try{if(typeof curView!=='undefined'&&curView==='hc')return true}catch(e){}return false}
 function nowPlaying(){const W=window.IPTV_WIN;
@@ -9052,7 +9052,7 @@ async function checkAppUpdate(manual){
     if(manual){h=h.split('https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.0.8/400.css').join('lib/bebas.css').split('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').join('lib/hls.min.js').split('https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js').join('lib/mpegts.js');localStorage.setItem('remote_html',h);localStorage.setItem('remote_ver',String(rv));toast('Oppdaterer til v'+rv+' …',2500);setTimeout(()=>location.reload(),800);return}
     h=h.split('https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.0.8/400.css').join('lib/bebas.css').split('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').join('lib/hls.min.js').split('https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js').join('lib/mpegts.js');
     localStorage.setItem('remote_html',h);localStorage.setItem('remote_ver',String(rv));
-    const busy=()=>{try{return mediaBusy()||$('ov').classList.contains('on')||($('v-live').classList.contains('playing')&&current)}catch(e){return false}};
+    const busy=()=>{try{return appBusy()||$('ov').classList.contains('on')||($('v-live').classList.contains('playing')&&current)}catch(e){return false}};
     window.__haReason='update';
     if(!busy()){toast('Ny versjon lastet ned – laster appen på nytt om 5 sekunder …',6000);setTimeout(()=>{if(!busy())location.reload()},5500)}
     else toast('Ny versjon er klar – bruk ⟳ øverst (eller start appen på nytt) når du er ferdig å se.',9000);
