@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=371;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=372;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1352,6 +1352,7 @@ body.bigfocus :focus-visible,body.bigfocus .nfrow .rs > *:focus{outline:5px soli
 #aiOut .aires button:focus-visible,#aiOut .aires button:hover{background:#7c3aed;outline:0}
 
 /* v370: Home Control */
+.nfm-b[hidden],#nav button[hidden]{display:none!important}
 .hcico{vertical-align:-.16em;margin-right:2px}
 #v-hc.on{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 140px)}
 .hcbox{max-width:520px;width:100%;text-align:center;padding:34px 28px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 60px -30px #000}
@@ -6152,7 +6153,9 @@ function hcBot(){const t=$('mobTab');if(!document.body.classList.contains('mob')
 const hcEnabled=()=>{const c=hcCfg();return hcCan()&&!!c.url&&c.on!==false};
 var HC={st:'idle',err:'',login:null,test:null,retryN:0,retryT:0,unlocked:0,left:0,fails:0,lockUntil:0,ovl:false,mo:null};
 const HC_ICON='<svg class="hcbig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
-function hcMenu(){const on=hcEnabled();['nfHc','navHc'].forEach(id=>{const b=$(id);if(b)b.hidden=!on})}
+function hcMenu(){const on=hcEnabled();['nfHc','navHc'].forEach(id=>{const b=$(id);if(b)b.hidden=!on});
+  /* Kameraene ligger i Home Control – skjul IP-kamera i menyen når Home Control er på */
+  document.querySelectorAll('#nfM [data-nfk="cams"],#nav [data-v="cams"]').forEach(b=>{b.hidden=on})}
 function hcHB(){return Math.ceil((document.querySelector('header')||{getBoundingClientRect:()=>({bottom:64})}).getBoundingClientRect().bottom)}
 function hcBox(html){const v=$('v-hc');if(v)v.innerHTML='<div class="hcbox">'+html+'</div>'}
 function hcLoading(){hcBox(HC_ICON+'<h2>Home Control</h2><p>Kobler til Home Assistant …</p><div class="hcspin"></div>')}
