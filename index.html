@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=376;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=377;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3394,7 +3394,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -3423,7 +3423,9 @@ async function fsAuto(why){
     if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
     if(localDirty||users||!r||why==='push'||why==='link'){try{await fsPush()}catch(e){try{dlog('fsauto','push feilet: '+(e&&e.message||e))}catch(_){}throw e}}
     fsSnapNow();
-    if(changed.length){try{dlog('fsauto',why+': '+changed.length+' innstillinger fra andre enheter ('+changed.slice(0,6).join(',')+')')}catch(e){}fsReloadIdle()}
+    /* v377: bare endringer som faktisk trenger omstart (ikke anbefalinger/hurtigbuffer) */
+    const needRl=changed.filter(k=>!/^(aiRec:|nfbd|netInfo|srcBlock)/.test(k));
+    if(changed.length){try{dlog('fsauto',why+': '+changed.length+' innstillinger fra andre enheter ('+changed.slice(0,6).join(',')+')')}catch(e){}if(needRl.length)fsReloadIdle()}
     const st=$('syncSta');if(st)st.textContent='Synket '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
   }finally{fsAuto.busy=0}
 }
