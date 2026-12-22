@@ -97,6 +97,20 @@ public class AppLauncherPlugin extends Plugin {
         } catch (Exception e) { return null; }
     }
 
+    /** Appens TV-banner i høyest mulig oppløsning (standardkallet gir en nedskalert utgave på pinner med lav skjermtetthet). */
+    private static Drawable banner(PackageManager pm, String pkg, ApplicationInfo ai) {
+        int res = ai.banner;
+        try {
+            Intent li = pm.getLeanbackLaunchIntentForPackage(pkg);
+            if (li != null && li.getComponent() != null) { int b = pm.getActivityInfo(li.getComponent(), 0).getBannerResource(); if (b != 0) res = b; }
+        } catch (Exception ignored) { }
+        if (res != 0) try {
+            Drawable d = pm.getResourcesForApplication(ai).getDrawableForDensity(res, android.util.DisplayMetrics.DENSITY_XXXHIGH, null);
+            if (d != null) return d;
+        } catch (Exception ignored) { }
+        return pm.getApplicationBanner(ai);
+    }
+
     @PluginMethod
     public void info(PluginCall call) {
         PackageManager pm = getContext().getPackageManager();
@@ -108,7 +122,7 @@ public class AppLauncherPlugin extends Plugin {
                 r.put("installed", true);
                 r.put("pkg", p);
                 r.put("label", String.valueOf(pm.getApplicationLabel(ai)));
-                r.put("banner", toDataUrl(pm.getApplicationBanner(ai), 320, 180));
+                r.put("banner", toDataUrl(banner(pm, p, ai), 480, 270));
                 r.put("icon", toDataUrl(pm.getApplicationIcon(ai), 128, 128));
                 call.resolve(r);
                 return;

@@ -304,4 +304,21 @@ public class NetToolsPlugin extends Plugin {
             default: r.skipValue(); return "";
         }
     }
+
+    /** Bildestørrelse: like stor svart kant på alle sider, i prosent av skjermen (0–5 per side). */
+    @PluginMethod
+    public void inset(final PluginCall call) {
+        final int pct = Math.max(0, Math.min(5, call.getInt("pct", 0)));
+        main.post(() -> {
+            try {
+                WebView w = getBridge().getWebView();
+                android.util.DisplayMetrics m = getContext().getResources().getDisplayMetrics();
+                int x = m.widthPixels * pct / 100, y = m.heightPixels * pct / 100;
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) w.getLayoutParams();
+                lp.setMargins(x, y, x, y); w.setLayoutParams(lp);
+                getActivity().getWindow().getDecorView().setBackgroundColor(Color.BLACK);
+                call.resolve();
+            } catch (Exception e) { call.reject("kunne ikke endre bildestørrelsen"); }
+        });
+    }
 }
