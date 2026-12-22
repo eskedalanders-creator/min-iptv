@@ -1,6 +1,9 @@
 package no.minitv.app;
 
 import android.annotation.SuppressLint;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -50,6 +53,12 @@ public class HomeControlPlugin extends Plugin {
     private OnBackPressedCallback backCb;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable killer = this::destroyView;
+    /* TV: piltastene på fjernkontrollen flytter fokus mellom knappene i dashboardet (endrer ikke Home Assistant) */
+    private static final String NAV_JS = "(function(){if(window.__eskNav)return;window.__eskNav=1;\nvar SEL='button,a[href],input,select,textarea,[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],[role=slider],[role=menuitem],[role=option],[tabindex]:not([tabindex=\"-1\"]),ha-card[clickable],ha-icon-button,mwc-button,ha-button';\nvar cur=null,cache=null,cacheT=0;\nfunction dlg(){var f=null;(function walk(r){if(f)return;var els=r.querySelectorAll('ha-dialog[open],ha-md-dialog[open],mwc-dialog[open],dialog[open],ha-more-info-dialog');for(var i=0;i<els.length;i++){f=els[i]}var all=r.querySelectorAll('*');for(var j=0;j<all.length&&!f;j++){if(all[j].shadowRoot)walk(all[j].shadowRoot)}})(document);return f}\nfunction collect(root){var out=[];(function walk(r){var all=r.querySelectorAll('*');for(var i=0;i<all.length;i++){var el=all[i];try{if(el.matches(SEL))out.push(el)}catch(e){}if(el.shadowRoot)walk(el.shadowRoot)}})(root.shadowRoot||root);if(root!==document&&root.matches&&root.matches(SEL))out.push(root);return out}\nfunction vis(el){var r=el.getBoundingClientRect();if(r.width<6||r.height<6)return null;if(r.bottom<-2000||r.top>innerHeight+4000)return null;if(el.disabled||el.getAttribute('aria-disabled')==='true'||el.getAttribute('aria-hidden')==='true')return null;if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return null;return r}\nfunction cands(){var now=Date.now();if(cache&&now-cacheT<1200)return cache;var d=dlg();var list=collect(d||document),seen={},out=[];for(var i=0;i<list.length;i++){var el=list[i],r=vis(el);if(!r)continue;var k=Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height);if(seen[k])continue;seen[k]=1;out.push({el:el,r:r})}cache=out;cacheT=now;return out}\nfunction mark(el){if(cur&&cur!==el){try{cur.style.outline=cur.__eo||'';cur.style.outlineOffset=cur.__eoo||''}catch(e){}}cur=el;if(!el)return;el.__eo=el.style.outline;el.__eoo=el.style.outlineOffset;el.style.outline='3px solid #8ab4ff';el.style.outlineOffset='2px'}\nfunction go(el){if(!el)return;try{if(!el.hasAttribute('tabindex')&&!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))el.setAttribute('tabindex','-1');el.focus({preventScroll:true})}catch(e){}try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}mark(el);cache=null}\nfunction move(dir){var cs=cands();if(!cs.length)return;var c=cur&&cur.isConnected?cur:null,cr=c?c.getBoundingClientRect():null;\n  if(!cr){var best=null;for(var i=0;i<cs.length;i++){var r=cs[i].r;if(r.top<0||r.top>innerHeight)continue;if(!best||r.top+r.left*0.3<best.r.top+best.r.left*0.3)best=cs[i]}go((best||cs[0]).el);return}\n  var cx=cr.left+cr.width/2,cy=cr.top+cr.height/2,best=null,bs=1e9;\n  for(var j=0;j<cs.length;j++){var o=cs[j];if(o.el===c)continue;var r2=o.r,ox=r2.left+r2.width/2,oy=r2.top+r2.height/2,dx=ox-cx,dy=oy-cy,p,s;\n    if(dir==='r'){if(r2.left<cr.right-4&&dx<=4)continue;p=Math.max(0,r2.left-cr.right);s=Math.abs(dy)}\n    else if(dir==='l'){if(r2.right>cr.left+4&&dx>=-4)continue;p=Math.max(0,cr.left-r2.right);s=Math.abs(dy)}\n    else if(dir==='d'){if(r2.top<cr.bottom-4&&dy<=4)continue;p=Math.max(0,r2.top-cr.bottom);s=Math.abs(dx)}\n    else{if(r2.bottom>cr.top+4&&dy>=-4)continue;p=Math.max(0,cr.top-r2.bottom);s=Math.abs(dx)}\n    var sc=p+s*2.2;if(sc<bs){bs=sc;best=o}}\n  if(best)go(best.el);else if(dir==='u'||dir==='d'){try{scrollBy(0,dir==='d'?innerHeight*0.6:-innerHeight*0.6)}catch(e){}}}\nvar K={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};\naddEventListener('keydown',function(e){var d=K[e.key];\n  if(d){var t=cur;if(t&&(d==='l'||d==='r')&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.getAttribute('role')==='slider'))return;e.preventDefault();e.stopPropagation();move(d);return}\n  if((e.key==='Enter'||e.key===' ')&&cur&&cur.isConnected){if(!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(cur.tagName)){e.preventDefault();e.stopPropagation();try{cur.click()}catch(x){}}}},true);\naddEventListener('click',function(){cache=null},true);\nwindow.__eskBack=function(){var d=dlg();if(!d)return false;try{d.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',keyCode:27,bubbles:true,composed:true}))}catch(e){}try{if(typeof d.close==='function')d.close()}catch(e){}cache=null;cur=null;return true};\n})();";
+
+    private boolean isTv() {
+        try { UiModeManager u = (UiModeManager) getContext().getSystemService(Context.UI_MODE_SERVICE); return u != null && u.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION; } catch (Exception e) { return false; }
+    }
 
     private static String originOf(String u) {
         try {
@@ -180,6 +189,7 @@ public class HomeControlPlugin extends Plugin {
                 if (v != hc || failed) return;
                 if (pendingLogout != null) { doRevoke(); return; }
                 ready = true;
+                if (isTv()) { try { v.evaluateJavascript(NAV_JS, null); } catch (Exception ignored) { } }
                 JSObject o = new JSObject();
                 o.put("login", !isDash(u));
                 emit("ready", o);
@@ -220,6 +230,16 @@ public class HomeControlPlugin extends Plugin {
     }
 
     private void back() {
+        if (hc == null) return;
+        if (isTv()) {
+            final WebView w = hc;
+            w.evaluateJavascript("!!(window.__eskBack&&window.__eskBack())", v -> { if (!"true".equals(v) && hc == w) backNav(); });
+            return;
+        }
+        backNav();
+    }
+
+    private void backNav() {
         if (hc == null) return;
         try {
             WebBackForwardList l = hc.copyBackForwardList();
