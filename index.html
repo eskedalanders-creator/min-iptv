@@ -2536,6 +2536,8 @@ const TVM=(()=>{try{const m=localStorage.getItem('tvmode');if(m==='1')return tru
 if(TVM){document.documentElement.classList.add('tvm');
   try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===4&&/max-width|hover:\s*none/.test(r.media.mediaText))r.media.mediaText='not all'}catch(e){}
   const fit=()=>{const z=Math.max(.5,innerWidth/1440);document.documentElement.style.zoom=String(z);document.documentElement.style.setProperty('--tvh',(innerHeight/z)+'px')};fit();addEventListener('resize',fit)}
+/* TV-pinner med rundt 1 GB minne: bare aktiv kilde i minnet, og bare språk appen likevel viser */
+const LOWMEM=(()=>{try{const m=localStorage.getItem('lowmem');if(m==='1')return true;if(m==='0')return false;return !!(TVM&&navigator.deviceMemory&&navigator.deviceMemory<=1)}catch(e){return false}})();
 const PAGE=TVM?36:300, GPAGE=TVM?18:72;
 /* ---- språk/land ---- */
 const LMAP={sv:'se',swe:'se',da:'dk',dnk:'dk',dan:'dk',nor:'no',nb:'no',nob:'no',usa:'us',gb:'uk',gbr:'uk',en:'uk',eng:'uk'};
@@ -2694,6 +2696,38 @@ const tx=async(mode,fn)=>{const d=await db;return new Promise((res,rej)=>{const 
 const dbAll=()=>tx('readonly',s=>s.getAll());
 const dbPut=o=>tx('readwrite',s=>s.put(o));
 const dbDel=id=>tx('readwrite',s=>s.delete(id));
+/* LOWMEM: tøm lagrede lister for kilder som ikke er i bruk – én om gangen, så minnet aldri må romme alle */
+async function lmStrip(keep){
+  const ids=await tx('readonly',s=>s.getAllKeys());
+  for(const id of ids){if(id===keep)continue;
+    await tx('readwrite',st=>{const q=st.get(id);q.onsuccess=()=>{const o=q.result;if(!o||(!o.data&&!(o.text&&(o.url||o.xt))))return;delete o.data;delete o.text;o.updated=0;st.put(o)}})}
+}
+const NTC=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;
+/* LOWMEM: hent listen strømmende i Android og ta bare imot kategorier/titler som faktisk vises */
+function lmKeepCat(t,cat){const lg=langOf({t:t,name:'',cat});if(!langOk({t,lg,name:'',cat}))return false;if(RX_SCRIPT.test(cat))return false;if(!showAdult&&(t==='live'?RX_ADULT_L:RX_ADULT_V).test(cat))return false;if(noAsia&&t!=='live'&&RXA_CAT.test(cat))return false;return true}
+const LM_MAX={live:5000,vod:7000,ser:3000};
+async function lmList(x,act,t,cats){
+  const kind=t,keep=[],cn={};for(const c of cats){const n=cl(c.category_name);if(lmKeepCat(t,n)){keep.push(String(c.category_id));cn[c.category_id]=n}}
+  const hs=altsFor(x);let last;
+  for(const h of hs){
+    const rows=[],id='c'+Date.now()+Math.random().toString(36).slice(2,6);let hd=null;
+    await provGate();
+    try{
+      hd=await NTC().addListener('catalog',e=>{if(!e||e.id!==id)return;for(const a of JSON.parse(e.rows)){const cat=cn[a[3]]||'Andre',o={t,name:a[1],cat};o.lg=langOf(o);if(!langOk(o))continue;a[3]=cat;rows.push(a)}lmSeenM[id]=(lmSeenM[id]||0)+1});
+      const q=await NTC().catalog({id,kind,cats:keep,url:h+'/player_api.php?username='+encodeURIComponent(x.user)+'&password='+encodeURIComponent(x.pass)+'&action='+act});
+      provNote(q.status,q.retryAfter||'');if(q.status<200||q.status>=300)throw new Error('HTTP '+q.status);
+      for(let i=0;i<100&&lmSeen(id)<q.batches;i++)await new Promise(z=>setTimeout(z,50));
+      try{dlog('lowmem',t+': '+q.total+' hos leverandøren, '+rows.length+' beholdt')}catch(e){}
+      const mx=LM_MAX[t];
+      if(rows.length>mx){const di=t==='vod'?6:t==='ser'?5:-1,pr=a=>{const l=langOf({t,name:a[1],cat:a[3]});return l==='no'?0:(l==='se'||l==='dk')?1:2};
+        const m=rows.map((a,i)=>[pr(a),di<0?i:-(+a[di]||0),a]);m.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return m.slice(0,mx).map(z=>z[2])}
+      return rows;
+    }catch(e){last=e;if(/^HTTP 4/.test(String(e&&e.message)))break}
+    finally{provDone();try{hd&&hd.remove()}catch(e){}}
+  }
+  throw last||new Error('ingen svar');
+}
+const lmSeenM={};const lmSeen=id=>lmSeenM[id]||0;
 
 /* ===================== Proxy (server.js) ===================== */
 const DESKTOP=!!window.IPTV_DESKTOP;
@@ -2883,6 +2917,8 @@ async function seedCheck(){
     localStorage.setItem('seeded','1');await restoreData(t)}catch(e){}
 }
 async function loadSources(){
+  if(LOWMEM){const ks=await tx('readonly',s=>s.getAllKeys());let a=localStorage.getItem('src:'+pid);if(!a||a==='all'||!ks.includes(a)){a=ks[0]||null;if(a)localStorage.setItem('src:'+pid,a)}
+    if(localStorage.getItem('lm_keep')!==String(a)||ks.length>1){await lmStrip(a);localStorage.setItem('lm_keep',String(a))}}
   const all=await dbAll();
   sources=all.filter(s=>s.profile===pid||s.profile==='*');
   activeSrc=localStorage.getItem('src:'+pid);
@@ -2897,9 +2933,10 @@ function renderSources(){
     const dupOf=s.xt&&sources.find(o=>o!==s&&o.xt&&o.xt.user===s.xt.user&&(o.xt.host||'')===(s.xt.host||'')&&(o.id===activeSrc||(sources.indexOf(o)<sources.indexOf(s)&&s.id!==activeSrc)));
     return `<div class="pl"><span>${s.id===activeSrc?'✅ ':''}${esc(s.name)}${s.profile==='*'?' <small>(delt)</small>':''}${dupOf?` <small class="srcdup">samme konto som «${esc(dupOf.name)}» – kan slettes</small>`:''} <small>${n} · oppdatert ${up}</small></span>
     <button data-use="${s.id}">Bruk</button><button data-upd="${s.id}" ${(s.url||s.xt)?'':'disabled'}>Oppdater</button><button class="danger" data-del="${s.id}">Slett</button></div>`}).join(''):'<small>Ingen kilder ennå for denne brukeren.</small>';
-  if(sources.length>1)$('srcList').insertAdjacentHTML('afterbegin',`<div class="pl"><span>${activeSrc==='all'?'✅ ':''}<b>Alle kilder samlet</b> <small>(duplikater fjernes, samme filtre gjelder)</small></span><button data-use="all">Bruk</button><button data-updall="1">Oppdater alle</button></div>`);
+  if(sources.length>1&&!LOWMEM)$('srcList').insertAdjacentHTML('afterbegin',`<div class="pl"><span>${activeSrc==='all'?'✅ ':''}<b>Alle kilder samlet</b> <small>(duplikater fjernes, samme filtre gjelder)</small></span><button data-use="all">Bruk</button><button data-updall="1">Oppdater alle</button></div>`);
 }
 function setActive(id){
+  if(LOWMEM&&id==='all')id=(sources[0]||{}).id||null;
   activeSrc=id;if(id)localStorage.setItem('src:'+pid,id);
   S=id==='all'?(sources[0]||null):(sources.find(x=>x.id===id)||null);
   DB=id==='all'?buildAll():buildItems(S);
@@ -2909,7 +2946,7 @@ function setActive(id){
   const last=localStorage.getItem('last:'+pid);
   if(last&&!current){const c=byKey.get('l:'+last)||DB.live.find(x=>String(x.id)===last);if(c)selectLive(c,false)}
   showView(curView,true);setTimeout(()=>checkNewEps(),5000);
-  if(id!=='all'&&S&&S.xt&&!S.data&&!S.upgraded){S.upgraded=1;dbPut(S);refreshSource(S,true)}
+  if(id!=='all'&&S&&S.xt&&!S.data&&(!S.upgraded||(LOWMEM&&Date.now()-(+localStorage.getItem('lm_try')||0)>10*60000))){if(LOWMEM)localStorage.setItem('lm_try',String(Date.now()));S.upgraded=1;dbPut(S);refreshSource(S,true)}
 }
 function ssta(t,ok){const tp=$('srcTop');if(tp){tp.textContent=t;tp.style.color=ok?'var(--ok)':'#ff7a86'}const s=$('srcStatus');s.textContent=t;s.style.color=ok?'var(--ok)':'#ff7a86';s.style.marginTop='10px';s.style.whiteSpace='pre-wrap'}
 let toastT;
@@ -3008,11 +3045,13 @@ async function fetchAll(x,onP){
     try{
       onP&&onP((doneT.length?'✔ '+doneT.join(' · ')+'\n':'')+'Henter '+label+' …');
       const cats=await xapi(x,catAct);
-      let list;
+      let list,lm=0;
       try{
         if(localStorage.getItem('forcecat')==='1'&&listAct!=='get_live_streams')throw new RangeError('per kategori');
+        if(LOWMEM&&NTC()&&NTC().catalog&&Array.isArray(cats)&&cats.length){lm=1;return await lmList(x,listAct,listAct==='get_live_streams'?'live':listAct==='get_series'?'ser':'vod',cats)}
         list=await xapi(x,listAct);
       }catch(e1){
+        if(lm)throw e1;
         if(!Array.isArray(cats)||!cats.length||/HTTP (403|429)/.test(String(e1&&e1.message)))throw e1;
         /* store svar (f.eks. Capacitor/TV): hent én kategori om gangen */
         const seen=new Set();list=[];const cq=cats.slice();let done=0;
@@ -3052,7 +3091,7 @@ async function refreshSource0(s,quiet){
     const onP=t=>quiet?toast('Oppdaterer kilden: '+t):ssta(t,true);
     let text=null,data=null,warn=[],step='start';
     step='henter';
-    if(s.xt){try{const r=await fetchAllAcc(s,onP);data=r.data;warn=r.warn}catch(e){if(!s.url)throw e;warn.push('Xtream feilet ('+String(e.message).slice(0,160)+'), prøver M3U');s.__xe=String(e.message).slice(0,160)}}
+    if(s.xt){try{const r=await fetchAllAcc(s,onP);data=r.data;warn=r.warn}catch(e){if(!s.url||LOWMEM)throw e;warn.push('Xtream feilet ('+String(e.message).slice(0,160)+'), prøver M3U');s.__xe=String(e.message).slice(0,160)}}
     if(!data&&s.url){try{text=await fetchText(s.url,n=>onP('Henter M3U … '+(n/1048576).toFixed(1)+' MB'))}catch(e){if(s.__xe)e.message+=' (Xtream: '+s.__xe+')';throw e}}
     if(data){s.data=data;delete s.text}else if(text){s.text=text;delete s.data}
     s.updated=Date.now();step='lagrer';
@@ -3119,7 +3158,7 @@ async function autoUpdate(force){
     if(!(s.url||s.xt))continue;
     const k=accK(s);if(seen.has(k))continue;seen.add(k);   /* v362: samme konto lagt inn flere ganger hentes bare én gang */
     if(srcBlocked())break;
-    if(!force&&activeSrc!=='all'&&s.id!==activeSrc)continue;   /* v362: bare kilden som er i bruk oppdateres automatisk */
+    if((!force||LOWMEM)&&activeSrc!=='all'&&s.id!==activeSrc)continue;   /* v362: bare kilden som er i bruk oppdateres automatisk */
     if(!force&&s.updated&&Date.now()-s.updated<24*3600e3)continue;
     if(!force&&(!$('v').paused||!$('ovv').paused))continue;
     await refreshSource(s,true);
@@ -3413,7 +3452,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(lowmem$|lm_|travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));

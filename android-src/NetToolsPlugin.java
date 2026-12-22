@@ -223,4 +223,85 @@ public class NetToolsPlugin extends Plugin {
         if (cb != null) { try { cm().unregisterNetworkCallback(cb); } catch (Exception ignored) { } cb = null; }
         super.handleOnDestroy();
     }
+
+    /** Henter en stor liste strømmende og sender bare valgte kategorier og felter videre i små porsjoner. */
+    @PluginMethod
+    public void catalog(final PluginCall call) {
+        final String url = call.getString("url"), id = call.getString("id"), kind = call.getString("kind", "vod");
+        final java.util.HashSet<String> cats = new java.util.HashSet<>();
+        try { com.getcapacitor.JSArray a = call.getArray("cats"); for (int i = 0; a != null && i < a.length(); i++) cats.add(a.getString(i)); } catch (Exception ignored) { }
+        if (url == null || !url.matches("(?i)^https?://.*")) { call.reject("ugyldig adresse"); return; }
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                c.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20");
+                int st = c.getResponseCode();
+                JSObject res = new JSObject(); res.put("status", st); res.put("retryAfter", c.getHeaderField("Retry-After"));
+                int total = 0, batches = 0;
+                if (st >= 200 && st < 300) {
+                    boolean live = "live".equals(kind), ser = "ser".equals(kind);
+                    org.json.JSONArray out = new org.json.JSONArray();
+                    try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(new java.io.BufferedInputStream(c.getInputStream(), 65536), "UTF-8"))) {
+                        r.setLenient(true);
+                        r.beginArray();
+                        while (r.hasNext()) {
+                            if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                            String sid = "", name = "", logo = "", cat = "", ext = "", rt = "", ad = "", genre = "", rt5 = "";
+                            r.beginObject();
+                            while (r.hasNext()) {
+                                String k = r.nextName();
+                                switch (k) {
+                                    case "stream_id": if (!ser) sid = val(r); else r.skipValue(); break;
+                                    case "series_id": if (ser) sid = val(r); else r.skipValue(); break;
+                                    case "name": name = val(r); break;
+                                    case "stream_icon": if (!ser) logo = val(r); else r.skipValue(); break;
+                                    case "cover": if (ser) logo = val(r); else r.skipValue(); break;
+                                    case "category_id": cat = val(r); break;
+                                    case "container_extension": ext = val(r); break;
+                                    case "rating": rt = val(r); break;
+                                    case "rating_5based": rt5 = val(r); break;
+                                    case "added": if (!ser) ad = val(r); else r.skipValue(); break;
+                                    case "last_modified": if (ser) ad = val(r); else r.skipValue(); break;
+                                    case "genre": genre = val(r); break;
+                                    default: r.skipValue();
+                                }
+                            }
+                            r.endObject();
+                            total++;
+                            if (sid.isEmpty() || !cats.contains(cat)) continue;
+                            if (rt.isEmpty() || rt.equals("0")) rt = rt5;
+                            org.json.JSONArray a = new org.json.JSONArray();
+                            Object nid; try { nid = Long.parseLong(sid); } catch (Exception e) { nid = sid; }
+                            a.put(nid).put(name).put(logo).put(cat);
+                            if (ser) a.put(rt.isEmpty() ? "0" : rt).put(ad.isEmpty() ? "0" : ad).put("").put(genre);
+                            else if (!live) a.put(ext.isEmpty() ? "mp4" : ext).put(rt.isEmpty() ? "0" : rt).put(ad.isEmpty() ? "0" : ad);
+                            out.put(a);
+                            if (out.length() >= 400) { send(id, out); batches++; out = new org.json.JSONArray(); Thread.sleep(25); }
+                        }
+                        r.endArray();
+                    }
+                    if (out.length() > 0) { send(id, out); batches++; }
+                }
+                res.put("total", total); res.put("batches", batches);
+                call.resolve(res);
+            } catch (Throwable e) {
+                /* Aldri ta med adressen i feilen – den inneholder innlogging */
+                call.reject("Nettverksfeil: " + e.getClass().getSimpleName());
+            } finally { if (c != null) c.disconnect(); }
+        }, "esk-katalog").start();
+    }
+
+    private void send(String id, org.json.JSONArray rows) {
+        JSObject o = new JSObject(); o.put("id", id); o.put("rows", rows.toString()); notifyListeners("catalog", o);
+    }
+
+    private static String val(android.util.JsonReader r) throws java.io.IOException {
+        switch (r.peek()) {
+            case STRING: case NUMBER: return r.nextString().replace('\n', ' ').replace('\r', ' ').trim();
+            case BOOLEAN: return String.valueOf(r.nextBoolean());
+            default: r.skipValue(); return "";
+        }
+    }
 }
