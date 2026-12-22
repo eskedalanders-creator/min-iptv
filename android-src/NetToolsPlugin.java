@@ -321,4 +321,39 @@ public class NetToolsPlugin extends Plugin {
             } catch (Exception e) { call.reject("kunne ikke endre bildestørrelsen"); }
         });
     }
+
+    /** Forsiden er klar: fjern oppstartsbildet. */
+    @PluginMethod
+    public void ready(PluginCall call) { MainActivity.hideSplash(); call.resolve(); }
+
+    private java.io.File haFile() { return new java.io.File(getContext().getFilesDir(), "reise-ha.json"); }
+
+    /**
+     * Status til Home Assistant. Adresse og webhook-ID leses fra en privat fil på pinnen og gis aldri til nettsiden eller loggen.
+     * Uten json: bare om det er satt opp. off=true: sletter filen (koble fra).
+     */
+    @PluginMethod
+    public void report(final PluginCall call) {
+        final JSObject r = new JSObject();
+        if (Boolean.TRUE.equals(call.getBoolean("off", false))) { r.put("set", !haFile().delete() && haFile().exists()); call.resolve(r); return; }
+        final String body = call.getString("json");
+        if (!haFile().exists()) { r.put("set", false); call.resolve(r); return; }
+        if (body == null) { r.put("set", true); call.resolve(r); return; }
+        new Thread(() -> {
+            HttpURLConnection c = null; r.put("set", true);
+            try {
+                byte[] b = java.nio.file.Files.readAllBytes(haFile().toPath());
+                org.json.JSONObject o = new org.json.JSONObject(new String(b, "UTF-8"));
+                String u = o.getString("url").replaceAll("/+$", ""), id = o.getString("id");
+                if (!u.startsWith("https://") || !id.matches("[A-Za-z0-9_-]{32,128}")) throw new IllegalStateException();
+                c = (HttpURLConnection) new URL(u + "/api/webhook/" + id).openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setRequestMethod("POST"); c.setDoOutput(true); c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(body.getBytes("UTF-8"));
+                int st = c.getResponseCode(); r.put("status", st); r.put("ok", st >= 200 && st < 300);
+            } catch (Throwable e) { r.put("ok", false); r.put("why", e instanceof java.net.UnknownHostException ? "finner ikke Home Assistant (Tailscale av?)" : "ingen forbindelse"); }
+            finally { if (c != null) c.disconnect(); }
+            call.resolve(r);
+        }, "esk-status").start();
+    }
 }

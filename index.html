@@ -3273,8 +3273,11 @@ function makePlayer(video,msgEl){
 const livePlayer=makePlayer($('v'),$('msg'));
 const vodPlayer=makePlayer($('ovv'),$('ovmsg'));
 let wake=null;
-async function keepAwake(){try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+async function keepAwake(){if(TVL&&!tvlPlaying())return;try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+/* TV-pinne: hold skjermen våken bare mens video spilles, så skjermspareren kan starte */
+function tvlPlaying(){try{return [...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended&&v.readyState>1&&!v.muted)}catch(e){return false}}
+if(TVL)setInterval(()=>{try{if(tvlPlaying()){if(!wake||wake.released)keepAwake()}else if(wake&&!wake.released){wake.release();wake=null}}catch(e){}},20000);
 
 /* ===================== Historikk / fortsett å se ===================== */
 const saveSeen=()=>{try{localStorage.setItem(K('seen'),JSON.stringify([...seen].slice(-4000)))}catch(_){}};
@@ -3956,7 +3959,7 @@ function tvlApps(){if(!TVL)return '';const img=k=>typeof TVIMG!=='undefined'&&TV
     return `<div class="rtva" ${at} tabindex="0" role="button" aria-label="${n}" style="--c:${c}">${img(k)?`<img src="${img(k)}" alt="">`:`<b>${n}</b>`}</div>`};
   return `<section class="rail rtvapps" id="tvlApps"><div class="rh"><h3>Apper</h3></div><div class="rs">${TVL_APPS.map(app).join('')}<div class="rtva" data-go="radio" tabindex="0" role="button" style="--c:#8a4b12"><b>Radio</b></div><div class="rtva" data-go="fav" tabindex="0" role="button" style="--c:#4b3bb0"><b>Min liste</b></div><div class="rtva" data-tvl="net" tabindex="0" role="button" style="--c:#29465e"><b>Nettverk</b><small>Hotell-wifi</small></div></div></section>`}
 function tvlAppsRefresh(){const o=$('tvlApps');if(!o)return;const a=document.activeElement,i=o.contains(a)?[...o.querySelectorAll('.rtva')].indexOf(a):-1;o.outerHTML=tvlApps();if(i>=0){const n=$('tvlApps').querySelectorAll('.rtva')[i];if(n)n.focus({preventScroll:true})}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tvl]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.tvl==='net')netPanel();else if(b.dataset.tvl==='yt'){const y=$('nfYt');if(y)y.click()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tvl]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.tvl==='net')netPanel();else if(b.dataset.tvl==='ts')openTvApp(['com.tailscale.ipn'],'Tailscale');else if(b.dataset.tvl==='yt'){const y=$('nfYt');if(y)y.click()}},true);
 document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key!=='Enter'||!a||!a.classList||!a.classList.contains('rtva')||a.dataset.go)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)a.click()},true);
 const visible=c=>!hidden.has(c.key)&&!c.dup&&langOk(c)&&(showAdult||!c.adult)&&!(noAsia&&c.asia)&&!isPast(c)&&!c.junk;
 const fvis=c=>visible(c)&&!c.adult;
@@ -6248,7 +6251,7 @@ function hcHB(){return Math.ceil((document.querySelector('header')||{getBounding
 function hcBox(html){const v=$('v-hc');if(v)v.innerHTML='<div class="hcbox">'+html+'</div>'}
 function hcLoading(){hcBox(HC_ICON+'<h2>Home Control</h2><p>Kobler til Home Assistant …</p><div class="hcspin"></div>')}
 function hcErrorBox(){const n=HC.retryT?Math.max(1,Math.round((HC.retryT-Date.now())/1000)):0;
-  hcBox(HC_ICON+'<h2>Home Assistant svarer ikke</h2><p>'+esc(HC.err||'Ukjent feil')+'</p><p>Sjekk at Home Assistant er på, og at denne PC-en er koblet til Tailscale eller hjemmenettet.'+(n?' Prøver igjen automatisk om <b id="hcCd">'+n+'</b> s.':'')+'</p><div class="hcbtns"><button class="primary" data-hc="retry">Prøv igjen nå</button><button data-hc="settings">Innstillinger</button></div>')}
+  hcBox(HC_ICON+'<h2>Home Assistant svarer ikke</h2><p>'+esc(HC.err||'Ukjent feil')+'</p><p>'+(TVL?'Åpne Tailscale på pinnen og se at den er tilkoblet.':'Sjekk at Home Assistant er på, og at denne PC-en er koblet til Tailscale eller hjemmenettet.')+''+(n?' Prøver igjen automatisk om <b id="hcCd">'+n+'</b> s.':'')+'</p><div class="hcbtns"><button class="primary" data-hc="retry">Prøv igjen nå</button>'+(TVL?'<button data-tvl="ts">Åpne Tailscale</button>':'')+'<button data-hc="settings">Innstillinger</button></div>')}
 function hcPinBox(msg){hcBox(HC_ICON+'<h2>Home Control er låst</h2><p>'+(msg?esc(msg):'Skriv PIN-koden for å åpne.')+'</p><input id="hcPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><div class="hcbtns"><button class="primary" data-hc="unlock">Lås opp</button></div>');setTimeout(()=>{const i=$('hcPin');if(i)i.focus()},50)}
 async function hcHash(pin,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);
   const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('esk-hc|'+salt),iterations:150000},km,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -6359,15 +6362,32 @@ function tvCard(){if(!ALA)return '';
    <button data-act="tv:auto1">Slå på</button> <button data-act="tv:auto0">Slå av</button> <button data-act="tv:keys">Test fjernkontroll</button>
    <p style="margin-top:14px">Innsovning: <b>${SLP.until?'om '+Math.ceil((SLP.until-Date.now())/60e3)+' min':'av'}</b></p><button data-act="tv:s30">30 min</button> <button data-act="tv:s60">60 min</button> <button data-act="tv:s90">90 min</button> <button data-act="tv:s120">120 min</button> <button data-act="tv:s0">Av</button>
    <p style="margin-top:14px">Reisemodus: <b>${window.TRAVEL?'på':'av'}</b> – tilpasset buffer, gjenopptak etter brudd og nettverkssjekk. <button data-act="tv:net">Åpne nettverk</button></p>
+   <p style="margin-top:14px">Status til Home Assistant: <b id="rtvSt">${rtvTxt()}</b> – bare signal, minne og om noe spilles. <button data-act="tv:ha">Send nå</button> <button data-act="tv:haoff">Koble fra</button></p>
    <p style="margin-top:14px">Bildestørrelse: <b>${100-tvInset()*2} %</b> – gjør bildet mindre hvis TV-en kutter kantene.</p>${[0,1,2,3,4,5].map(i=>`<button data-act="tv:i${i}"${tvInset()===i?' class="primary"':''}>${100-i*2} %</button>`).join(' ')}</div>`}
 /* Bildestørrelse: hele appen krympes likt på alle sider (hotell-TV-er kutter ofte kantene) */
 function tvInset(){return Math.max(0,Math.min(5,+localStorage.getItem('tv_inset')||0))}
 function tvInsetApply(){try{const p=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(TVL&&p&&p.inset)p.inset({pct:tvInset()}).catch(()=>{})}catch(e){}}
 if(TVL)tvInsetApply();
+/* Oppstartsbildet fjernes når forsiden har innhold */
+if(TVL){const t0=Date.now(),iv=setInterval(()=>{const ok=$('nfR')&&$('nfR').querySelector('.rail')||($('dlgSrc')&&$('dlgSrc').open);if(ok||Date.now()-t0>13000){clearInterval(iv);setTimeout(()=>{try{Capacitor.Plugins.NetTools.ready().catch(()=>{})}catch(e){}},400)}},250)}
+/* Status til Home Assistant fra pinnen: bare tekniske tall og «spiller/ikke», aldri titler, adresser, nettnavn eller kontoer */
+var RTV={at:0,ok:null,why:'',set:false,play:null};
+async function rtvReport(force){if(!TVL||document.visibilityState!=='visible'&&!force)return;const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(!P||!P.report)return;
+  const playing=tvlPlaying()||(()=>{try{return !!(rdAud&&!rdAud.paused)}catch(e){return false}})();
+  if(!force&&Date.now()-RTV.at<290e3)return;RTV.at=Date.now();
+  try{const q=await P.report({});RTV.set=!!q.set;if(!q.set)return;let s={};try{s=await P.status()}catch(e){}
+    const mb=b=>b==null?null:Math.round(b/1048576);
+    const m={schema:1,source:'reise-tv',sent:new Date().toISOString(),app:{build:APP_BUILD,test:!!window.ESK_TEST},state:playing?'spiller':'meny',
+      net:{type:s.transport||null,rssi:s.rssi==null?null:s.rssi,ghz:s.freqMHz?(s.freqMHz>4900?5:2.4):null,latency_ms:NQ.lat||null,loss_pct:NQ.loss,quality:({g:'god',y:'middels',r:'dårlig'})[NQ.lvl]||null,down_mbps:NQ.mbps,metered:!!s.metered,starlink:!!((LSget('netInfo',null)||{}).sl)},
+      device:{mem_free_mb:mb(s.memAvail),mem_total_mb:mb(s.memTotal),disk_free_mb:mb(s.diskFree),disk_total_mb:mb(s.diskTotal),app_mem_mb:mb(s.memApp),data_mb:mb((s.rxAll||0)+(s.txAll||0))}};
+    const r=await P.report({json:JSON.stringify(m)});RTV.ok=!!r.ok;RTV.why=r.ok?'':(r.why||('HTTP '+r.status))}catch(e){RTV.ok=false;RTV.why='feil'}
+  const e=$('rtvSt');if(e)e.textContent=rtvTxt()}
+function rtvTxt(){return !RTV.set?'ikke satt opp':RTV.ok===null?'venter':RTV.ok?'sendt kl. '+new Date(RTV.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}):'feilet: '+RTV.why}
+if(TVL){setTimeout(()=>rtvReport(true),40000);setInterval(()=>rtvReport(),60e3)}
 async function tvAutoRefresh(){const e=$('tvAuto');if(!e||!ALA)return;try{const r=await ALA.autostart({});e.textContent=r.on?(r.overlay?'på':'på – men tillatelsen «Vis over andre apper» mangler'):'av'}catch(x){e.textContent='ukjent'}}
 {const rs0=renderSettings;renderSettings=function(){const r=rs0.apply(this,arguments);setTimeout(tvAutoRefresh,60);return r}}
 async function tvSetting(v){{const m=/^tv:i(\d)$/.exec(v);if(m){localStorage.setItem('tv_inset',m[1]);tvInsetApply();setTimeout(()=>{try{renderSettings();const b=document.querySelector('[data-act="tv:i'+m[1]+'"]');if(b)b.focus()}catch(e){}},250);return}}
-  if(v==='tv:keys')return keyTest();if(v==='tv:net')return netPanel();
+  if(v==='tv:ha'){await rtvReport(true);toast('Status: '+rtvTxt(),5000);return}if(v==='tv:haoff'){try{await Capacitor.Plugins.NetTools.report({off:true})}catch(e){}RTV.set=false;RTV.ok=null;renderSettings();toast('Pinnen sender ikke lenger status');return}if(v==='tv:keys')return keyTest();if(v==='tv:net')return netPanel();
   {const m=/^tv:s(\d+)$/.exec(v);if(m){sleepSet(+m[1]);try{renderSettings()}catch(e){}return}}
   if(v==='tv:auto1'||v==='tv:auto0'){try{const r=await ALA.autostart({on:v==='tv:auto1'});toast(r.on?(r.overlay?'Starter automatisk når pinnen starter':'Slått på – tillatelsen «Vis over andre apper» må gis (se veiledningen)'):'Automatisk oppstart er av',6000)}catch(e){toast('Kunne ikke endre')}tvAutoRefresh()}}
 

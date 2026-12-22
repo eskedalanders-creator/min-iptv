@@ -22,6 +22,6 @@ public class BootReceiver extends BroadcastReceiver {
                 app.startActivity(m);
             } catch (Exception ignored) { }
             pr.finish();
-        }, 6000);
+        }, 1500);
     }
 }

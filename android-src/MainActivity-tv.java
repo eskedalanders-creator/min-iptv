@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppLauncherPlugin.class);
         registerPlugin(NetToolsPlugin.class);
         super.onCreate(savedInstanceState);
+        splash();
         /* Går nettsiden tom for minne, bygges den opp igjen i stedet for at hele appen krasjer (maks 3 ganger på 5 min) */
         if (getBridge() != null) getBridge().addWebViewListener(new com.getcapacitor.WebViewListener() {
             @Override
@@ -45,5 +46,34 @@ public class MainActivity extends BridgeActivity {
                     : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
             ActivityCompat.requestPermissions(this, p, 77);
         }
+    }
+
+    private static android.view.View splashView;
+
+    /** Eskedals Univers-bilde over siden til forsiden er klar (eller etter 14 s). */
+    private void splash() {
+        try {
+            int id = getResources().getIdentifier("esk_splash", "drawable", getPackageName());
+            if (id == 0) return;
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565; o.inScaled = false;
+            android.widget.ImageView v = new android.widget.ImageView(this);
+            v.setBackgroundColor(0xFF05060F); v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            v.setImageBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), id, o));
+            addContentView(v, new android.view.ViewGroup.LayoutParams(-1, -1));
+            splashView = v;
+            v.postDelayed(() -> hideSplash(v), 14000);
+        } catch (Exception ignored) { }
+    }
+
+    static void hideSplash() { final android.view.View v = splashView; if (v != null) v.post(() -> hideSplash(v)); }
+
+    private static void hideSplash(final android.view.View v) {
+        if (v.getParent() == null) return;
+        v.animate().alpha(0f).setDuration(350).withEndAction(() -> {
+            if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v);
+            if (v instanceof android.widget.ImageView) ((android.widget.ImageView) v).setImageDrawable(null);
+            if (splashView == v) splashView = null;
+        }).start();
     }
 }
