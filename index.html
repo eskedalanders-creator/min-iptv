@@ -6972,7 +6972,7 @@ document.addEventListener('click',e=>{
     else if(v==='src'){renderSources();$('dlgSrc').showModal()}
     else if(v==='prof'){renderProfiles();$('dlgProf').showModal()}
     else if(v.startsWith('bk:')){backup(v.slice(3))}
-    else if(v.startsWith('tv:')){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
+    else if(/^tv:(auto|0|1)$/.test(v)){const m=v.slice(3);if(m==='auto')localStorage.removeItem('tvmode');else localStorage.setItem('tvmode',m);location.reload()}
     else if(v.startsWith('ha:')){haSetting(v)}
     else if(v.startsWith('hc:')){hcSetting(v)}
     else if(v.startsWith('tv:')&&!/^tv:(auto|0|1)$/.test(v)){tvSetting(v)}
