@@ -4849,6 +4849,8 @@ function go(sp){
   try{showView(v,true)}catch(e){toast('Feil: '+e.message,8000)}
 }
 function appBack(){
+  if($('netP')){netPanelClose();return true}
+  {const kt=$('keyTest');if(kt){const n=Date.now();const a=(kt._b=(kt._b||[]).filter(t=>n-t<1500));a.push(n);if(a.length>=3&&kt._x)kt._x();return true}}
   {const mm=document.getElementById('mobMore');if(mm&&!mm.hidden&&window.mobCloseMore){window.mobCloseMore();return true}}
   if(typeof ytClose==='function'&&ytClose())return true;
   if(window.hMenuOpen&&window.hMenuOpen()){window.hMenuClose();return true}
@@ -6347,7 +6349,7 @@ if(ALA){
 }
 /* Fjernkontroll-test: viser hva hver knapp sender */
 function keyTest(){if($('keyTest'))return;const d=document.createElement('div');d.id='keyTest';d.innerHTML='<h2>Fjernkontroll-test</h2><p>Trykk knappene på fjernkontrollen. Tilbake tre ganger raskt lukker.</p><ol id="ktL"></ol>';document.body.appendChild(d);
-  let backs=[];const h=e=>{e.preventDefault();e.stopImmediatePropagation();const L=$('ktL');if(L){const li=document.createElement('li');li.textContent='key="'+e.key+'"  code="'+e.code+'"  keyCode='+e.keyCode;L.insertBefore(li,L.firstChild);while(L.children.length>12)L.lastChild.remove()}
+  let backs=[];d._x=()=>{removeEventListener('keydown',h,true);d.remove()};const h=e=>{e.preventDefault();e.stopImmediatePropagation();const L=$('ktL');if(L){const li=document.createElement('li');li.textContent='key="'+e.key+'"  code="'+e.code+'"  keyCode='+e.keyCode;L.insertBefore(li,L.firstChild);while(L.children.length>12)L.lastChild.remove()}
     try{dlog('tvkey',e.key+'|'+e.code+'|'+e.keyCode)}catch(x){}
     if(/^(Escape|Backspace|GoBack|BrowserBack)$/.test(e.key)){const n=Date.now();backs=backs.filter(t=>n-t<1500);backs.push(n);if(backs.length>=3){removeEventListener('keydown',h,true);d.remove()}}};
   addEventListener('keydown',h,true)}
@@ -11005,7 +11007,7 @@ html.rtv #v-home .nfr{margin-top:calc(var(--tvh)*-.045)!important;padding:0 0 60
 html.rtv .nfr .rail{margin:0 0 10px!important}
 html.rtv .nfr .rh h3,html.rtv .rail .rh h3{font-size:24px!important;color:#fff!important}
 html.rtv .rh .lk{font-size:18px!important}
-html.rtv .nfr .rs{gap:16px!important;padding:10px 8px 18px!important;margin:0 -8px!important}
+html.rtv .nfr .rs{gap:16px!important;padding:12px 14px 18px!important;margin:0 0 0 -14px!important;scroll-padding:0 14px!important}
 html.rtv .nfc{flex-basis:248px!important;border-radius:10px}
 html.rtv .nfc .nft{font-size:18px!important}
 html.rtv .nfc:focus,html.rtv .rtva:focus,html.rtv .nftop:focus{outline:5px solid #fff!important;outline-offset:2px;transform:scale(1.04)!important;z-index:3}
