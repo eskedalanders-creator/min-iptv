@@ -7509,7 +7509,7 @@ function mProof(x,F,T){const min=60000,t=nrmT(x.t),all=nrmT(x.t+' '+(x.d||'')),r
   return 0}
 const mSure=(c,F)=>{if(!c||!F||F.bad.has(c.key))return false;const [A,B]=mTeams(nrmT(c.lc),F);return A&&B&&!M_RERUN.test(c.name||'')||!!(F.boost&&F.boost[c.key]>=30)};
 /* «Feil kamp»: hopp over kanalen resten av dette søket og prøv den neste */
-function mWrong(){const F=liveFind;if(!F)return;const c=current&&filtered.includes(current)?current:filtered[0];if(c)F.bad.add(c.key);applyFilter();const n=filtered[0];if(n){toast('Prøver '+(n.nm||n.name),2500);selectLive(n,true)}else toast('Ingen flere kanaler å prøve for denne kampen',4500)}
+function mWrong(){const F=liveFind;if(!F)return;const c=current&&filtered.includes(current)?current:filtered[0];if(c){F.bad.add(c.key);try{const e=EPG.get(c.key),n=e&&e.list?epgNow(e.list):null;dlog('kamp','feil kanal: '+F.label+' | '+(c.nm||c.name)+' | guiden sier: '+(n?n.now.t:'ingen info')+' | '+(mSure({...c,key:'_'},F)?'navn':F.boost&&F.boost[c.key]>=30?'guide':'gjettet'))}catch(x){}}applyFilter();const n=filtered[0];if(n){toast('Prøver '+(n.nm||n.name),2500);selectLive(n,true)}else toast('Ingen flere kanaler å prøve for denne kampen',4500)}
 function setFind(a,b,lg,t,st){
   if(st==='post'||(t&&Date.now()>t+170*60000)){toast('Kampen er ferdig – kampkanalene sender ikke lenger',4500);return}
   const ta=teamAl(a),tb=teamAl(b),toks=[...new Set([...ta,...tb])];
