@@ -323,6 +323,21 @@ public class NetToolsPlugin extends Plugin {
     }
 
     /** Forsiden er klar: fjern oppstartsbildet. */
+    /** Fjernstyring via Tailscale (EskFjern). Adresse og kode vises bare på TV-en. */
+    @PluginMethod
+    public void remote(PluginCall call) {
+        Context c = getContext(); JSObject r = new JSObject();
+        try {
+            if (call.getBoolean("off", false)) EskFjern.offFile(c).createNewFile();
+            if (call.getBoolean("on", false)) EskFjern.offFile(c).delete();
+            String en = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
+            r.put("svc", en != null && en.contains(c.getPackageName() + "/")); r.put("on", !EskFjern.offFile(c).exists());
+            java.net.InetAddress a = EskFjern.tsAddr(); r.put("addr", a == null ? "" : a.getHostAddress() + ":" + EskFjern.PORT);
+            r.put("code", EskFjern.cfg(c, call.getBoolean("fresh", false)).optString("code"));
+        } catch (Exception e) { r.put("svc", false); }
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void ready(PluginCall call) { MainActivity.hideSplash(); call.resolve(); }
 
