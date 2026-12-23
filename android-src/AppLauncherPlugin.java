@@ -46,7 +46,12 @@ public class AppLauncherPlugin extends Plugin {
                 @Override
                 public void handleOnBackPressed() {
                     WebView w = getBridge().getWebView();
-                    if (w != null && w.canGoBack()) { w.goBack(); return; }
+                    /* Spør siden direkte: traileren (YouTube) legger egne steg i historikken og «spiste» Tilbake-trykket */
+                    if (w != null) { w.evaluateJavascript("(function(){try{return typeof window.appBack==='function'?(window.appBack()?1:0):-1}catch(e){return -1}})()", v -> { if ("1".equals(v)) return; if ("-1".equals(v) && w.canGoBack()) { w.goBack(); return; } leave(); }); return; }
+                    leave();
+                }
+
+                private void leave() {
                     long n = System.currentTimeMillis();
                     if (n - lastBack < 2000) { lastBack = 0; getActivity().moveTaskToBack(true); }
                     else { lastBack = n; Toast.makeText(getContext(), "Trykk Tilbake én gang til for å gå ut", Toast.LENGTH_SHORT).show(); }

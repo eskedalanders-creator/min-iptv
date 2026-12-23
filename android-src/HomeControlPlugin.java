@@ -122,6 +122,8 @@ public class HomeControlPlugin extends Plugin {
             hc.onResume();
             hc.requestFocus();
         } else {
+            /* Ta ned skjermtastaturet når man går ut av Home Control */
+            try { ((android.view.inputmethod.InputMethodManager) getContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(hc.getWindowToken(), 0); hc.clearFocus(); } catch (Exception ignored) { }
             hc.setVisibility(View.GONE);
             hc.onPause();
             try { getBridge().getWebView().requestFocus(); } catch (Exception ignored) { }

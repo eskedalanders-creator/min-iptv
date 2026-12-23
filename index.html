@@ -5328,7 +5328,7 @@ async function aiRecs(force){if(!AIK()||!DB||!DB.vod)return;const c=LSget(AIRK()
       if(list.length){LSset(AIRK(),{t:Date.now(),n:DB.vod.length+DB.ser.length,list});if(curView==='home')try{nfRows()}catch(_){}}}}
   catch(e){dlog('ai','forslag: '+((e&&e.message)||e))}finally{aiRecs.run=0}}
 function aiRecRow(){const c=LSget(AIRK(),null);if(!c||!c.list)return '';const items=c.list.map(o=>({c:byKey.get(o.id),g:o.g})).filter(x=>x.c&&!isSeen(x.c.key));
-  return items.length>=3?nfRow('✨ Til deg i kveld',items,x=>nfCard(x.c,x.g)):''}
+  return items.length>=3?nfRow((TVL?'':'✨ ')+'Til deg i kveld',items,x=>nfCard(x.c,x.g)):''}
 
 /* Bedre kanalvalg: KI leser TV-guiden når reglene ikke finner kampen sikkert */
 async function aiPickMatch(F,cand){if(!AIK()||!cand.length)return null;
@@ -7827,7 +7827,7 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(i>=0){
       if(k==='ArrowRight'||k==='ArrowLeft'){stop();const b=L[Math.max(0,Math.min(L.length-1,i+(k==='ArrowRight'?1:-1)))];b.focus({preventScroll:true});try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(x){}return}
-      if(k==='ArrowDown'&&curView==='home'&&TVL&&$('rtL')){stop();rthBack();return}
+      if(k==='ArrowDown'&&curView==='home'&&TVL&&$('rtL')){stop();RTH.from='l';rthBack();return}
       if(k==='ArrowDown'&&curView==='home'){const h=document.querySelector('#v-home .uvt.uv-mt');if(h){stop();h.focus({preventScroll:true})}return}
       if(k==='ArrowDown'){const f=firstFocus();if(f){stop();f.focus({preventScroll:false});try{f.scrollIntoView({block:'nearest'})}catch(x){}}return}
       if(k==='ArrowUp'){stop();return}
@@ -11085,7 +11085,7 @@ html.rtv .nfc .nft{font-size:18px!important}
 html.rtv .nfc:focus,html.rtv .rtva:focus,html.rtv .nftop:focus{outline:5px solid #fff!important;outline-offset:2px;transform:scale(1.04)!important;z-index:3}
 html.rtv .rtvc{flex:0 0 248px;width:248px;outline:none!important;background:none!important;cursor:pointer}
 html.rtv .rtvc .rtvi{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1c2036,#10121f)}
-html.rtv .rtvc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+html.rtv .rtvc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 html.rtv .rtvc img.wide,html.rtv .rtvc.bd img{object-fit:cover;object-position:center 25%}
 html.rtv .rtvc .rtvi i{position:absolute;left:0;bottom:0;height:7px;background:#8b6bff}
 html.rtv .rtvc b{display:block;margin-top:9px;font:700 19px/1.2 var(--ff);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -11127,7 +11127,7 @@ html.rtv body :focus{outline-color:var(--accent)!important}html.rtv body .rtq.rt
 .rtq:focus{background:var(--accent)!important}.rtq:focus,.rtq:focus b,.rtq:focus span,.rtq:focus em{color:var(--onacc)!important}.rtq:focus>i{background:rgba(0,0,0,.22)}.rtq:focus u{background:var(--onacc)}
 .rtin{position:absolute;z-index:2;left:580px;bottom:calc(var(--tvh)*.369);width:530px;display:grid;gap:7px;pointer-events:none}.rtin h2{margin:0;font:700 40px/1.06 var(--ff);letter-spacing:-.015em;color:#fff;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rtin div{font:550 16px/1.35 var(--ff);color:#cbc8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtin p{margin:0;font:500 17px/1.42 var(--ff);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rtin p:empty{display:none}
 .rtlv{color:#ff6d66;font:650 16px/1.2 var(--ff);display:flex;align-items:center;gap:7px}.rtlv::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4a43}
-.rtc{position:absolute;left:580px;top:66.5%;width:532px}.rtcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:12px}html.rtv .rtcs .rtvc{width:auto;flex:none}html.rtv .rtcs .rtvc img{object-fit:cover!important;object-position:50% 30%}html.rtv dialog:focus,html.rtv dialog div:focus:not([data-k]):not([role=button]){background-color:transparent!important;outline:none!important}html.rtv dialog{background-color:#15141d!important}
+.rtc{position:absolute;left:580px;top:66.5%;width:532px}.rtcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:12px}html.rtv .rtcs .rtvc{width:auto;flex:none}html.rtv .rtcs .rtvc img{object-fit:cover!important;object-position:50% 30%}html.rtv dialog:focus,html.rtv dialog div:focus:not([data-k]):not([role=button]){background-color:transparent!important;outline:none!important}html.rtv dialog{background-color:#15141d!important}html.rtv .dx-dlg{background:#0d0c13!important}html.rtv .dx-dlg button:focus,html.rtv .dx-dlg button.primary:focus{background:var(--accent)!important;color:var(--onacc)!important;outline:none!important;box-shadow:none!important}html.rtv .dx-dlg button.primary:not(:focus){background:var(--rs2)!important;color:#fff!important}
 html.rtv .rtcs .rtvc b{font-size:16px;margin-top:9px;font-weight:600}html.rtv .rtcs .rtvc small{font-size:14px}
 html.rtv #v-home .rth .nfr{position:absolute!important;left:0;right:0;top:56%;bottom:0;margin:0!important;padding:0 0 300px 58px!important;overflow:hidden!important;background:none!important;transform:translateY(calc(var(--tvh)*.385));transition:transform .26s cubic-bezier(.2,.7,.2,1)}
 html.rtv .rth .nfr{z-index:2}html.rtv .rth .nfrt{display:none}html.rtv .rth .nftop:focus{border-radius:10px;outline-offset:3px!important}html.rtv .tvr{border-radius:12px}html.rtv .tvr:focus{background:var(--accent)!important;box-shadow:none!important}html.rtv .tvr:focus,html.rtv .tvr:focus *{color:var(--onacc)!important}html.rtv .tvr .lcp .lpb{border:0;height:4px;width:110px}html.rtv .tvr .lcp .lpb i{background:var(--accent)}html.rtv .tvr:focus .lcp .lpb i{background:var(--onacc)}html.rtv .tvr:focus .tvstar{background:rgba(0,0,0,.14)}html.rtv .tvempty{padding:16px 20px;text-align:left}html.rtv .tvi-now span{color:var(--accent);letter-spacing:0;font-size:14px}html.rtv .tvi-now em{background:var(--accent)!important}html.rtv header .nfm .nfm-srch{display:inline-flex!important;align-items:center;gap:6px}
