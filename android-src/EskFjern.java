@@ -245,7 +245,8 @@ public class EskFjern extends AccessibilityService {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             android.accessibilityservice.InputMethod im = getInputMethod();
             android.accessibilityservice.InputMethod.AccessibilityInputConnection ic = im == null ? null : im.getCurrentInputConnection();
-            if (ic != null && im.getCurrentInputStarted()) { ic.commitText(t, 1, null); return true; }
+            android.view.inputmethod.EditorInfo ei = im == null ? null : im.getCurrentInputEditorInfo();
+            if (ic != null && im.getCurrentInputStarted() && ei != null && ei.inputType != 0) { ic.commitText(t, 1, null); return true; }
         }
         AccessibilityNodeInfo r = getRootInActiveWindow(), f = r == null ? null : r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
         if (f == null || !f.isEditable()) return false;
