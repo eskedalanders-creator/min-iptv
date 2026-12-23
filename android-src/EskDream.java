@@ -57,7 +57,7 @@ public class EskDream extends DreamService {
         setInteractive(false); setFullscreen(true);
         FrameLayout root = new FrameLayout(this); root.setBackgroundColor(Color.BLACK);
         ImageView bg = new ImageView(this); bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        BitmapFactory.Options o = new BitmapFactory.Options(); o.inPreferredConfig = Bitmap.Config.RGB_565; o.inScaled = false;
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inScaled = false;
         bg.setImageBitmap(BitmapFactory.decodeResource(getResources(), getResources().getIdentifier("esk_space", "drawable", getPackageName()), o));
         bg.setAlpha(.8f);
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));

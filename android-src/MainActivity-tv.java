@@ -50,19 +50,31 @@ public class MainActivity extends BridgeActivity {
 
     private static android.view.View splashView;
 
-    /** Eskedals Univers-bilde over siden til forsiden er klar (eller etter 14 s). */
+    /** Oppstart: rombildet glir rolig nærmere mens merket toner frem. Vises til forsiden er klar (eller etter 14 s). */
     private void splash() {
         try {
-            int id = getResources().getIdentifier("esk_splash", "drawable", getPackageName());
-            if (id == 0) return;
+            int bg = getResources().getIdentifier("esk_space", "drawable", getPackageName()), mk = getResources().getIdentifier("esk_merke", "drawable", getPackageName());
+            if (bg == 0 || mk == 0) return;
+            final boolean low = ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-            o.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565; o.inScaled = false;
-            android.widget.ImageView v = new android.widget.ImageView(this);
-            v.setBackgroundColor(0xFF05060F); v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            v.setImageBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), id, o));
-            addContentView(v, new android.view.ViewGroup.LayoutParams(-1, -1));
-            splashView = v;
-            v.postDelayed(() -> hideSplash(v), 14000);
+            o.inScaled = false; if (low) o.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+            android.widget.FrameLayout f = new android.widget.FrameLayout(this); f.setBackgroundColor(0xFF020207);
+            android.widget.ImageView a = new android.widget.ImageView(this), m = new android.widget.ImageView(this);
+            a.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP); a.setImageBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), bg, o));
+            android.graphics.BitmapFactory.Options q = new android.graphics.BitmapFactory.Options(); q.inScaled = false;
+            m.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER); m.setImageBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), mk, q));
+            android.util.DisplayMetrics d = getResources().getDisplayMetrics(); float k = d.widthPixels / 1920f;
+            android.widget.FrameLayout.LayoutParams p = new android.widget.FrameLayout.LayoutParams(Math.round(800 * k), Math.round(460 * k), android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL); p.topMargin = Math.round(230 * k);
+            f.addView(a, new android.widget.FrameLayout.LayoutParams(-1, -1)); f.addView(m, p);
+            addContentView(f, new android.view.ViewGroup.LayoutParams(-1, -1));
+            a.setAlpha(0f); a.setScaleX(1.10f); a.setScaleY(1.10f); m.setAlpha(0f); m.setTranslationY(24 * k);
+            android.view.animation.Interpolator ease = new android.view.animation.DecelerateInterpolator(1.6f);
+            a.animate().alpha(1f).setDuration(700).start();
+            android.animation.ObjectAnimator zx = android.animation.ObjectAnimator.ofFloat(a, "scaleX", 1.10f, 1f), zy = android.animation.ObjectAnimator.ofFloat(a, "scaleY", 1.10f, 1f);
+            android.animation.AnimatorSet z = new android.animation.AnimatorSet(); z.playTogether(zx, zy); z.setDuration(9000); z.setInterpolator(ease); z.start();
+            m.animate().alpha(1f).translationY(0f).setStartDelay(350).setDuration(1100).setInterpolator(ease).start();
+            splashView = f;
+            f.postDelayed(() -> hideSplash(f), 14000);
         } catch (Exception ignored) { }
     }
 
@@ -72,7 +84,7 @@ public class MainActivity extends BridgeActivity {
         if (v.getParent() == null) return;
         v.animate().alpha(0f).setDuration(350).withEndAction(() -> {
             if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v);
-            if (v instanceof android.widget.ImageView) ((android.widget.ImageView) v).setImageDrawable(null);
+            if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) if (((android.view.ViewGroup) v).getChildAt(i) instanceof android.widget.ImageView) ((android.widget.ImageView) ((android.view.ViewGroup) v).getChildAt(i)).setImageDrawable(null);
             if (splashView == v) splashView = null;
         }).start();
     }
