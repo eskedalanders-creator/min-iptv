@@ -186,10 +186,11 @@ public class EskFjern extends AccessibilityService {
 
     /* ---------- Handlinger ---------- */
     private boolean awake() { return ((PowerManager) getSystemService(POWER_SERVICE)).isInteractive(); }
-    @SuppressWarnings("deprecation")
     private boolean wake() {
-        PowerManager.WakeLock w = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "esk:fjern");
-        w.acquire(3000); return true;
+        if (awake()) return true;
+        startActivity(new Intent(this, EskVekk.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        for (int i = 0; i < 20 && !awake(); i++) sleep(150);
+        return awake();
     }
     private boolean media(int code) {
         AudioManager m = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -239,7 +240,13 @@ public class EskFjern extends AccessibilityService {
         } catch (Exception e) { return false; }
     }
 
+    /** Skriver i feltet som er valgt på TV-en (samme vei som et tastatur, virker også i nettsider). */
     private boolean type(String t) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.accessibilityservice.InputMethod im = getInputMethod();
+            android.accessibilityservice.InputMethod.AccessibilityInputConnection ic = im == null ? null : im.getCurrentInputConnection();
+            if (ic != null && im.getCurrentInputStarted()) { ic.commitText(t, 1, null); return true; }
+        }
         AccessibilityNodeInfo r = getRootInActiveWindow(), f = r == null ? null : r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
         if (f == null || !f.isEditable()) return false;
         Bundle b = new Bundle(); b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, t);
