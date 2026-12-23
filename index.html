@@ -5755,7 +5755,7 @@ function applyFilter(){
     if(g&&c.cat!==g)return false;
     if(rx&&!rx.test(c.lc))return false;
     if(liveProv>=0&&c.pv!==liveProv)return false;
-    if(liveFind){const L=liveFind,f=nrmT(c.lc),A=hasT(f,L.ta),B=hasT(f,L.tb);c._fm=(A||B)?1:0;if(A&&B)c._fm=10;else if(!(A||B)&&otherMatch(c.lc,L))return false;else if(L.rx&&(c.no||c.lg==='no')&&!isEvtCh(c)&&L.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(L.boost){const bz=L.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(L.only&&!L.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
+    if(liveFind){const L=liveFind;if(L.bad.has(c.key))return false;const f=nrmT(c.lc),[A,B]=mTeams(f,L);c._fm=(A||B)?1:0;if(A&&B)c._fm=10;else if(!(A||B)&&otherMatch(c.lc,L))return false;else if(L.rx&&(c.no||c.lg==='no')&&!isEvtCh(c)&&L.rx.test(c.lc))c._fm=Math.max(c._fm,5)+(/\b1\b|main|premium|\bhd\b/i.test(c.lc)?.5:0);if(L.boost){const bz=L.boost[c.key];if(bz<0&&c._fm<10)return false;if(bz>0)c._fm+=bz}if(L.only&&!L.only.has(c.key)&&c._fm<10)return false;if(!c._fm)return false}
     return true;
   };
   const tvMode=!Q&&!g&&!rx&&liveProv<0&&!liveFind&&!showHidden&&typeof tvList==='function'&&KG_IDS.has(liveTab);
@@ -5765,7 +5765,7 @@ function applyFilter(){
     {const nord=c=>c.no||['no','se','dk'].includes(c.lg)||/\b(no|nor|norge|norway)\b/i.test(c.name||'');if(arr.some(nord)){for(let i=arr.length-1;i>=0;i--)if(!nord(arr[i]))arr.splice(i,1)}}
     if(liveFind.guess&&arr.length>6)arr.length=6}
   $('v-live').classList.toggle('finding',!!liveFind);
-  $('findBar').innerHTML=liveFind?`<span>Kanaler for <b>${esc(liveFind.label)}</b></span><button class="chip" id="findX">✕ Fjern filter</button>`:'';
+  $('findBar').innerHTML=liveFind?`<span><b>${esc(liveFind.label)}</b> · ${liveFind.busy&&!liveFind.sure?'leter i programguiden …':liveFind.sure?arr.length+(arr.length===1?' kanal viser kampen':' kanaler viser kampen'):arr.length?'ingen kanal er bekreftet. Disse kan ha kampen':'fant ingen kanal ennå'}</span>${arr.length?'<button class="chip" id="findBad">Feil kamp – prøv neste</button>':''}<button class="chip" id="findX">✕ Fjern filter</button>`:'';if(liveFind&&$('findBad'))$('findBad').onclick=mWrong;
   if(liveFind)$('findX').onclick=()=>{liveFind=null;applyFilter()};
   if(!liveFind&&!tvMode)arr.sort((a,b)=>(liveTab==='fb'?(b.no-a.no):0)||((a.pv<0?999:a.pv)-(b.pv<0?999:b.pv))||COLL.compare(a.cat,b.cat)||COLL.compare(a.nm,b.nm));
   gCount=new Map();for(const c of arr){const g=gLab(c);gCount.set(g,(gCount.get(g)||0)+1)}lastG=null;
@@ -7467,7 +7467,9 @@ const nrmT=s=>' '+foldS(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const hasT=(txt,l)=>!!(l&&l.length&&l.some(p=>txt.includes(' '+p+' ')));
 const AMBIG=new Set('manchester united city west athletic sporting borussia olympique dynamo sheffield queens park rangers real inter paris saint hotspur town county rovers wanderers albion'.split(' '));
 const TEAM_AL=[['manchester united','man united','man utd','manchester utd','mufc','man u'],['manchester city','man city','mcfc'],['crystal palace','c palace','palace','cpfc'],['tottenham','tottenham hotspur','spurs'],['wolverhampton','wolves'],['nottingham forest','nottm forest','nott m forest','notts forest','n forest'],['west ham','west ham united'],['west brom','west bromwich','west bromwich albion','wba'],['sheffield united','sheff utd','sheffield utd'],['sheffield wednesday','sheff wed'],['queens park rangers','qpr'],['brighton','brighton hove albion'],['newcastle','newcastle united'],['leeds','leeds united'],['leicester','leicester city'],['ipswich','ipswich town'],['bournemouth','afc bournemouth'],['aston villa','villa'],['bayern','bayern munchen','bayern munich','fc bayern'],['dortmund','borussia dortmund','bvb'],['monchengladbach','gladbach','m gladbach'],['leverkusen','bayer leverkusen'],['psg','paris saint germain','paris sg','paris st germain'],['atletico madrid','atletico','atleti','atl madrid'],['real madrid'],['inter','inter milan','internazionale'],['ac milan','milan'],['bodo glimt','bodo','glimt'],['rosenborg','rbk'],['brann','sk brann'],['molde'],['mainz','mainz 05'],['freiburg','sc freiburg']];
-function teamAl(n){const k=nrmT(n).trim(),o=new Set();if(k&&k.length>2)o.add(k);
+/* Landslag: ESPN bruker engelske navn, norske programguider norske */
+const LAND_AL=[['norway','norge'],['sweden','sverige'],['denmark','danmark'],['germany','tyskland'],['spain','spania'],['france','frankrike'],['italy','italia'],['netherlands','nederland','holland'],['belgium','belgia'],['switzerland','sveits'],['austria','osterrike'],['poland','polen'],['croatia','kroatia'],['greece','hellas'],['turkey','tyrkia','turkiye'],['scotland','skottland'],['ireland','irland','republic of ireland'],['northern ireland','nord irland'],['iceland','island'],['czechia','tsjekkia','czech republic'],['hungary','ungarn'],['israel'],['moldova'],['estonia','estland'],['slovenia'],['serbia'],['ukraine','ukraina'],['england'],['wales'],['portugal'],['brazil','brasil'],['argentina'],['finland'],['romania']];
+function teamAl(n){const kn=nrmT(n).trim(),land=LAND_AL.find(g=>g.includes(kn));if(land)return [...land];const k=nrmT(n).trim(),o=new Set();if(k&&k.length>2)o.add(k);
   const x=k.replace(/\bman\b/g,'manchester').replace(/\butd\b/g,'united');if(x!==k)o.add(x);
   for(const g of TEAM_AL)if(g.some(a=>a===k||a===x||(' '+k+' ').includes(' '+a+' ')&&a.length>=6))g.forEach(a=>o.add(a));
   teamTok(n).filter(w=>!AMBIG.has(w)).forEach(w=>o.add(w));
@@ -7490,17 +7492,36 @@ function noRights(lg,a,b){const t=(lg||'')+' '+a+' '+b;
   if(/eliteserien|obos|norsk cup|nm[- ]?cup|toppserien/i.test(t))return /tv ?2 ?(sport|direkte|play)|tv2 ?sport/i;
   if(/la ?liga|serie a|ligue|fa cup|carabao|efl/i.test(t))return /viaplay|\bv ?sport|viasport|tv ?2 ?sport/i;
   return /viaplay|\bv ?sport|viasport|tv ?2 ?sport/i}
+/* v378: bevis for at et program er selve kampen. 30 = begge lag og riktig tid, 18 = trolig, 14 = begge lag men klokkeslettet spriker, -1 = noe annet går da */
+const M_RERUN=/\breprise|\breplay|\brerun|h[øo]ydepunkt|highlights?|oppsummering|sammendrag|\bclassic|klassiker|\bmagasin|\bdelayed|\bopptak|\(r\)|review\b/i,M_STUDIO=/\bstudio\b|oppvarming|pre-?match|build-?up|forhåndssnakk|etterstudio/i,M_SUB=/kvinne|women|\bdame|toppserien|\bwsl\b|\bu ?-?(17|18|19|20|21|23)\b|ungdom|youth/i;
+const M_FB=/fotball|football|soccer|champions|europa|conference|liga|league|serie a|cup|landskamp|eliteserien|premier/i;
+const mWeak=n=>nrmT(n).replace(/ internazionale /,' inter ').trim().split(' ').filter(w=>['inter','sporting','milan','athletic','olympique','dynamo','rangers','albion','wanderers'].includes(w));
+function mTeams(txt,F){let A=hasT(txt,F.ta),B=hasT(txt,F.tb);if(A&&!B&&F.wb&&hasT(txt,F.wb))B=true;if(B&&!A&&F.wa&&hasT(txt,F.wa))A=true;return [A,B]}
+function mProof(x,F,T){const min=60000,t=nrmT(x.t),all=nrmT(x.t+' '+(x.d||'')),raw=x.t+' '+(x.d||'');
+  const cover=F.t?x.s<=T+20*min&&x.e>=T+50*min:x.s<=T&&x.e>T;
+  const [A,B]=mTeams(all,F),[tA,tB]=mTeams(t,F);const wrongSide=M_SUB.test(x.t)!==M_SUB.test(F.sub||'');
+  if(M_RERUN.test(x.t)||/\breprise\b|\(r\)/i.test(raw))return cover?-1:0;
+  if(A&&B&&!wrongSide){if(cover)return M_STUDIO.test(x.t)?18:30;return F.t&&Math.abs(x.s-T)<=130*min&&!M_STUDIO.test(x.t)?14:0}
+  if(!cover)return 0;
+  if(A&&B&&wrongSide)return -1;
+  if((tA||tB)&&!F.land&&!wrongSide&&M_FB.test(raw)&&!otherMatch('fotball '+x.t,{ta:tA?F.ta:[],tb:tB?F.tb:[]})&&!/\s(-|–|—|v|vs\.?)\s/.test(x.t))return 18;
+  if(OTHER_SPORT.test(x.t)||/\S\s+(-|–|—|v|vs\.?)\s+\S/.test(x.t)&&M_FB.test(raw))return -1;
+  return 0}
+const mSure=(c,F)=>{if(!c||!F||F.bad.has(c.key))return false;const [A,B]=mTeams(nrmT(c.lc),F);return A&&B&&!M_RERUN.test(c.name||'')||!!(F.boost&&F.boost[c.key]>=30)};
+/* «Feil kamp»: hopp over kanalen resten av dette søket og prøv den neste */
+function mWrong(){const F=liveFind;if(!F)return;const c=current&&filtered.includes(current)?current:filtered[0];if(c)F.bad.add(c.key);applyFilter();const n=filtered[0];if(n){toast('Prøver '+(n.nm||n.name),2500);selectLive(n,true)}else toast('Ingen flere kanaler å prøve for denne kampen',4500)}
 function setFind(a,b,lg,t,st){
   if(st==='post'||(t&&Date.now()>t+170*60000)){toast('Kampen er ferdig – kampkanalene sender ikke lenger',4500);return}
   const ta=teamAl(a),tb=teamAl(b),toks=[...new Set([...ta,...tb])];
-  const F={label:a+' – '+b,toks,ta,tb,rx:noRights(lg,a,b),t:t||0,boost:null,guess:true};
+  const F={label:a+' – '+b,toks,ta,tb,wa:mWeak(a),wb:mWeak(b),sub:a+' '+b+' '+(lg||''),land:LAND_AL.some(g=>g.includes(nrmT(a).trim())),bad:new Set(),rx:noRights(lg,a,b),t:t||0,boost:null,guess:true,busy:true};
   goLive({tab:'all',find:F});$('q').value='';
   /* v289: let først i programguiden – spill bare av når vi vet hvor kampen går (maks 7 s venting) */
   toast('Leter etter kampen i programguiden …',2500);
   /* v302: start aldri en tilfeldig PPV-/eventkanal. Spill av før søket er ferdig bare når kanalnavnet viser begge lagene. */
-  let played=false;const fb=setTimeout(()=>{const top=filtered[0];if(liveFind===F&&!played&&top&&top._fm>=10){played=true;selectLive(top,true)}},7000);
+  let played=false;const fb=setTimeout(()=>{const top=filtered[0];if(liveFind===F&&!played&&mSure(top,F)){played=true;selectLive(top,true)}},7000);
   findRefine(F).then(()=>{clearTimeout(fb);if(liveFind!==F)return;const top=filtered[0];if(!top||(played&&current===top))return;
-    if(F.only||!isEvtCh(top)){played=true;selectLive(top,true)}else toast('Fant ikke kampen sikkert – velg kanal i listen',4500)}).catch(()=>{clearTimeout(fb)});
+    /* v378: start aldri en kanal som bare er gjettet ut fra rettighetene */
+    if(mSure(top,F)){played=true;selectLive(top,true)}}).catch(()=>{clearTimeout(fb)}).then(()=>{F.busy=false;if(liveFind===F)applyFilter()});
 }
 /* v287: let i programguiden (EPG) etter kampen – riktig kanal først, kanaler med annen sport (håndball osv.) tas bort */
 const OTHER_SPORT=/h[aå]ndball|handball|golf|tennis|ishockey|hockey|\bnhl\b|sykkel|cycling|alpint|langrenn|skiskyting|hopp|biathlon|darts|boksing|boxing|\bufc\b|\bmma\b|formel|formula|motogp|nascar|\bnfl\b|\bnba\b|basket|volleyball|snooker|bandy|friidrett|athletics|curling|rally|speedway|trav|galopp/i;
@@ -7513,28 +7534,22 @@ async function findRefine(F){
   const pool=DB.live.filter(c=>visible(c)&&!c.dup&&((c.no||c.lg==='no')&&sportish(c)||isEvtCh(c)&&/viaplay|v ?sport|tv ?2|\bno\b|nordic/i.test(c.lc))).sort((x,y)=>pri(y)-pri(x));
   const cand=[...new Set([...filtered.slice(0,24),...pool.slice(0,80)])].slice(0,100);
   window.__epgPar=8;
-  const boost={},has=(txt,tk)=>hasT(txt,tk);
-  await Promise.all(cand.map(c=>epgGet(c).then(l=>{
-    const near=(l||[]).filter(x=>x.e>lo&&x.s<hi);if(!near.length)return;
-    let best=0,other=false;
-    for(const x of near){const txt=nrmT(x.t+' '+(x.d||''));const A=has(txt,F.ta),B=has(txt,F.tb);
-      if(A&&B)best=Math.max(best,30);else if((A||B)&&/fotball|football|soccer|champions|europa|conference|liga|league|cup|vm|em\b|landskamp/i.test(txt))best=Math.max(best,18);else if(A||B)best=Math.max(best,8);
-      else if(x.s<=T+15*60000&&x.e>=T&&(OTHER_SPORT.test(x.t)||otherMatch(x.t,F)))other=true}
-    if(best)boost[c.key]=best;else if(other)boost[c.key]=-1;
-  }).catch(()=>{})));
+  const boost={},look=l=>Promise.all(l.map(c=>epgGet(c).then(l=>{
+    let best=0,other=false;for(const x of (l||[])){if(x.e<=lo||x.s>=hi)continue;const v=mProof(x,F,T);if(v>best)best=v;else if(v<0)other=true}
+    if(best)boost[c.key]=best;else if(other)boost[c.key]=-1}).catch(()=>{})));
+  await look(cand);
+  const sure=()=>Object.values(boost).some(v=>v>=30)||DB.live.some(c=>visible(c)&&mSure(c,F));
+  /* Ingen norsk kanal er bekreftet: se også på svenske, danske og britiske sportskanaler */
+  if(!sure()&&liveFind===F){const seen=new Set(cand.map(c=>c.key));window.__epgPar=5;await look(DB.live.filter(c=>visible(c)&&!c.dup&&!seen.has(c.key)&&['se','dk','uk'].includes(tvCountry(c))&&/sport|tv ?4|viaplay|c ?more/i.test(c.lc||'')).slice(0,40))}
   window.__epgPar=2;
   if(liveFind!==F||curView!=='live')return;
   if(AIK()&&!Object.values(boost).some(v=>v>=18)){const ids=await aiPickMatch(F,cand.filter(c=>boost[c.key]!==-1).slice(0,30));
-    if(liveFind!==F||curView!=='live')return;if(ids&&ids.length)ids.forEach((k,i)=>{boost[k]=40-i})}
+    if(liveFind!==F||curView!=='live')return;if(ids&&ids.length)ids.forEach((k,i)=>{if(!(boost[k]>12))boost[k]=12-i})}
   F.boost=boost;
-  /* bare kanaler der programguiden (eller kanalnavnet) viser kampen */
-  const ok=new Set(Object.keys(boost).filter(k=>boost[k]>=8));
-  F.only=ok.size?ok:null;F.guess=!ok.size;
+  /* bekreftede kanaler alene når de finnes, ellers de som trolig har kampen */
+  const isSure=sure(),ok=new Set(Object.keys(boost).filter(k=>boost[k]>=(isSure?30:9)));if(isSure)for(const c of DB.live)if(visible(c)&&mSure(c,F))ok.add(c.key);
+  F.only=ok.size?ok:null;F.sure=isSure;F.guess=!ok.size;
   applyFilter();
-  const top=filtered[0];
-  if(F.only&&top)toast('Kampen går på '+filtered.length+' '+(filtered.length===1?'kanal':'kanaler')+' · spiller '+(top.nm||top.name),4000);
-  else if(!filtered.length)toast('Fant ikke kampen i programguiden ennå – prøv nærmere kampstart',4500);
-  else toast('Kampen står ikke i programguiden – viser de mest sannsynlige kanalene',4000);
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-back]')){goBack();return}
@@ -7812,6 +7827,7 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(i>=0){
       if(k==='ArrowRight'||k==='ArrowLeft'){stop();const b=L[Math.max(0,Math.min(L.length-1,i+(k==='ArrowRight'?1:-1)))];b.focus({preventScroll:true});try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(x){}return}
+      if(k==='ArrowDown'&&curView==='home'&&TVL&&$('rtL')){stop();rthBack();return}
       if(k==='ArrowDown'&&curView==='home'){const h=document.querySelector('#v-home .uvt.uv-mt');if(h){stop();h.focus({preventScroll:true})}return}
       if(k==='ArrowDown'){const f=firstFocus();if(f){stop();f.focus({preventScroll:false});try{f.scrollIntoView({block:'nearest'})}catch(x){}}return}
       if(k==='ArrowUp'){stop();return}
@@ -7823,7 +7839,7 @@ const NFBDK='nfbd';let NFBD=null;
 const nfBdGet=k=>{if(!NFBD)NFBD=LSget(NFBDK,{});return NFBD[k]};
 const nfBdSet=(k,v)=>{if(!NFBD)NFBD=LSget(NFBDK,{});NFBD[k]=v;clearTimeout(nfBdSet.t);nfBdSet.t=setTimeout(()=>{const ks=Object.keys(NFBD);if(ks.length>700)ks.slice(0,ks.length-700).forEach(x=>delete NFBD[x]);LSset(NFBDK,NFBD)},1500)};
 const nfCatName=c=>String(c||'').replace(/^[\s|]*[A-Z]{2,3}\s*[|:\-–]\s*/,'').replace(/[|]/g,' ').replace(/[\p{Extended_Pictographic}️]/gu,'').replace(/\s+/g,' ').trim();
-function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
+function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(!TVL&&c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
 function nfCard(c,lab){const bd=nfBdGet(c.key);const img=bd||c.logo||'';
   return `<div class="nfc${bd?' bd':''}" data-k="${c.key}" tabindex="0"><div class="nfi">${img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="" onerror="this.remove()">`:''}<div class="nfg"></div><b class="nft">${esc(nT(c.nm||c.name))}</b>${c.rt?`<span class="nfrt">★ ${(+c.rt).toFixed(1)}</span>`:''}${isFav(c)?'<span class="nffv">★</span>':''}${nfBadge(c,lab)}</div></div>`}
 function nfTop(c,i){return `<div class="nftop" data-k="${c.key}" tabindex="0"><span class="nfn">${i+1}</span><div class="nfp">${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt="" onerror="this.remove()">`:`<em>${esc(c.nm||c.name)}</em>`}${nfBadge(c)}</div></div>`}
@@ -7853,11 +7869,11 @@ function nfRows(){const box=$('nfR');if(!box||!S)return;
   const PLAT=[['Netflix',/netflix|\bnf\b/i],['TV 2',/\btv ?2\b|tv2|sumo/i],['NRK',/\bnrk\b/i],['Disney+',/disney/i],['HBO Max',/\bhbo\b|\bmax\b/i],['Viaplay',/viaplay/i],['Prime Video',/prime|amazon/i],['Apple TV+',/apple/i],['SkyShowtime',/sky ?show/i],['Paramount+',/paramount/i]];
   const all=[...ser,...vod];
   const plat=PLAT.map(([n,rx])=>[n,all.filter(c=>rx.test(c.cat||'')).sort(byNew).slice(0,24)]).filter(([,l])=>l.length>=4);
-  let h=TVL?tvlCont()+tvlApps():cont;
+  let h=TVL?'':cont;
   try{h+=aiRecRow()}catch(_){}
   try{h+=weekRow()}catch(_){}
   if(AIK())setTimeout(()=>aiRecs(),4000);
-  h+=nfRow('Dagens utvalgte',uniq(pick),c=>nfCard(c));
+  h+=nfRow('Dagens utvalgte',uniq(pick),c=>nfCard(c));if(TVL)h+=tvlApps();
   if(eps.length)h+=nfRow('Nye episoder',eps,x=>nfCard(x.c,x.l),'series');
   h+=nfRow('Topp 10 serier i dag',top(ser),nfTop,'series','nftopr');
   h+=nfRow('Kom i gang med TV-dramaet',uniq(drama2),c=>nfCard(c),'series');
@@ -7881,7 +7897,7 @@ async function tvlBd(box){for(const el of box.querySelectorAll('.rtvc')){const k
 addEventListener('keydown',e=>{if(curView!=='home')return;const k=e.key;if(!/^Arrow/.test(k))return;
   if(document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on')))return;
   const a=document.activeElement,R=$('nfR');if(!R)return;const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
-  const fc=(el)=>{if(!el)return;el.focus({preventScroll:true});try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}catch(x){}};
+  const fc=(el)=>{if(!el)return;el.focus({preventScroll:true});if(TVL)return;try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}catch(x){}};
   const hero=document.querySelector('#v-home .uvt.uv-mt');
   if(k==='ArrowDown'&&a&&hero&&hero.contains(a)&&!a.closest('.uvpill')){const f=R.querySelector(TVL?'.rs>[tabindex]':'[data-k]');if(f){stop();fc(f)}return}
   if(!a||!R.contains(a))return;const row=a.closest('.rail');if(!row)return;const cards=[...row.querySelectorAll('.rs>[data-k],.rs>[tabindex]')];const i=cards.indexOf(a);
@@ -7891,7 +7907,7 @@ addEventListener('keydown',e=>{if(curView!=='home')return;const k=e.key;if(!/^Ar
   else if(k==='ArrowUp'&&seeAll&&i>=0){stop();row._lastCard=a;seeAll.focus({preventScroll:true});try{row.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}return}
   if(k==='ArrowRight'||k==='ArrowLeft'){stop();fc(cards[Math.max(0,Math.min(cards.length-1,i+(k==='ArrowRight'?1:-1)))]);return}
   const rows=[...R.querySelectorAll('.rail')].filter(r=>r.querySelector('.rs>[data-k],.rs>[tabindex]'));const ri=rows.indexOf(row);
-  if(k==='ArrowUp'&&ri===0){stop();if(hero){hero.focus({preventScroll:true});$('v-home').scrollTo({top:0,behavior:'smooth'})}return}
+  if(k==='ArrowUp'&&ri===0){stop();if(TVL){rthBack();return}if(hero){hero.focus({preventScroll:true});$('v-home').scrollTo({top:0,behavior:'smooth'})}return}
   const nr=rows[ri+(k==='ArrowDown'?1:-1)];if(!nr){stop();return}stop();
   const ar=a.getBoundingClientRect();let best=null,bd=1e9;for(const c of nr.querySelectorAll('.rs>[data-k],.rs>[tabindex]')){const r=c.getBoundingClientRect();const d=Math.abs((r.left+r.width/2)-(ar.left+ar.width/2));if(d<bd){bd=d;best=c}}fc(best)},true);
 function uvTile(go,cls,title,ic,media,sub){
@@ -8045,6 +8061,7 @@ function uvHome(){
   uvStop();
   const el=$('v-home');el.classList.add('uvhome');
   if(!S){el.innerHTML=`<div class="uv"><div class="uvwel"><h1>Velkommen til <em>Eskedals Univers</em></h1><p class="sub">Legg inn kilden din for å komme i gang.</p><button class="primary" data-act="src">📡 Legg til kilde</button> <button data-act="fsopen">🔄 Hent alt med synk-kode</button></div></div>`;return}
+  if(TVL)return rthHome(el);
   const nf=n=>n.toLocaleString('nb-NO'),now=Date.now()/1000;
   const nV=DB.vod.filter(fvis).length,nS=DB.ser.filter(fvis).length,nL=DB.live.filter(c=>fvis(c)&&!c.dup).length;
   const wkV=DB.vod.filter(c=>fvis(c)&&c.ad>now-7*86400).length,ep=(()=>{try{return cinEpItems().length}catch(e){return 0}})();
@@ -8061,6 +8078,38 @@ function uvHome(){
   uvFill(el);
   try{nfRows()}catch(e){console.warn('nfRows',e)}
 }
+/* v378: TV-forsiden – rolig stil med kanalliste. Kanalene står i samme rekkefølge som på de andre enhetene: favoritter, så Norge */
+const RTH={i:0,t:0,k:'',from:'l',tm:0};
+function rthChans(){const seen=new Set(),o=[];try{for(const c of [...tvList('fav'),...kgList('no')])if(c&&c.key&&!seen.has(tvBase(c)||c.key)){seen.add(tvBase(c)||c.key);o.push(c)}}catch(e){}return o.slice(0,7)}
+function rthHome(el){const ch=RTH.ch=rthChans(),done=h=>seen.has(h.k)||(h.dur>0&&(h.pos/h.dur>=.9||h.dur-h.pos<90)),g=new Set(),co=hist.filter(h=>h.type==='vod'||h.type==='ep').filter(h=>{const k=h.ref||h.k;if(g.has(k))return false;g.add(k);return !done(h)}).slice(0,3);
+  el.innerHTML=`<div class="rth"><div class="rtbk" id="rtBk"></div><div class="rtin" id="rtIn"></div><div class="rttop"><h3>Går på TV nå</h3><div class="rtl" id="rtL">${ch.map(c=>`<div class="rtq" data-k="${c.key}" tabindex="0"><b>${esc(tvName(c))}</b><span data-n>${isFav(c)?'Favoritt':''}</span><em data-m></em><i><u></u></i></div>`).join('')}<div class="rtq al" id="rtAll" tabindex="0" role="button"><b>Alle kanaler</b></div></div>${co.length?`<div class="rtc" id="rtC"><h3>Fortsett å se</h3><div class="rtcs">${co.map(tvlCard).join('')}</div></div>`:''}</div><div class="nfr" id="nfR"></div></div>`;
+  $('rtAll').onclick=e=>{e.stopPropagation();const b=document.querySelector('#nfM [data-nfk="tv"]');if(b)b.click();else showView('tv')};
+  try{nfRows()}catch(e){console.warn('nfRows',e)}
+  try{tvlBd($('rtC')||el)}catch(e){}
+  el.querySelector('.rth').addEventListener('focusin',e=>rthFocus(e.target));
+  rthEpg();clearInterval(RTH.t);RTH.t=setInterval(()=>{if(curView!=='home'||!$('rtL')){clearInterval(RTH.t);return}rthEpg()},30000);
+  RTH.k='';rthShow(ch[Math.min(RTH.i,ch.length-1)]||null);
+  setTimeout(()=>{const a=document.activeElement;if(curView==='home'&&(!a||a===document.body))rthBack()},350)}
+function rthEpg(){for(const el of document.querySelectorAll('#rtL .rtq[data-k]')){const c=byKey.get(el.dataset.k);if(!c)continue;epgGet(c).then(l=>{if(!el.isConnected)return;const n=epgNow(l),m=n?Math.max(1,Math.ceil((n.now.e-Date.now())/60000)):0;el.querySelector('[data-n]').textContent=n?n.now.t:'Ingen programinfo';el.querySelector('[data-m]').textContent=n?(m>99?Math.floor(m/60)+' t '+(m%60||'')+(m%60?' min':''):m+' min'):'';el.querySelector('u').style.width=(n?n.pct:0)+'%';el.classList.toggle('no',!n);if(RTH.k===c.key){RTH.k='';rthShow(c)}}).catch(()=>{})}}
+function rthBack(){const L=[...document.querySelectorAll('#rtL .rtq')];const c=RTH.from==='c'&&document.querySelector('#rtC .rtvc');(c||L[Math.min(RTH.i,L.length-1)]||document.querySelector('#nfM .nfm-b.on')).focus({preventScroll:true})}
+/* Stemningsbilde til direktesendt TV etter hva slags program det er */
+const RT_FIG=[[/fotball|football|soccer|eliteserien|premier league|champions|liga\b/i,'stadion'],[/langrenn|skiskyting|alpint|hopp|vinter|ski\b/i,'loype'],[/nyhet|dagsrev|nytt\b|news|debatt|urix|dagsnytt/i,'by'],[/jul|nissen/i,'jul'],[/natur|villmark|fjell|tur\b|ut i/i,'fjell'],[/hav|dyr|kyst|fisk/i,'hav'],[/krim|mord|politi|etterforsk/i,'skog'],[/mat\b|kokk|grill|bake|middag|kjøkken/i,'glo'],[/musikk|konsert|melodi|show|idol|stjerne/i,'komet']];
+const rtFig=(c,t)=>'tvfig/'+((RT_FIG.find(x=>x[0].test(t||''))||[])[1]||({sport:'stadion',nyheter:'by',dok:'hav',barn:'jul',film:'skog',musikk:'komet'}[c&&c._g])||'nordlys')+'.jpg';
+function rthBg(u){const b=$('rtBk');if(!b||!u||b.dataset.u===u)return;b.dataset.u=u;const im=new Image();im.decoding='async';im.alt='';im.onload=()=>{if(b.dataset.u!==u||!b.isConnected)return;b.append(im);setTimeout(()=>{while(b.children.length>1&&b.lastChild===im)b.firstChild.remove()},420)};im.onerror=()=>{if(b.dataset.u===u&&!/^tvfig/.test(u))rthBg('tvfig/nordlys.jpg')};im.src=u}
+function rthShow(x,h){const o=$('rtIn');if(!o)return;const k=h?h.k:x?x.key:'';if(RTH.k===k)return;RTH.k=k;clearTimeout(RTH.tm);
+  if(!x&&!h){o.innerHTML='';rthBg('tvfig/nordlys.jpg');return}
+  if(x&&x.t==='live'){const e=EPG.get(x.key)||(typeof EPGW!=='undefined'&&EPGW.get(x.key)),n=e&&e.list?epgNow(e.list):null;o.innerHTML=`<span class="rtlv">Direkte på ${esc(tvName(x))}</span><h2>${esc(n?n.now.t:tvName(x))}</h2><div>${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e)+(n.next?' · Neste: '+esc(n.next.t):''):'Ingen programinfo fra leverandøren'}</div>`;RTH.tm=setTimeout(()=>rthBg(rtFig(x,n&&n.now.t)),160);return}
+  const c=x||byKey.get(h.ref||h.k),ti=h?tvlTitle(h):{t:nT(c.nm||c.name),sub:''};const meta=[c&&(c.t==='ser'?'Serie':'Film'),c&&c.yr,c&&c.rt?'★ '+c.rt.toFixed(1):'',ti.sub].filter(Boolean).join(' · ');
+  o.innerHTML=`<h2>${esc(ti.t)}</h2><div>${esc(meta)}</div><p></p>`;
+  RTH.tm=setTimeout(async()=>{const bd=c&&nfBdGet(c.key);if(bd)rthBg(bd.replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'));if(!c||!c.xt)return;try{const r=await cinInfo(c);if(RTH.k!==k||!o.isConnected||!r)return;const p=o.querySelector('p'),d=r.plot||r.pl||r.desc||r.d||'';if(p&&d)p.textContent=d;const u=r.bd?String(r.bd).replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'):'';rthBg(u||bd&&bd||'tvfig/nordlys.jpg')}catch(e){}},280)}
+function rthFocus(a){const R=document.querySelector('.rth');if(!R)return;const inR=!!a.closest('.nfr');R.classList.toggle('low',inR);
+  if(inR){const row=a.closest('.rail'),nr=$('nfR');if(row){nr.scrollTo({top:row.offsetTop-4,behavior:'smooth'});const rs=row.querySelector('.rs');if(rs&&rs.contains(a))rs.scrollTo({left:Math.max(0,a.offsetLeft-rs.firstElementChild.offsetLeft),behavior:'smooth'})}const c=a.dataset.k&&byKey.get(a.dataset.k);if(c)rthShow(c);return}
+  const L=[...document.querySelectorAll('#rtL .rtq')],i=L.indexOf(a);if(i>=0){RTH.i=i;RTH.from='l';const c=byKey.get(a.dataset.k);if(c)rthShow(c)}
+  else if(a.dataset.h){RTH.from='c';const h=hist.find(x=>x.k===a.dataset.h);if(h)rthShow(null,h)}}
+addEventListener('keydown',e=>{if(!TVL||curView!=='home'||!/^Arrow/.test(e.key)||document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on')))return;const a=document.activeElement,T=document.querySelector('.rttop');if(!T||!a||!T.contains(a))return;
+  e.preventDefault();e.stopImmediatePropagation();const k=e.key,f=x=>x&&x.focus({preventScroll:true}),L=[...T.querySelectorAll('.rtq')],C=[...T.querySelectorAll('.rtvc')],i=L.indexOf(a),j=C.indexOf(a),nav=()=>f(document.querySelector('#nfM .nfm-b.on')||document.querySelector('#nfM .nfm-b')),row=()=>f($('nfR').querySelector('.rs>[data-k],.rs>[tabindex]'));
+  if(i>=0){if(k==='ArrowUp')i?f(L[i-1]):nav();if(k==='ArrowDown')i<L.length-1?f(L[i+1]):row();if(k==='ArrowRight')f(C[0]);return}
+  if(k==='ArrowLeft')f(j>0?C[j-1]:L[Math.min(RTH.i,L.length-1)]);if(k==='ArrowRight')f(C[j+1]);if(k==='ArrowUp')nav();if(k==='ArrowDown')row()},true);
 function uvFill(el){
   /* plakatvifte: bytt motiv rolig */
   ['ser','film'].forEach((k,j)=>{const t=el.querySelector('.uvt.uv-'+k),pool=uvPool(k==='ser'?'ser':'vod');if(!t||pool.length<6)return;let off=0;
@@ -11055,6 +11104,37 @@ html.rtv #setList>*{min-width:0}html.rtv #setList .setrow small,html.rtv #setLis
 html.rtv #netP{inset:3% 6%;padding:16px 26px}html.rtv #netP table{font-size:17px}html.rtv #netP td{padding:3px 8px}html.rtv #netP h2{margin-bottom:6px}html.rtv #netP button{font-size:18px}
 html.rtv header .sp,html.rtv header #bHome{display:none!important}
 html.rtv header{flex-wrap:nowrap!important}html.rtv header .nfm{order:0!important;flex:1 1 auto!important;width:auto!important;margin:0 0 0 6px!important}
+
+/* v378: rolig stil med kanalliste, én aksentfarge (lilla) */
+@font-face{font-family:"Figtree";src:url("tvfig/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
+html.rtv{--bg:#0d0c13;--accent:#a390ff;--accent2:#c3b6ff;--onacc:#120c2b;--rs:#1b1a24;--rs2:#2a2836;--rm:#b4b0c0;--ff:"Figtree","Inter",system-ui,sans-serif}
+html.rtv body{background:#0d0c13!important;font-family:var(--ff)}
+html.rtv body:has(#v-home.on) header{background:none!important;border:0!important;box-shadow:none!important}
+html.rtv header .nfm .nfm-b{font-weight:600!important;color:var(--rm);border-radius:99px!important}html.rtv header .nfm .nfm-b.on{background:var(--rs2)!important;color:#fff!important;box-shadow:none!important}html.rtv header .nfm .nfm-b.on::after{display:none!important}
+html.rtv header .nfm .nfm-b:focus,html.rtv header .nfm .nfm-b.on:focus{background:var(--accent)!important;color:var(--onacc)!important}
+html.rtv .nfc:focus,html.rtv .rtva:focus,html.rtv .nftop:focus,html.rtv .pc:focus,html.rtv .netdot:focus{outline-color:var(--accent)!important}
+html.rtv .rtvc:focus .rtvi{outline:4px solid var(--accent);outline-offset:3px}html.rtv .rtvc .rtvi i{background:var(--accent)}
+html.rtv body:has(#v-home.on){overflow:hidden!important}html.rtv #v-home.view{overflow:hidden!important}
+html.rtv body :focus{outline-color:var(--accent)!important}html.rtv body .rtq.rtq:focus,html.rtv body header .nfm .nfm-b:focus{outline:none!important;box-shadow:none!important;transform:none!important}
+.rth{background:#0d0c13;position:fixed;left:0;top:0;width:1160px;height:var(--tvh);overflow:hidden;color:#f4f2f8;font-family:var(--ff)}
+.rth h3{margin:0;font:650 18px/1.2 var(--ff);color:#f4f2f8}
+.rtbk{z-index:0;isolation:isolate;position:absolute;right:0;top:0;width:770px;height:72%;overflow:hidden}.rtbk img{position:absolute;left:4px;top:0;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;object-position:50% 25%;animation:rtf .4s ease-out}@keyframes rtf{from{opacity:0}}
+.rtbk::after{content:"";position:absolute;inset:-2px;z-index:1;background:linear-gradient(90deg,#0d0c13 1%,rgba(13,12,19,.55) 28%,rgba(13,12,19,.08) 62%),linear-gradient(0deg,#0d0c13 2%,rgba(13,12,19,.6) 34%,rgba(13,12,19,0) 68%),linear-gradient(180deg,rgba(13,12,19,.7),rgba(13,12,19,0) 22%)}
+.rttop{z-index:1;position:absolute;inset:0;transition:opacity .2s,transform .24s}.rttop>h3{position:absolute;left:58px;top:88px}
+.rtl{position:absolute;left:42px;top:118px;width:478px}.rtq{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr) auto;column-gap:12px;align-items:center;height:calc((var(--tvh) - 190px)/8.6);max-height:54px;padding:0 16px 6px;border-radius:10px;outline:none!important;cursor:pointer;font-size:17px}
+.rtq b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtq span{color:var(--rm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtq em{font-style:normal;color:var(--rm);font-size:15px}
+.rtq>i{position:absolute;left:140px;right:16px;bottom:7px;height:3px;border-radius:2px;background:rgba(255,255,255,.17)}.rtq u{display:block;height:100%;width:0;border-radius:2px;background:var(--accent)}.rtq.no>i{visibility:hidden}.rtq.al{display:flex;padding-bottom:0}
+.rtq:focus{background:var(--accent)!important}.rtq:focus,.rtq:focus b,.rtq:focus span,.rtq:focus em{color:var(--onacc)!important}.rtq:focus>i{background:rgba(0,0,0,.22)}.rtq:focus u{background:var(--onacc)}
+.rtin{position:absolute;z-index:2;left:580px;bottom:calc(var(--tvh)*.369);width:530px;display:grid;gap:7px;pointer-events:none}.rtin h2{margin:0;font:700 40px/1.06 var(--ff);letter-spacing:-.015em;color:#fff;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rtin div{font:550 16px/1.35 var(--ff);color:#cbc8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtin p{margin:0;font:500 17px/1.42 var(--ff);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rtin p:empty{display:none}
+.rtlv{color:#ff6d66;font:650 16px/1.2 var(--ff);display:flex;align-items:center;gap:7px}.rtlv::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4a43}
+.rtc{position:absolute;left:580px;top:66.5%;width:532px}.rtcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:12px}html.rtv .rtcs .rtvc{width:auto;flex:none}html.rtv .rtcs .rtvc b{font-size:16px;margin-top:9px;font-weight:600}html.rtv .rtcs .rtvc small{font-size:14px}
+html.rtv #v-home .rth .nfr{position:absolute!important;left:0;right:0;top:56%;bottom:0;margin:0!important;padding:0 0 300px 58px!important;overflow:hidden!important;background:none!important;transform:translateY(calc(var(--tvh)*.385));transition:transform .26s cubic-bezier(.2,.7,.2,1)}
+html.rtv .rth .nfr{z-index:2}html.rtv .rth .nfrt{display:none}html.rtv .rth .nftop:focus{border-radius:10px;outline-offset:3px!important}html.rtv .tvr{border-radius:12px}html.rtv .tvr:focus{background:var(--accent)!important;box-shadow:none!important}html.rtv .tvr:focus,html.rtv .tvr:focus *{color:var(--onacc)!important}html.rtv .tvr .lcp .lpb{border:0;height:4px;width:110px}html.rtv .tvr .lcp .lpb i{background:var(--accent)}html.rtv .tvr:focus .lcp .lpb i{background:var(--onacc)}html.rtv .tvr:focus .tvstar{background:rgba(0,0,0,.14)}html.rtv .tvempty{padding:16px 20px;text-align:left}html.rtv .tvi-now span{color:var(--accent);letter-spacing:0;font-size:14px}html.rtv .tvx-i i i,html.rtv .tvx-i div>i:only-child{background:var(--accent)!important}html.rtv header .nfm .nfm-srch{display:inline-flex!important;align-items:center;gap:6px}
+html.rtv .rth .nfr .rail{margin:0 0 14px!important}html.rtv .rth .nfr .rh h3{font-size:18px!important}
+.rth.low .rttop{opacity:0;transform:translateY(-30px);pointer-events:none}html.rtv #v-home .rth.low .nfr{transform:none}.rth.low .rtbk{height:74%;width:840px}
+.rth.low .rtin{left:58px;bottom:calc(var(--tvh)*.468);width:520px}.rth.low .rtin h2{font-size:46px}.rth.low .rtin p{-webkit-line-clamp:3}
+html.rtv .rth .nfr .rs{scroll-padding:0!important;overflow-x:hidden!important;padding-right:900px!important}
+@media(prefers-reduced-motion:reduce){.rth *{transition:none!important;animation:none!important}}
 </style>
 </body>
 </html>
