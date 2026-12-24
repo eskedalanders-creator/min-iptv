@@ -6856,7 +6856,7 @@ function openItem(c,auto){
    <div class="det dx"><div class="pimg"><div class="pfb">${esc(dTitle)}</div>${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}</div>
    <div class="dx-info"><div class="dx-kick">${c.t==='ser'?'Serie':'Film'}${c.sv&&SERV.find(s=>s.id===c.sv)?' · '+esc(SERV.find(s=>s.id===c.sv).name):''}</div><h2>${esc(TVL?noCaps(dTitle):dTitle)}</h2><div class="meta" id="dmeta">${c.rt?`<span class="rt1">★ ${c.rt.toFixed(1)}</span>`:''}<span>${esc(c.cat)}</span></div>
    <div class="plot" id="dplot">${esc(c.pl||'')}</div>
-   <div class="actions dx-act">${c.t==='vod'?`<button class="primary" id="dPlay">▶ Spill av</button>`:''}<button id="dFav" class="${fav?'on':''}">${fav?'★ Favoritt':'☆ Favoritt'}</button><button id="dSeen" class="${isSeen(c.key)?'on':''}">${isSeen(c.key)?'✓ Sett':'✓ Merk som sett'}</button><button id="dTr">🎞 Trailer</button><button id="dHide" class="dx-hide" title="Skjul tittelen">🚫</button></div></div></div>
+   <div class="actions dx-act">${c.t==='vod'?`<button class="primary" id="dPlay">▶ Spill av</button>`:''}<button id="dFav" class="${fav?'on':''}">${fav?'★ Favoritt':'☆ Favoritt'}</button><button id="dSeen" class="${isSeen(c.key)?'on':''}">${isSeen(c.key)?'✓ Sett':'✓ Merk som sett'}</button><button id="dTr">${TVL?'':'🎞 '}Trailer</button><button id="dHide" class="dx-hide" title="Skjul tittelen">${TVL?'Skjul':'🚫'}</button></div></div></div>
    <div id="dtr" hidden></div>
    ${c.t==='ser'?`<div id="dser"><div class="muted" style="margin-top:12px">Henter episoder …</div></div>`:''}`;
   if(c.logo){const cv=$('dxBg'),im=new Image();im.onload=()=>{try{const g=cv.getContext('2d'),r=Math.max(cv.width/im.width,cv.height/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(cv.width-w)/2,(cv.height-h)/2.6,w,h)}catch(e){}};im.src=c.logo}
@@ -11309,6 +11309,8 @@ html.rtv #setDet .card{background:var(--rs)!important;border:0!important;border-
 html.rtv .dx-kick{letter-spacing:0!important;text-transform:none!important;font:600 16px/1.2 var(--ff)!important;color:var(--rm)!important}html.rtv .dx .meta span{background:none!important;border:0!important;padding:0!important;font:600 16px/1.3 var(--ff)!important;color:#dcd9e6!important}html.rtv .dx .meta{gap:6px 16px!important}
 html.rtv .dx-info h2{font:700 44px/1.06 var(--ff)!important;letter-spacing:-.015em!important}html.rtv .dx-act button{border-radius:99px!important}html.rtv .dx-act button:not(.primary){background:var(--rs2)!important;border:0!important}html.rtv .dx-act button:not(.primary):focus{background:var(--accent)!important;color:var(--onacc)!important}
 html.rtv #dlgProf .pcard{background:none!important;border:0!important;box-shadow:none!important}html.rtv #dlgProf .pcard:focus{background:var(--accent)!important;outline:none!important}html.rtv #dlgProf .pcard:focus *:not([style]){color:var(--onacc)!important}html.rtv #dlgProf h2{font:700 28px/1.2 var(--ff)!important}
+html.rtv dialog .dx-close{display:none!important}html.rtv .dx-act{flex-wrap:nowrap!important;max-width:none!important;width:max-content!important}html.rtv .dx-act button{white-space:nowrap!important;font-size:16px!important;width:auto!important}
+html.rtv body .rth .nftop:focus{background:none!important}
 </style>
 </body>
 </html>
