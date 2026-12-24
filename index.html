@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=383;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=384;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -178,6 +178,7 @@ dialog .chk{display:flex;gap:8px;align-items:center;margin-top:12px}
 dialog .chk input{width:auto}
 .pl{display:flex;gap:6px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:6px}
 .pl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#srcList .pl{flex-wrap:wrap}#srcList .pl span{flex:1 0 100%;white-space:normal}#srcList .pl button{flex:1}}
 hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 .dx-dlg{width:min(1000px,96vw)!important;padding:0!important;overflow:hidden auto;background:#0a0c13!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:20px!important;box-shadow:0 30px 90px rgba(0,0,0,.75)!important}
 .dx-bg{position:absolute;left:0;right:0;top:0;height:380px;background-size:cover;background-position:center 25%;filter:blur(30px) saturate(1.4);opacity:.5;transform:scale(1.25);pointer-events:none}
@@ -2892,7 +2893,7 @@ function parseM3U(text){
 }
 function buildItems(s){
   const r=buildItems0(s);
-  if(s){const sp=sources.indexOf(s)>0?s.id:'';for(const k of ['live','vod','ser'])for(const c of r[k]){c.xt=s.xt||null;if(sp)c.key=c.t[0]+':'+sp+'~'+c.id}}
+  if(s){const sp=!skNo(s)&&sources.indexOf(s)>0?s.id:'';for(const k of ['live','vod','ser'])for(const c of r[k]){c.xt=s.xt||null;if(sp)c.key=c.t[0]+':'+sp+'~'+c.id}}
   return r;
 }
 function buildAll(){
@@ -2919,12 +2920,56 @@ async function seedCheck(){
     const r=await fetch('seed.json',{cache:'no-store'});if(!r.ok)return;const t=await r.text();const j=JSON.parse(t);if(!j||j.app!=='min-iptv')return;
     localStorage.setItem('seeded','1');await restoreData(t)}catch(e){}
 }
+/* v384: bare Shark 1 og Shark 2. Shark 1 brukes alltid; Shark 2 bare når brukeren selv velger den.
+   Ingen automatisk bytting av konto eller adresse. Ryddingen skjer lokalt, uten å kontakte leverandøren.
+   Kilder som brukeren selv legger til etter dette (nw) får være i fred. */
+const skNo=x=>{const m=/^\W*shark[\s_-]*([12])\b/i.exec(String(x&&x.name||''));return m&&(x.xt&&x.xt.user||x.url)?+m[1]:0};
+const skSrc=n=>(sources||[]).find(x=>skNo(x)===n)||null;
+const skOn=()=>!!skSrc(1);
+const skDel=()=>{const l=LSget('src_del',[]);return Array.isArray(l)?l:[]};
+const skDelAdd=id=>{const l=skDel();if(!l.includes(id)){l.push(id);LSset('src_del',l.slice(-60))}};
+const skIdN=x=>+String(x.id).replace(/\D/g,'')||0;
+const skRank=(a,b)=>(b.nw||0)-(a.nw||0)||(a.nw&&b.nw?skIdN(b)-skIdN(a):0)||(b.profile==='*')-(a.profile==='*')||String(a.id).localeCompare(String(b.id));
+const skKey=k=>typeof k==='string'?k.replace(/^(\w+:)s(?:eed)?\w+~/,'$1'):k;
+/* favoritter, skjulte og historikk peker på samme kanal/film uansett hvilken kilde de ble lagret fra */
+function skKeys(){let ch=0;for(const p of profiles){
+  for(const n of ['fav','hid','seen']){const l=LSget(n+':'+p.id,null);if(Array.isArray(l)&&l.some(k=>skKey(k)!==k)){LSset(n+':'+p.id,[...new Set(l.map(skKey))]);ch=1}}
+  const h=LSget('hist:'+p.id,null);if(Array.isArray(h)&&h.some(e=>e&&(skKey(e.k)!==e.k||skKey(e.ref)!==e.ref))){const m=new Map();for(const e of h){if(!e||!e.k)continue;const o=Object.assign({},e,{k:skKey(e.k)});if(o.ref)o.ref=skKey(o.ref);const q=m.get(o.k);if(!q||(o.ts||0)>(q.ts||0))m.set(o.k,o)}LSset('hist:'+p.id,[...m.values()]);ch=1}}
+  if(ch){favs=new Set(LSget(K('fav'),[]));hidden=new Set(LSget(K('hid'),[]));hist=LSget(K('hist'),[]);seen=new Set(LSget(K('seen'),[]))}}
+async function skClean(all){
+  const s1=all.filter(x=>skNo(x)===1).sort(skRank),s2=all.filter(x=>skNo(x)===2).sort(skRank);
+  if(!s1.length)return all;
+  const A=s1[0],first=!localStorage.getItem('sk_1');let B=s2[0]||null;const usr=x=>x&&x.xt&&x.xt.user||'';
+  const old=all.filter(x=>!skNo(x)&&!x.nw);
+  const put=new Set();
+  if(!B&&A.xt&&!skDel().includes('shark2')){const c=old.filter(x=>usr(x)&&usr(x)!==usr(A)).sort((a,b)=>(!!b.data)-(!!a.data)||skIdN(b)-skIdN(a))[0];
+    if(c){B=c;B.name='Shark 2';B.xt=Object.assign({},c.xt,{host:A.xt.host});B.url=c.url?String(A.xt.host).replace(/\/+$/,'')+'/get.php?username='+encodeURIComponent(c.xt.user)+'&password='+encodeURIComponent(c.xt.pass)+'&type=m3u_plus&output=ts':'';put.add(B)}}
+  const keep=new Set([A,B].concat(all.filter(x=>x.nw&&!skNo(x))));
+  const gone=all.filter(x=>!keep.has(x));
+  if(A.name!=='Shark 1'){A.name='Shark 1';put.add(A)}if(B&&B.name!=='Shark 2'){B.name='Shark 2';put.add(B)}
+  for(const x of [A,B])if(x&&x.profile!=='*'){x.profile='*';put.add(x)}
+  /* listen flyttes med, så ingenting trenger å hentes på nytt */
+  const valgtB=!first&&B&&localStorage.getItem('src:'+pid)===B.id;
+  if(A.xt&&!A.data&&!(LOWMEM&&valgtB)){const d=all.filter(x=>x!==A&&x.data&&x.xt&&!x.nw).sort((a,b)=>(usr(b)===usr(A))-(usr(a)===usr(A))||(b.updated||0)-(a.updated||0))[0];
+    if(d){A.data=d.data;delete A.text;A.updated=d.updated||0;put.add(A);if(LOWMEM&&d===B){delete B.data;put.add(B)}}}
+  if(gone.length){try{const l=LSget('sk_bak',[]);for(const x of gone)if(!l.some(q=>q.id===x.id))l.push({id:x.id,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile});LSset('sk_bak',l)}catch(e){}}
+  for(const x of put)await dbPut(x);
+  for(const x of gone)await dbDel(x.id);
+  if(first){for(const p of profiles)localStorage.setItem('src:'+p.id,A.id);localStorage.setItem('sk_1','1');localStorage.removeItem('acct_pref')}
+  if(first||gone.length){skKeys();try{dlog('kilder','ryddet: '+gone.length+' fjernet, '+(B?2:1)+' igjen, liste '+(A.data?'ja':'nei'))}catch(e){}
+    if(gone.length)setTimeout(()=>toast('Kildene er ryddet: '+(B?'Shark 1 og Shark 2':'bare Shark 1')+'. Shark 1 er i bruk.',5000),2500);
+    setTimeout(()=>{try{fsSoon(1000)}catch(e){}},9000)}
+  return [A].concat(B?[B]:[],all.filter(x=>x.nw&&!skNo(x)))}
+/* bytte mellom Shark 1 og 2: listen er den samme, så den tas med i stedet for å hentes på nytt */
+async function skUse(id){const t=sources.find(x=>x.id===id);if(t&&skNo(t)&&!t.data){const d=sources.find(x=>x!==t&&skNo(x)&&x.data);if(d){t.data=d.data;delete t.text;t.updated=d.updated||0;if(LOWMEM){delete d.data;await dbPut(d);localStorage.setItem('lm_keep',String(id))}await dbPut(t)}}
+  current=null;livePlayer.stop();setActive(id);renderSources()}
 async function loadSources(){
-  if(LOWMEM){const ks=await tx('readonly',s=>s.getAllKeys());let a=localStorage.getItem('src:'+pid);if(!a||a==='all'||!ks.includes(a)){a=ks[0]||null;if(a)localStorage.setItem('src:'+pid,a)}
+  await skClean(await dbAll());
+  if(LOWMEM){const ks=await tx('readonly',s=>s.getAllKeys());let a=localStorage.getItem('src:'+pid);if(!a||a==='all'||!ks.includes(a)){a=(((await dbAll()).find(x=>skNo(x)===1))||{}).id||ks[0]||null;if(a)localStorage.setItem('src:'+pid,a)}
     if(localStorage.getItem('lm_keep')!==String(a)||ks.length>1){await lmStrip(a);localStorage.setItem('lm_keep',String(a))}}
   const all=await dbAll();
-  sources=all.filter(s=>s.profile===pid||s.profile==='*');
-  activeSrc=localStorage.getItem('src:'+pid);
+  sources=all.filter(s=>s.profile===pid||s.profile==='*').sort((a,b)=>(skNo(a)||9)-(skNo(b)||9));
+  activeSrc=localStorage.getItem('src:'+pid);if(activeSrc==='all'&&skOn())activeSrc=skSrc(1).id;
   if(activeSrc!=='all'&&!sources.find(s=>s.id===activeSrc))activeSrc=sources[0]?.id||null;
   renderSources();
   setActive(activeSrc);
@@ -2935,8 +2980,8 @@ function renderSources(){
     const up=s.updated?new Date(s.updated).toLocaleString('no',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'aldri';
     const dupOf=s.xt&&sources.find(o=>o!==s&&o.xt&&o.xt.user===s.xt.user&&(o.xt.host||'')===(s.xt.host||'')&&(o.id===activeSrc||(sources.indexOf(o)<sources.indexOf(s)&&s.id!==activeSrc)));
     return `<div class="pl"><span>${s.id===activeSrc?'✅ ':''}${esc(s.name)}${s.profile==='*'?' <small>(delt)</small>':''}${dupOf?` <small class="srcdup">samme konto som «${esc(dupOf.name)}» – kan slettes</small>`:''} <small>${n} · oppdatert ${up}</small></span>
-    <button data-use="${s.id}">Bruk</button><button data-upd="${s.id}" ${(s.url||s.xt)?'':'disabled'}>Oppdater</button><button class="danger" data-del="${s.id}">Slett</button></div>`}).join(''):'<small>Ingen kilder ennå for denne brukeren.</small>';
-  if(sources.length>1&&!LOWMEM)$('srcList').insertAdjacentHTML('afterbegin',`<div class="pl"><span>${activeSrc==='all'?'✅ ':''}<b>Alle kilder samlet</b> <small>(duplikater fjernes, samme filtre gjelder)</small></span><button data-use="all">Bruk</button><button data-updall="1">Oppdater alle</button></div>`);
+    <button data-use="${s.id}"${s.id===activeSrc?' disabled':''}>${s.id===activeSrc?'I bruk':'Bruk'}</button><button data-upd="${s.id}" ${(s.url||s.xt)?'':'disabled'}>Oppdater</button><button class="danger" data-del="${s.id}">Slett</button></div>`}).join(''):'<small>Ingen kilder ennå for denne brukeren.</small>';
+  if(sources.length>1&&!LOWMEM&&!skOn())$('srcList').insertAdjacentHTML('afterbegin',`<div class="pl"><span>${activeSrc==='all'?'✅ ':''}<b>Alle kilder samlet</b> <small>(duplikater fjernes, samme filtre gjelder)</small></span><button data-use="all">Bruk</button><button data-updall="1">Oppdater alle</button></div>`);
 }
 function setActive(id){
   if(LOWMEM&&id==='all')id=(sources[0]||{}).id||null;
@@ -3086,7 +3131,7 @@ async function fetchAll(x,onP){
 let refBusy=0;
 const srcBlocked=()=>(+localStorage.getItem('srcBlock')||0)>Date.now();
 const cleanErr=m=>String(m||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/\(Xtream:.*$/,'').trim().slice(0,140);
-async function refreshSource(s,quiet){if(refBusy&&quiet)return false;if(quiet&&srcBlocked())return false;refBusy++;try{return await refreshSource0(s,quiet)}finally{refBusy--}}
+async function refreshSource(s,quiet){if(refBusy&&quiet)return false;if(srcBlocked()){if(!quiet)ssta('Leverandøren tok en pause. Appen kan hente ny liste etter kl. '+new Date(+localStorage.getItem('srcBlock')).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})+'. Den lagrede listen virker som før.');return false}refBusy++;try{return await refreshSource0(s,quiet)}finally{refBusy--}}
 /* v362: avviser leverandøren (403/429), venter appen – den prøver ikke andre kontoer/adresser (det gjør bare sperren lengre) */
 async function fetchAllAcc(s,onP){return await fetchAll(s.xt,onP)}
 async function refreshSource0(s,quiet){
@@ -3094,7 +3139,7 @@ async function refreshSource0(s,quiet){
     const onP=t=>quiet?toast('Oppdaterer kilden: '+t):ssta(t,true);
     let text=null,data=null,warn=[],step='start';
     step='henter';
-    if(s.xt){try{const r=await fetchAllAcc(s,onP);data=r.data;warn=r.warn}catch(e){if(!s.url||LOWMEM)throw e;warn.push('Xtream feilet ('+String(e.message).slice(0,160)+'), prøver M3U');s.__xe=String(e.message).slice(0,160)}}
+    if(s.xt){try{const r=await fetchAllAcc(s,onP);data=r.data;warn=r.warn}catch(e){if(!s.url||LOWMEM||/HTTP (403|429)/.test(String(e&&e.message)))throw e;warn.push('Xtream feilet ('+String(e.message).slice(0,160)+'), prøver M3U');s.__xe=String(e.message).slice(0,160)}}
     if(!data&&s.url){try{text=await fetchText(s.url,n=>onP('Henter M3U … '+(n/1048576).toFixed(1)+' MB'))}catch(e){if(s.__xe)e.message+=' (Xtream: '+s.__xe+')';throw e}}
     if(data){s.data=data;delete s.text}else if(text){s.text=text;delete s.data}
     s.updated=Date.now();step='lagrer';
@@ -3119,7 +3164,7 @@ $('srcAdd').onclick=async()=>{
     if(m){const q=new URLSearchParams(m[2]);if(q.get('username')&&q.get('password'))xt={host:m[1],user:q.get('username'),pass:q.get('password')}}
   }
   try{
-    const s={id:'s'+Date.now(),name,url:file?'':url,xt:file?null:xt,profile:$('sShare').checked?'*':pid,upgraded:1};
+    const s={id:'s'+Date.now(),nw:1,name,url:file?'':url,xt:file?null:xt,profile:$('sShare').checked?'*':pid,upgraded:1};
     if(file){s.text=await file.text();if(!/#EXTM3U|#EXTINF/i.test(s.text))throw new Error('Filen ser ikke ut som en M3U-liste')}
     else if(url||xt){
       ssta('Henter … (første gang kan ta litt tid)',true);
@@ -3146,8 +3191,8 @@ async function refreshSourceNew(s){
 $('srcList').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.updall){b.textContent='…';await autoUpdate(true);b.textContent='Oppdater alle';return}
-  if(b.dataset.use){current=null;livePlayer.stop();setActive(b.dataset.use);renderSources();const sn=b.dataset.use==='all'?'Alle kilder':((sources.find(x=>x.id===b.dataset.use)||{}).name||'Kilden');ssta('✔ Bruker nå: '+sn,true)}
-  if(b.dataset.del){await dbDel(b.dataset.del);await loadSources();if(typeof fsSoon==='function')fsSoon(3000)}
+  if(b.dataset.use){await skUse(b.dataset.use);const sn=b.dataset.use==='all'?'Alle kilder':((sources.find(x=>x.id===b.dataset.use)||{}).name||'Kilden');ssta('✔ Bruker nå: '+sn,true)}
+  if(b.dataset.del){const dx=sources.find(x=>x.id===b.dataset.del);skDelAdd(b.dataset.del);if(dx&&skNo(dx)===2)skDelAdd('shark2');await dbDel(b.dataset.del);await loadSources();if(typeof fsSoon==='function')fsSoon(3000)}
   if(b.dataset.upd){const s=sources.find(x=>x.id===b.dataset.upd);b.textContent='…';await refreshSource(s,false);b.textContent='Oppdater'}
 };
 const autoOn=()=>localStorage.getItem('autoupd')!=='0';
@@ -3388,10 +3433,10 @@ var accUse={},accRemote={},accT=0,accLast={};
 const accListAll=()=>(sources||[]).filter(s=>s.xt&&s.xt.host&&s.xt.user);
 /* v369: lokal portaltest (bare Windows-appen, settes opp av en lokal fil – ingen adresser i koden).
    Én konto, bare den nye portalen; gamle adresser beholdes, men prøves ikke automatisk. */
-function provTest(){try{if(!DESKTOP)return null;const t=JSON.parse(localStorage.getItem('prov_test')||'null');return t&&/^https?:\/\//.test(t.host||'')?t:null}catch(e){return null}}
+function provTest(){try{if(!DESKTOP||skOn())return null;const t=JSON.parse(localStorage.getItem('prov_test')||'null');return t&&/^https?:\/\//.test(t.host||'')?t:null}catch(e){return null}}
 const ptH=()=>{const t=provTest();return t?hostNorm(t.host).toLowerCase():''};
 function provTestAcc(){const t=provTest();if(!t)return null;const L=accListAll(),th=ptH();return L.find(a=>hostNorm(a.xt.host).toLowerCase()===th)||L.find(a=>a.id===t.acct)||L.find(a=>a.id===activeSrc)||L[0]||null}
-const accList=()=>{const t=provTest();if(t){const a=provTestAcc();return a?[a]:[]}return accListAll()};
+const accList=()=>{const t=provTest();if(t){const a=provTestAcc();return a?[a]:[]}if(skOn()){const a=accListAll().find(x=>x.id===activeSrc)||skSrc(1);return a&&a.xt?[a]:[]}return accListAll()};
 setTimeout(async()=>{if(!DESKTOP||!window.IPTV_WIN)return;try{const r=await fetch('prov-test.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&/^https?:\/\/[^\s\/]+(:\d+)?\/?$/.test(j.host||'')){const prev=provTest();localStorage.setItem('prov_test',JSON.stringify({host:j.host.replace(/\/+$/,''),acct:prev&&prev.acct||null}));
     const a=provTestAcc();if(a){const t=provTest();t.acct=a.id;localStorage.setItem('prov_test',JSON.stringify(t))}
@@ -3403,7 +3448,7 @@ function accBusy(id,who){if(accRej[id]>Date.now())return 'avvist av leverandøre
 var hostBad={};
 const hostNorm=h=>{h=String(h||'').trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//i.test(h))h='http://'+h;return h};
 function acctAlts(){try{return JSON.parse(localStorage.getItem('acct_alts')||'{}')||{}}catch(e){return{}}}
-function hostsAll(a){const al=(acctAlts()[a.id]||[]).map(hostNorm).filter(Boolean);return [hostNorm(a.xt.host)].concat(al.filter(h=>h!==hostNorm(a.xt.host)))}
+function hostsAll(a){if(skNo(a))return [hostNorm(a.xt.host)];const al=(acctAlts()[a.id]||[]).map(hostNorm).filter(Boolean);return [hostNorm(a.xt.host)].concat(al.filter(h=>h!==hostNorm(a.xt.host)))}
 function hostsOf(a){const t=provTest();if(t){const ta=provTestAcc();return ta&&a.id===ta.id?[hostNorm(t.host)]:[]}return hostsAll(a)}
 function hostFail(h){h=hostNorm(h);const o=hostBad[h]||{n:0,t:0};const now=Date.now();o.n=(now-o.t<60000)?o.n+1:1;o.t=now;if(o.n>=2)o.until=now+300000;hostBad[h]=o}
 function bestHost(a){const L=hostsOf(a),now=Date.now();return L.find(h=>!(hostBad[h]&&hostBad[h].until>now))||L[0]}
@@ -3412,7 +3457,7 @@ function accRewrite(url,who){try{
   const L=accList();if(!L.length)return url;
   const m=String(url).match(/^(https?:\/\/[^\/]+)\/(live|movie|series)\/([^\/]+)\/([^\/]+)\/(.+)$/i);if(!m)return url;
   const dec=s=>{try{return decodeURIComponent(s)}catch(e){return s}};
-  const cur=L.find(a=>(hostsAll(a).includes(m[1])||hostsOf(a).includes(m[1]))&&a.xt.user===dec(m[3]));if(!cur)return provTest()?(m[1].toLowerCase()===ptH()?url:null):url;
+  const cur=L.find(a=>(hostsAll(a).includes(m[1])||hostsOf(a).includes(m[1]))&&a.xt.user===dec(m[3]))||(skOn()&&(accListAll().some(a=>a.xt.user===dec(m[3]))||LSget('sk_bak',[]).some(a=>a.xt&&a.xt.user===dec(m[3])))?L[0]:null);if(!cur)return provTest()?(m[1].toLowerCase()===ptH()?url:null):url;
   accRefresh();
   if(who==='pv'){const anyMain=Object.keys(accUse).some(k=>accUse[k].who!=='pv');
     if(L.length<2)return anyMain?null:(accUse[cur.id]={who,t:Date.now()},accBeatSoon(),bestHost(cur)+'/'+m[2]+'/'+m[3]+'/'+m[4]+'/'+m[5])}
@@ -3421,6 +3466,7 @@ function accRewrite(url,who){try{
   let pick=order.find(a=>!accBusy(a.id,who));
   if(!pick){if(who==='pv')return null;pick=order[0];if(L.length>1)toast('Alle kontoer er i bruk – dette kan avbryte en annen strøm',5000)}
   else if(pick!==first&&accLast[who]!==pick.id&&who!=='pv')toast('«'+first.name+'» er i bruk – bruker «'+pick.name+'»',4000);
+  if(who!=='pv'&&skOn()&&skNo(cur)){const w=accBusy(cur.id,who),o=skSrc(3-skNo(cur));if(w&&w!=='denne enheten')toast('«'+cur.name+'» er i bruk på '+w+'.'+(o?' Du kan bytte til «'+o.name+'» i Innstillinger → Kilder.':''),6000)}
   if(who!=='pv')accLast[who]=pick.id;
   accUse[pick.id]={who,t:Date.now()};accBeatSoon();
   const x=pick.xt;return bestHost(pick)+'/'+m[2]+'/'+encodeURIComponent(x.user)+'/'+encodeURIComponent(x.pass)+'/'+m[5];
@@ -3451,14 +3497,14 @@ function fsMergeUsers(text){
     for(const p of profiles)map.set(p.id,p);
     for(const p of rp){if(!p||!p.id)continue;const l=map.get(p.id);if(!l){map.set(p.id,p);ch=true}else if(p.name!==l.name&&(((p.ts||0)>(l.ts||0))||(!l.ts&&(l.name==='Meg'||!p.ts&&p.name!=='Meg')))){l.name=p.name;l.ts=p.ts||l.ts;ch=true}}
     let np=[...map.values()].filter(p=>!del.includes(p.id));if(!np.length)np=profiles;if(np.length!==profiles.length)ch=true;
-    for(const k in ls){const m=/^(fav|hid|seen):(.+)$/.exec(k);if(!m||del.includes(m[2]))continue;const r=P(ls[k]);if(!Array.isArray(r))continue;const l=LSget(k,[]);const u=[...new Set([...l,...r])];if(u.length!==l.length){LSset(k,u);ch=true;if(m[2]===pid){if(m[1]==='fav')favs=new Set(u);if(m[1]==='hid')hidden=new Set(u)}}}
+    for(const k in ls){const m=/^(fav|hid|seen):(.+)$/.exec(k);if(!m||del.includes(m[2]))continue;let r=P(ls[k]);if(!Array.isArray(r))continue;if(skOn())r=r.map(skKey);const l=LSget(k,[]);const u=[...new Set([...l,...r])];if(u.length!==l.length){LSset(k,u);ch=true;if(m[2]===pid){if(m[1]==='fav')favs=new Set(u);if(m[1]==='hid')hidden=new Set(u)}}}
     LSset('profiles_del',del);
     if(ch){profiles=np;LSset('profiles',profiles);if(!profiles.find(p=>p.id===pid)){switchProfile(profiles[0].id)}try{renderProfiles()}catch(e){}if(curView==='home')try{renderHome()}catch(e){}}
     return ch}catch(e){return false}}
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(lowmem$|tv_layout$|tv_inset$|lm_|travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(lowmem$|sk_|tv_layout$|tv_inset$|lm_|travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -3466,25 +3512,32 @@ function fsReloadIdle(){if(window.__fsRl)return;window.__fsRl=setInterval(()=>{
   const busy=appBusy()||($('ov')&&$('ov').classList.contains('on'))||document.querySelector('dialog[open]')||(document.visibilityState==='visible'&&Date.now()-fsLastAct<120000);
   if(busy)return;clearInterval(window.__fsRl);try{dlog('fsauto','laster inn nye innstillinger fra andre enheter')}catch(e){}try{localStorage.setItem('last_reload',JSON.stringify({t:Date.now(),why:'nye innstillinger fra en annen enhet'}))}catch(e){}location.reload()},15000)}
 /* hent → flett (3-veis mot forrige synk) → last opp. Endringer gjort lokalt vinner over gamle verdier fra skyen. */
+/* skal en kilde fra en annen enhet tas inn her? */
+function skTa(x,alle){const h=alle.filter(y=>skNo(y)===1);if(!h.length&&skNo(x)===1)return true;if(skDel().includes(x.id))return false;if(!h.length)return true;const n=skNo(x);if(!n)return !!x.nw;
+  const m=alle.filter(y=>skNo(y)===n);if(n===2&&!m.length)return !skDel().includes('shark2')||!!x.nw;return !!x.nw&&!m.some(y=>y.nw&&skIdN(y)>=skIdN(x))||!m.length}
 async function fsAuto(why){
   const ph=localStorage.getItem('sync_phrase');if(!ph||fsAuto.busy)return;fsAuto.busy=1;
   try{
     const r=await fsFetch(ph).catch(()=>null);
     let snap=null;try{snap=JSON.parse(localStorage.getItem('sync_fts_snap')||'null')}catch(e){}
-    const fts=+localStorage.getItem('sync_fts')||0;let changed=[],srcAdd=0,users=false,localDirty=!snap;
+    const fts=+localStorage.getItem('sync_fts')||0;let changed=[],srcAdd=0,srcRm=0,users=false,localDirty=!snap;
     if(snap){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;if(snap[k]!==fsH(localStorage.getItem(k))){localDirty=true;break}}}
     if(r){const j=JSON.parse(r.text),ls=(j&&j.ls)||{};
       if(r.ts>fts){
         for(const k in ls){if(FS_LOCAL.test(k))continue;const rv=ls[k],lv=localStorage.getItem(k);if(rv===lv)continue;
-          if(/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue; /* flettes med union under */
+          if(/^(fav|hid|seen):|^profiles(_del)?$|^src_del$/.test(k))continue; /* flettes med union under */
           const lChanged=snap?(lv==null?snap[k]!=null:fsH(lv)!==snap[k]):(lv!=null); /* ny tilkobling: behold egne verdier, hent bare det som mangler */
           if(!lChanged){try{localStorage.setItem(k,rv);changed.push(k)}catch(e){}}}
-        try{const have=new Set((await dbAll()).map(x=>x.id));for(const x of (j.src||[])){if(!x||!x.id||have.has(x.id))continue;await dbPut({id:x.id,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});srcAdd++}}catch(e){}
+        try{const alle=await dbAll(),have=new Set(alle.map(x=>x.id));
+          /* v384: slettede kilder skal være slettet overalt – aldri den siste Shark 1 */
+          const rd=(()=>{try{return JSON.parse(ls.src_del||'[]')}catch(e){return []}})();if(Array.isArray(rd)&&rd.some(q=>!skDel().includes(q))){rd.forEach(skDelAdd);const n1=alle.filter(x=>skNo(x)===1&&!skDel().includes(x.id)).length;for(const x of alle)if((rd.includes(x.id)||skNo(x)===2&&!x.nw&&rd.includes('shark2'))&&(skNo(x)!==1||n1)){await dbDel(x.id);srcRm++}}
+          for(const x of (j.src||[])){const lk=x&&skNo(x)&&alle.find(y=>y.id===x.id);if(lk&&!skNo(lk)&&!lk.nw&&!alle.some(y=>skNo(y)===skNo(x))){Object.assign(lk,{name:x.name,url:x.url,xt:x.xt,profile:x.profile});await dbPut(lk);srcAdd++;continue}
+            if(!x||!x.id||have.has(x.id)||!skTa(x,alle))continue;await dbPut({id:x.id,nw:x.nw,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});srcAdd++}}catch(e){}
         localStorage.setItem('sync_fts',String(r.ts))}
       /* v345: har denne enheten innstillinger som mangler i skyen (f.eks. KI-nøkkelen ble overskrevet av en annen enhet), send dem opp igjen */
-      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k)||/^(nfbd|yt_hist)$/.test(k)||/^(fav|hid|seen):|^profiles(_del)?$/.test(k))continue;if(!(k in ls)){localDirty=true;break}}
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k)||/^(nfbd|yt_hist)$/.test(k)||/^(fav|hid|seen):|^profiles(_del)?$|^src_del$/.test(k))continue;if(!(k in ls)){localDirty=true;break}}
       users=fsMergeUsers(r.text)}
-    if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
+    if(srcRm&&!srcAdd){try{await loadSources()}catch(e){}}if(srcAdd){try{await loadSources()}catch(e){}toast('🔄 '+srcAdd+' kilde'+(srcAdd>1?'r':'')+' hentet fra en annen enhet',4000)}
     if(localDirty||users||!r||why==='push'||why==='link'){try{await fsPush()}catch(e){try{dlog('fsauto','push feilet: '+(e&&e.message||e))}catch(_){}throw e}}
     fsSnapNow();
     /* v377: bare endringer som faktisk trenger omstart (ikke anbefalinger/hurtigbuffer) */
@@ -5687,14 +5740,14 @@ if(DESKTOP){history.pushState({b:1},'');addEventListener('popstate',()=>{appBack
 document.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();appBack()}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.defaultPrevented){const t=e.target,tg=(t&&t.tagName)||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||(t&&t.isContentEditable))return;if(appBack())e.preventDefault()}else if(e.altKey&&e.key==='ArrowLeft'){if(appBack())e.preventDefault()}});
 async function backupData(cloud){
-  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(hc_|prov_test|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
-  const src=(await dbAll()).map(x=>({id:x.id,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile,text:(x.url||x.xt)?undefined:x.text}));
+  const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(hc_|sk_|prov_test|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|sync_fts|sp_tok|sp_dev|sp_code)/.test(k))continue;if(cloud&&(FS_LOCAL.test(k)&&!/^sync_(phrase|id)$/.test(k)||/^(nfbd|yt_hist)$/.test(k)))continue;ls[k]=localStorage.getItem(k)}
+  const src=(await dbAll()).map(x=>({id:x.id,nw:x.nw,name:x.name,url:x.url||'',xt:x.xt||null,profile:x.profile,text:(x.url||x.xt)?undefined:x.text}));
   return JSON.stringify({app:'min-iptv',v:1,ls,src});
 }
 async function restoreData(txt){
   const j=JSON.parse(txt);if(!j||j.app!=='min-iptv')throw new Error('Dette ser ikke ut som en Min IPTV-sikkerhetskopi');
   for(const k in j.ls)if(!/^(src:|acct_pref|dev_id|sync_fts)/.test(k))try{localStorage.setItem(k,j.ls[k])}catch(e){}
-  for(const x of (j.src||[]))await dbPut({id:x.id,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});
+  for(const x of (j.src||[]))await dbPut({id:x.id,nw:x.nw,name:x.name,url:x.url,xt:x.xt,profile:x.profile,text:x.text,upgraded:0});
   toast('Gjenopprettet – starter på nytt …',2500);setTimeout(()=>location.reload(),1200);
 }
 async function backup(kind){
@@ -6528,7 +6581,7 @@ function natFilm(ctx){const P=natPl();nfCtx=ctx;
   const pos=ctx.pos>10&&(!ctx.dur||ctx.pos<ctx.dur-60)?Math.floor(ctx.pos):0,h=/^(.*?)\s*[–-]\s*(S\d+\s*E\d+)\s*(.*)$/i.exec(ctx.title||'');
   const rn=x=>nT(String(x||'').replace(/^\s*[A-Z0-9+]{2,8}(?:-[A-Z0-9+]{1,6})*\s+-\s+/,''));
   let t=h?rn(h[1])+'   '+h[2].replace(/S0?(\d+)\s*E0?(\d+)/i,'Sesong $1, episode $2'):rn(ctx.title);t=noCaps(t);
-  P.film({item:JSON.stringify({u:accRewrite(ctx.url,'ext')||ctx.url,t,k:String(ctx.k),pos,next:!!ctx.next,sub:subOn(),hz:hzOn()})}).catch(e=>{dlog('play','film '+((e&&e.message)||e));nfCtx=null;nfVer=0;openPlayer(ctx)})}
+  P.film({item:JSON.stringify({u:accRewrite(ctx.url,'ext')||ctx.url,t,k:String(ctx.k),pos,next:!!ctx.next,sub:subOn(),mt:mtOn(),hz:hzOn()})}).catch(e=>{dlog('play','film '+((e&&e.message)||e));nfCtx=null;nfVer=0;openPlayer(ctx)})}
 const nfSave=(c,d)=>{const len=d.dur||c.dur||0,pos=d.ended?len:d.pos||0;if(pos>5){c.pos=pos;c.dur=len;pushHist({k:c.k,type:c.type,name:c.title,logo:c.logo,url:c.url,pos:Math.floor(len&&pos>len-60?len:pos),dur:Math.floor(len),ts:Date.now(),ref:c.ref})}};
 async function nfSub(P,c,manual,next){const k=String(c.k);
   try{ovCtx=c;const r=await autoSub(manual,next,{raw:true,mt:1,prog:manual?t=>P.filmMelding({k,t}).catch(()=>{}):null});if(nfCtx!==c)return;
@@ -6873,8 +6926,9 @@ function renderSettings(){
      ${vlcOk()?'':'<button data-act="vlcinst">⬇ Installer VLC</button>'}</div>`:''}
    <div class="card"><h3>🌍 Land og språk</h3><p>Kanaler, filmer og serier fra land du ikke har valgt, skjules.</p>${langCard()}</div>
    <div class="card"><h3>🚫 Skjulte</h3><p>${hidden.size} skjulte kanaler, filmer og serier.</p><button data-act="unhide" ${hidden.size?'':'disabled'}>Vis alle igjen</button></div>
+   ${skOn()&&skSrc(2)?`<div class="card"><h3>🔀 Kilde i bruk</h3><p>Shark 1 brukes alltid. Shark 2 brukes bare når du velger den her. Favoritter og «Fortsett å se» er felles.</p>${[1,2].map(skSrc).map(a=>`<button data-act="skuse:${a.id}" class="${a.id===activeSrc?'primary':''}">${a.id===activeSrc?'✓ ':''}${esc(a.name)}</button>`).join(' ')}</div>`:''}
    ${accList().length>1?`<div class="card"><h3>🔀 Konto for avspilling</h3><p>Hver konto tåler én strøm om gangen. «Auto» velger en ledig konto og bytter hvis den valgte er i bruk (også på andre enheter). Favoritter, innstillinger og «Fortsett å se» er felles for alle kontoer.</p><button data-act="acc:auto" class="${accPref()==='auto'?'primary':''}">🔄 Auto</button> ${accList().map(a=>`<button data-act="acc:${a.id}" class="${accPref()===a.id?'primary':''}">${esc(a.name)} ${accBusy(a.id,'x')?'🔴':'🟢'}</button>`).join(' ')}<p><small>🟢 ledig · 🔴 i bruk${accList().some(a=>accBusy(a.id,'x'))?' ('+accList().filter(a=>accBusy(a.id,'x')).map(a=>esc(a.name)+': '+esc(accBusy(a.id,'x'))).join(', ')+')':''}</small></p></div>`:''}
-   ${accList().length?`<div class="card"><h3>🌐 Reserveadresser</h3><p>Hvis hovedadressen ikke svarer, prøver appen reserveadressene automatisk. ${accList().map(a=>esc(a.name)+': '+(acctAlts()[a.id]||[]).length+' reserve').join(' · ')}</p><button data-act="altsopen">Rediger reserveadresser</button></div>`:''}
+   ${accList().length&&!skOn()?`<div class="card"><h3>🌐 Reserveadresser</h3><p>Hvis hovedadressen ikke svarer, prøver appen reserveadressene automatisk. ${accList().map(a=>esc(a.name)+': '+(acctAlts()[a.id]||[]).length+' reserve').join(' · ')}</p><button data-act="altsopen">Rediger reserveadresser</button></div>`:''}
    
    <div class="card"><h3>🕘 Fortsett å se</h3><p>${hist.length} oppføringer i historikken.</p><button data-act="clearhist" ${hist.length?'':'disabled'}>Tøm historikk</button></div>
    <div class="card"><h3>💾 Sikkerhetskopi / flytt til annen enhet</h3><p>Lagre kilder, favoritter, brukere og innstillinger i én fil, og last den inn på TV-boksen i stedet for å skrive inn alt med fjernkontrollen. <b>Filen inneholder innlogging til IPTV – slett den etterpå.</b></p><button class="primary" data-act="bk:save">Lagre til fil</button> <button data-act="bk:copy">Kopier som tekst</button> <button data-act="bk:load">Last inn fra fil …</button><input id="bkFile" type="file" accept=".json,.txt,application/json" hidden></div>
@@ -7052,6 +7106,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
   if(a){const v=a.dataset.act;
     if(v==='altsopen'){try{altsDlg()}catch(x){toast(x.message)}}
+    else if(v.startsWith('skuse:')){skUse(v.slice(6)).then(()=>{toast('Bruker nå '+((sources.find(x=>x.id===activeSrc)||{}).name||''));showView('settings',true);renderSettings()})}
     else if(v.startsWith('acc:')){localStorage.setItem('acct_pref',v.slice(4));toast('Konto valgt');renderSettings()}
     else if(v==='fsopen'){try{fsDlg()}catch(x){toast(x.message)}}
     else if(v==='fspush'){toast('Laster opp …');fsPush().then(()=>toast('Lastet opp til koden '+fsFmt(localStorage.getItem('sync_phrase')),6000),x=>toast('Opplasting feilet: '+x.message,8000))}

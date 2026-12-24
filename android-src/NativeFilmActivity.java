@@ -65,7 +65,7 @@ public class NativeFilmActivity extends Activity {
     static volatile NativeFilmActivity inst;
     static volatile String pending = "{}";
 
-    private static final class Sub { long s, e; String t; }
+    private static final class Sub { long s, e; String t, n; }
     private static final class Row { String t; boolean head, on; Runnable ok; Runnable[] adj; Row(String t) { this.t = t; } }
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -87,6 +87,14 @@ public class NativeFilmActivity extends Activity {
     private String extNavn = "";
     private boolean extPaa = false;
     private long extOff = 0;
+    /* oversettelse av tekst i filen */
+    private TekstForhand forhand;
+    private boolean ovsPaa = false, ovsMeldt = false, vilOvs = true;
+    private volatile boolean ovsJobb = false;
+    private long ovsVent = 0;
+    private int ovsFeil = 0;
+    private String ovsFra = "en", ovsNavn = "engelsk";
+    private final java.util.TreeMap<Long, Sub> ovs = new java.util.TreeMap<>();
     private int storrelse = 24;
     private final List<Row> rows = new ArrayList<>();
     private int mi = 0;
@@ -101,7 +109,7 @@ public class NativeFilmActivity extends Activity {
             if (player != null) {
                 if (klar) { pos = player.getCurrentPosition(); long d = player.getDuration(); if (d != C.TIME_UNSET && d > 0) dur = d; }
                 if (info.getVisibility() == View.VISIBLE) tegnTid();
-                tegnExt();
+                tegnExt(); if (ovsPaa) oversett();
                 if (++n % 60 == 0 && klar && player.isPlaying()) send("pos");
                 if (player.getPlaybackState() == Player.STATE_BUFFERING && bufStart > 0 && System.currentTimeMillis() - bufStart > 25000) { bufStart = 0; gikkGalt("Får ikke data fra leverandøren", true); }
             }
@@ -157,9 +165,9 @@ public class NativeFilmActivity extends Activity {
     private void les() {
         try {
             JSONObject o = new JSONObject(pending);
-            url = o.optString("u"); navn = o.optString("t"); key = o.optString("k"); pos = o.optLong("pos", 0) * 1000; harNeste = o.optBoolean("next"); vilTekst = o.optBoolean("sub", true); match = o.optBoolean("hz", true);
+            url = o.optString("u"); navn = o.optString("t"); key = o.optString("k"); pos = o.optLong("pos", 0) * 1000; harNeste = o.optBoolean("next"); vilTekst = o.optBoolean("sub", true); vilOvs = o.optBoolean("mt", true); match = o.optBoolean("hz", true);
         } catch (Exception e) { url = ""; }
-        gen++; dur = 0; klar = false; ended = false; fails = 0; feil = ""; seekTo = -1; valgtTekst = false; ext.clear(); extPaa = false; extOff = 0; extNavn = "";
+        gen++; dur = 0; klar = false; ended = false; fails = 0; feil = ""; seekTo = -1; valgtTekst = false; ext.clear(); extPaa = false; extOff = 0; extNavn = ""; ovsAv(); ovs.clear();
         if (menyOpen) lukkMeny();
         tekst.setVisibility(View.GONE); bilder.removeAllViews(); tittel.setText(navn); status.setVisibility(View.GONE);
     }
@@ -196,12 +204,18 @@ public class NativeFilmActivity extends Activity {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory().setUserAgent("VLC/3.0.20 LibVLC/3.0.20").setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15000).setReadTimeoutMs(20000);
         int mc = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryClass();
         DefaultLoadControl lc = new DefaultLoadControl.Builder().setBufferDurationsMs(20000, 120000, 1800, 4000).setTargetBufferBytes((mc >= 192 ? 72 : 28) * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(false).build();
-        player = new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http)).setLoadControl(lc)
+        player = new ExoPlayer.Builder(this, new TekstForhand.Fabrikk(this, forhand = nyForhand())).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(new androidx.media3.datasource.DefaultDataSource.Factory(this, http))).setLoadControl(lc)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true).setHandleAudioBecomingNoisy(true).build();
         player.setVideoSurfaceView(surface);
         player.addListener(listener);
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
         if (match) hz.attach(player);
+    }
+    private TekstForhand nyForhand() {
+        final TekstForhand[] t = new TekstForhand[1];
+        t[0] = new TekstForhand((a, b, x) -> { final int g = gen; h.post(() -> { if (g == gen && ovsPaa && forhand == t[0]) nyLinje(a, b, x); }); });
+        t[0].aktiv = ovsPaa;
+        return t[0];
     }
     private void slipp() { if (player == null) return; try { player.removeListener(listener); player.stop(); player.release(); } catch (Exception ignored) { } player = null; }
 
@@ -257,17 +271,79 @@ public class NativeFilmActivity extends Activity {
         if (valgtTekst) return;
         valgtTekst = true;
         if (vilTekst && no != null) { paaSpor(no, noi); return; }
+        if (vilTekst && vilOvs && !noLyd && ovsStart(t)) return;
         JSObject d = new JSObject(); d.put("ev", "spor"); d.put("k", key); d.put("tekst", tk); d.put("trenger", vilTekst && !noLyd); NativePlayerPlugin.send("film", d);
     }
     private void paaSpor(Tracks.Group g, int i) {
+        ovsAv();
         extPaa = false; tekst.setVisibility(View.GONE);
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), i)).build());
     }
-    private void avTekstspor() { if (player != null) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()); bilder.removeAllViews(); }
+    /* ---------------- oversettelse av tekstsporet i filen ---------------- */
+    private static final String[][] SPRAK = {{"en", "engelsk"}, {"sv", "svensk"}, {"da", "dansk"}, {"de", "tysk"}, {"nl", "nederlandsk"}, {"fr", "fransk"}, {"es", "spansk"}, {"it", "italiensk"}, {"pt", "portugisisk"}, {"fi", "finsk"}, {"pl", "polsk"}};
+    /** Beste kilde: engelsk, svensk, dansk …; helst uten beskrivelser for hørselshemmede, aldri «bare fremmedspråk». */
+    private Object[] ovsKilde(Tracks t) {
+        Object[] best = null; int bp = 999;
+        for (Tracks.Group g : t.getGroups()) if (g.getType() == C.TRACK_TYPE_TEXT) for (int i = 0; i < g.length; i++) {
+            Format f = g.getTrackFormat(i); String l = String.valueOf(f.language).toLowerCase(Locale.ROOT), n = String.valueOf(f.label).toLowerCase(Locale.ROOT);
+            if (!TekstForhand.kanLeses(f) || norsk(f) || tvungen(f) || n.contains("comment")) continue;
+            int p = 900; for (int k = 0; k < SPRAK.length; k++) if (l.equals(SPRAK[k][0]) || l.startsWith(SPRAK[k][0] + "-")) { p = k * 10; break; }
+            if (n.contains("sdh") || n.contains("cc") || (f.roleFlags & C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND) != 0) p += 3;
+            if (p < bp && p < 900) { bp = p; best = new Object[]{g, i, p / 10}; }
+        }
+        return best;
+    }
+    private boolean ovsStart(Tracks t) {
+        Object[] k = ovsKilde(t); if (k == null || player == null || forhand == null) return false;
+        String[] sp = SPRAK[(Integer) k[2]];
+        if (!sp[0].equals(ovsFra)) ovs.clear();
+        avTekstspor(); extPaa = false; ovsFra = sp[0]; ovsNavn = sp[1]; ovsPaa = true; ovsMeldt = false; ovsVent = 0; ovsFeil = 0; forhand.aktiv = true;
+        final Tracks.Group g = (Tracks.Group) k[0]; final int i = (Integer) k[1], ge = gen;
+        /* gå via «av», så spilleren bytter til leseren som henter teksten på forhånd */
+        h.postDelayed(() -> { if (player != null && ovsPaa && ge == gen) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), i)).build()); }, 60);
+        return true;
+    }
+    private void ovsAv() { ovsPaa = false; if (forhand != null) forhand.aktiv = false; }
+
+    private void nyLinje(long s, long e, String t) {
+        Sub foer = ovs.lowerEntry(s) == null ? null : ovs.lowerEntry(s).getValue();
+        if (foer != null && foer.e < 0) foer.e = s;
+        String x = Oversetter.rens(t);
+        if (x.isEmpty() || ovs.containsKey(s)) return;
+        Sub u = new Sub(); u.s = s; u.e = e; u.t = x; ovs.put(s, u);
+    }
+
+    /** Oversetter det som kommer de neste to minuttene, det nærmeste først. */
+    private void oversett() {
+        if (ovsJobb || System.currentTimeMillis() < ovsVent) return;
+        final List<Sub> l = new ArrayList<>(); int tegn = 0; boolean haster = false;
+        for (Sub u : ovs.tailMap(Math.max(0, pos - 6000)).values()) {
+            if (u.n != null) continue;
+            if (u.s > pos + 180000 || l.size() >= 40 || tegn > 2500) break;
+            if (u.s < pos + 20000) haster = true;
+            l.add(u); tegn += u.t.length();
+        }
+        if (l.isEmpty() || (!haster && l.size() < 12)) return;   // samle opp til gode, sammenhengende bolker
+        final List<String> inn = new ArrayList<>(); for (Sub u : l) inn.add(u.t);
+        final String fra = ovsFra; final int g = gen; ovsJobb = true;
+        new Thread(() -> {
+            List<String> ut = null; String f = "";
+            try { ut = Oversetter.til(fra, inn); } catch (Exception e) { f = String.valueOf(e.getMessage()); }
+            final List<String> u2 = ut; final String fe = f;
+            h.post(() -> {
+                ovsJobb = false; if (g != gen) return;
+                if (u2 != null) { ovsFeil = 0; for (int i = 0; i < l.size(); i++) l.get(i).n = u2.get(i); android.util.Log.i("EskOvs", l.size() + " replikker, " + (l.get(0).s - pos) / 1000 + " s før de vises");
+                    if (!ovsMeldt) { ovsMeldt = true; si("Norsk tekst, oversatt fra " + ovsNavn, 3000); } }
+                else { ovsFeil++; ovsVent = System.currentTimeMillis() + Math.min(60000, 3000L * ovsFeil); android.util.Log.w("EskOvs", "feil " + fe); if (ovsFeil == 3) si("Oversettelsen svarer ikke – viser " + ovsNavn + " tekst", 4000); }
+            });
+        }).start();
+    }
+
+    private void avTekstspor() { ovsAv(); if (player != null) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()); bilder.removeAllViews(); }
 
     private void tegnCues(CueGroup g) {
         bilder.removeAllViews();
-        if (extPaa) return;
+        if (extPaa || ovsPaa) return;
         StringBuilder b = new StringBuilder();
         for (Cue c : g.cues) {
             if (c.text != null) b.append(b.length() > 0 ? "\n" : "").append(c.text.toString().trim());
@@ -290,6 +366,11 @@ public class NativeFilmActivity extends Activity {
         tekst.setTag(s); tekst.setText(s.indexOf('<') >= 0 ? Html.fromHtml(s.replace("\n", "<br>"), 0) : s); tekst.setTextSize(TypedValue.COMPLEX_UNIT_SP, storrelse); tekst.setVisibility(View.VISIBLE);
     }
     private void tegnExt() {
+        if (ovsPaa) {
+            long t = pos - extOff; StringBuilder b = new StringBuilder(); java.util.Map.Entry<Long, Sub> x = ovs.floorEntry(t);
+            for (int i = 0; i < 2 && x != null; i++) { Sub u = x.getValue(); if ((u.e < 0 ? u.s + 6000 : u.e) > t) b.insert(0, (u.n != null ? u.n : u.t) + (b.length() > 0 ? "\n" : "")); x = ovs.lowerEntry(x.getKey()); }
+            visTekst(b.toString()); return;
+        }
         if (!extPaa || ext.isEmpty()) return;
         long t = pos - extOff; int a = 0, z = ext.size() - 1;
         while (a < z) { int m = (a + z + 1) / 2; if (ext.get(m).s <= t) a = m; else z = m - 1; }
@@ -358,17 +439,18 @@ public class NativeFilmActivity extends Activity {
         rows.clear(); if (player == null) return;
         boolean sporPaa = false; List<Runnable> lyd = new ArrayList<>();
         hode("Teksting"); Row av = rad("Av", false, () -> { extPaa = false; avTekstspor(); tekst.setVisibility(View.GONE); });
+        Object[] ok0 = ovsKilde(player.getCurrentTracks()); if (ok0 != null) rad("Norsk (oversatt fra " + SPRAK[(Integer) ok0[2]][1] + ")", ovsPaa, () -> ovsStart(player.getCurrentTracks()));
         if (!ext.isEmpty()) rad(extNavn + " (hentet)", extPaa, () -> { avTekstspor(); extPaa = true; });
         int n = 0; final List<Object[]> tx = new ArrayList<>();
         for (Tracks.Group g : player.getCurrentTracks().getGroups()) if (g.getType() == C.TRACK_TYPE_TEXT) for (int i = 0; i < g.length; i++) if (g.isTrackSupported(i)) tx.add(new Object[]{g, i});
         tx.sort((a, b) -> Integer.compare(rang(((Tracks.Group) a[0]).getTrackFormat((Integer) a[1])), rang(((Tracks.Group) b[0]).getTrackFormat((Integer) b[1]))));
-        for (Object[] o : tx) { final Tracks.Group g = (Tracks.Group) o[0]; final int k = (Integer) o[1]; boolean on = g.isTrackSelected(k) && !extPaa; sporPaa |= on; rad(sporNavn(g.getTrackFormat(k), n++), on, () -> paaSpor(g, k)); }
-        av.on = !sporPaa && !extPaa;
+        for (Object[] o : tx) { final Tracks.Group g = (Tracks.Group) o[0]; final int k = (Integer) o[1]; boolean on = g.isTrackSelected(k) && !extPaa && !ovsPaa; sporPaa |= on; rad(sporNavn(g.getTrackFormat(k), n++), on, () -> paaSpor(g, k)); }
+        av.on = !sporPaa && !extPaa && !ovsPaa;
         final int tekstSlutt = rows.size();
         rad(ext.isEmpty() ? "Hent norsk tekst" : "Hent en annen tekst", false, () -> { JSObject d = new JSObject(); d.put("ev", "hent"); d.put("k", key); d.put("neste", !ext.isEmpty()); NativePlayerPlugin.send("film", d); si("Leter etter norsk tekst …", 0); lukkMeny(); });
-        if (extPaa) rad("Tekst kommer " + (extOff == 0 ? "i takt" : String.format(new Locale("nb"), "%.1f s %s", Math.abs(extOff) / 1000f, extOff > 0 ? "senere" : "tidligere")), false, null).adj = new Runnable[]{() -> extOff -= 500, () -> extOff += 500};
+        if (extPaa || ovsPaa) rad("Tekst kommer " + (extOff == 0 ? "i takt" : String.format(new Locale("nb"), "%.1f s %s", Math.abs(extOff) / 1000f, extOff > 0 ? "senere" : "tidligere")), false, null).adj = new Runnable[]{() -> extOff -= 500, () -> extOff += 500};
         rad("Størrelse " + (storrelse <= 20 ? "liten" : storrelse <= 24 ? "vanlig" : storrelse <= 28 ? "stor" : "ekstra stor"), false, null).adj = new Runnable[]{() -> str(-4), () -> str(4)};
-        if (rows.size() - tekstSlutt > 0 && tekstSlutt > 4) { List<Row> f = new ArrayList<>(rows.subList(tekstSlutt, rows.size())); int fra = 2 + (ext.isEmpty() ? 0 : 1); while (fra < tekstSlutt && rows.get(fra).t.startsWith("Norsk")) fra++; rows.subList(tekstSlutt, rows.size()).clear(); rows.addAll(fra, f); }
+        if (rows.size() - tekstSlutt > 0 && tekstSlutt > 4) { List<Row> f = new ArrayList<>(rows.subList(tekstSlutt, rows.size())); int fra = 2 + (ext.isEmpty() ? 0 : 1) + (ok0 == null ? 0 : 1); while (fra < tekstSlutt && rows.get(fra).t.startsWith("Norsk")) fra++; rows.subList(tekstSlutt, rows.size()).clear(); rows.addAll(fra, f); }
         hode("Lyd"); n = 0;
         for (Tracks.Group g : player.getCurrentTracks().getGroups()) if (g.getType() == C.TRACK_TYPE_AUDIO) for (int i = 0; i < g.length; i++) {
             final int k = i; boolean ok = g.isTrackSupported(i); Row r = rad(lydNavn(g.getTrackFormat(i), n++) + (ok ? "" : " (støttes ikke)"), g.isTrackSelected(i), !ok ? null : () -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), k)).build())); }
