@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=377;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=381;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6521,7 +6521,8 @@ function natFilm(ctx){const P=natPl();nfCtx=ctx;
   if(!nfHook){nfHook=true;P.addListener('film',d=>{try{nfEv(P,d||{})}catch(e){dlog('play','film '+((e&&e.message)||e))}})}
   try{vodPlayer.stop();livePlayer.stop()}catch(e){}try{uvStop()}catch(e){}
   const pos=ctx.pos>10&&(!ctx.dur||ctx.pos<ctx.dur-60)?Math.floor(ctx.pos):0,h=/^(.*?)\s*[–-]\s*(S\d+\s*E\d+)\s*(.*)$/i.exec(ctx.title||'');
-  let t=h?nT(h[1])+'   '+h[2].replace(/S0?(\d+)\s*E0?(\d+)/i,'Sesong $1, episode $2'):nT(ctx.title);t=noCaps(t);
+  const rn=x=>nT(String(x||'').replace(/^\s*[A-Z0-9+]{2,8}(?:-[A-Z0-9+]{1,6})*\s+-\s+/,''));
+  let t=h?rn(h[1])+'   '+h[2].replace(/S0?(\d+)\s*E0?(\d+)/i,'Sesong $1, episode $2'):rn(ctx.title);t=noCaps(t);
   P.film({item:JSON.stringify({u:accRewrite(ctx.url,'ext')||ctx.url,t,k:String(ctx.k),pos,next:!!ctx.next,sub:subOn(),hz:hzOn()})}).catch(e=>{dlog('play','film '+((e&&e.message)||e));nfCtx=null;nfVer=0;openPlayer(ctx)})}
 const nfSave=(c,d)=>{const len=d.dur||c.dur||0,pos=d.ended?len:d.pos||0;if(pos>5){c.pos=pos;c.dur=len;pushHist({k:c.k,type:c.type,name:c.title,logo:c.logo,url:c.url,pos:Math.floor(len&&pos>len-60?len:pos),dur:Math.floor(len),ts:Date.now(),ref:c.ref})}};
 async function nfSub(P,c,manual,next){const k=String(c.k);
@@ -6902,7 +6903,7 @@ function openItem(c,auto){
   dlg.classList.add('dx-dlg','dx5');dlg.classList.remove('hasbd','dxtv');
   dlg.innerHTML=`<div class="dx-hero" aria-hidden="true"><div class="dx-bd" id="dxBd"></div><div class="dx-tv" id="dxTv"></div><div class="dx-shade"></div></div>${c.logo?`<canvas class="dx-bg" id="dxBg" width="24" height="16"></canvas>`:''}<div class="dx-fade"></div><button class="dx-close" id="dClose" title="Tilbake">‹ Tilbake</button>
    <div class="det dx"><div class="pimg"><div class="pfb">${esc(dTitle)}</div>${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}</div>
-   <div class="dx-info"><div class="dx-kick">${c.t==='ser'?'Serie':'Film'}${c.sv&&SERV.find(s=>s.id===c.sv)?' · '+esc(SERV.find(s=>s.id===c.sv).name):''}</div><h2>${esc(TVL?noCaps(dTitle):dTitle)}</h2><div class="meta" id="dmeta">${c.rt?`<span class="rt1">★ ${c.rt.toFixed(1)}</span>`:''}<span>${esc(c.cat)}</span></div>
+   <div class="dx-info"><div class="dx-kick">${c.t==='ser'?'Serie':'Film'}${c.sv&&SERV.find(s=>s.id===c.sv)?' · '+esc(SERV.find(s=>s.id===c.sv).name):''}</div><h2>${esc(TVL?noCaps(dTitle):dTitle)}</h2><div class="meta" id="dmeta">${c.rt?`<span class="rt1">★ ${c.rt.toFixed(1)}</span>`:''}<span>${esc(TVL?noCaps(String(c.cat||'').replace(/[\u2070-\u209F\u00B2\u00B3\u00B9\u02B0-\u02FF\u1D2C-\u1D6A\u2C7C-\u2C7F]+/g,'').replace(/\s+(?:DOLB\S*|AUDIO)\b.*$/i,'').trim()):c.cat)}</span></div>
    <div class="plot" id="dplot">${esc(c.pl||'')}</div>
    <div class="actions dx-act">${c.t==='vod'?`<button class="primary" id="dPlay">▶ Spill av</button>`:''}<button id="dFav" class="${fav?'on':''}">${fav?'★ Favoritt':'☆ Favoritt'}</button><button id="dSeen" class="${isSeen(c.key)?'on':''}">${isSeen(c.key)?'✓ Sett':'✓ Merk som sett'}</button><button id="dTr">${TVL?'':'🎞 '}Trailer</button><button id="dHide" class="dx-hide" title="Skjul tittelen">${TVL?'Skjul':'🚫'}</button></div></div></div>
    <div id="dtr" hidden></div>
@@ -11367,6 +11368,8 @@ html.rtv body dialog .dx-mi:focus{background:none!important;color:#fff!important
 #trD .trB,#trD iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#trD .trB{opacity:0}#trD.on .trB{opacity:1}#trD .trS{position:absolute;inset:0;display:grid;place-items:center;font:600 20px var(--ff);color:var(--rm)}#trD.on .trS{display:none}
 html.rtv #dxSnd{display:none!important}
 html.rtv #toast[popover]{inset:auto auto 64px 50%!important;margin:0!important;transform:translateX(-50%)!important;background:#1b1a24!important;color:#fff!important;border:0!important;border-radius:14px!important;font:600 17px/1.35 var(--ff)!important;padding:12px 20px!important;max-width:760px;width:max-content}
+html.rtv #stabs .stab{background:var(--rs2)!important;color:#f4f2f8!important;border:0!important;font:600 16px/1 var(--ff)!important;border-radius:99px!important}html.rtv #stabs .stab.on{box-shadow:inset 0 0 0 2px var(--accent)!important}html.rtv #stabs button:focus{background:var(--accent)!important;color:var(--onacc)!important;outline:none!important}
+html.rtv .ep .epsn:not(.on){display:none!important}html.rtv dialog .ep:focus{background:none!important;outline:none!important;transform:none!important}html.rtv dialog .ep:focus .epimg{outline:4px solid var(--accent)!important;outline-offset:3px}html.rtv .epd,html.rtv .ep .t{font-size:16px!important}
 </style>
 </body>
 </html>
