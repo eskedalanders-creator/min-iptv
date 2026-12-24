@@ -8167,13 +8167,14 @@ function rthBack(){const L=[...document.querySelectorAll('#rtL .rtq')];const c=R
 /* Stemningsbilde til direktesendt TV etter hva slags program det er */
 const RT_FIG=[[/fotball|football|soccer|eliteserien|premier league|champions|liga\b/i,'stadion'],[/langrenn|skiskyting|alpint|hopp|vinter|ski\b/i,'loype'],[/nyhet|dagsrev|nytt\b|news|debatt|urix|dagsnytt/i,'by'],[/jul|nissen/i,'jul'],[/natur|villmark|fjell|tur\b|ut i/i,'fjell'],[/hav|dyr|kyst|fisk/i,'hav'],[/krim|mord|politi|etterforsk/i,'skog'],[/mat\b|kokk|grill|bake|middag|kjøkken/i,'glo'],[/musikk|konsert|melodi|show|idol|stjerne/i,'komet']];
 const rtFig=(c,t)=>'tvfig/'+((RT_FIG.find(x=>x[0].test(t||''))||[])[1]||({sport:'stadion',nyheter:'by',dok:'hav',barn:'jul',film:'skog',musikk:'komet'}[c&&c._g])||'nordlys')+'.jpg';
+const noCaps=t=>{t=String(t||'');return t.length>11&&t===t.toUpperCase()&&/[A-Z]{4}/.test(t)?t.toLowerCase().replace(/(^|[\s:(–-])([a-zæøåäö])/g,(m,a,b)=>a+b.toUpperCase()):t};
 const rtE=c=>document.querySelector('#v-'+curView+' .'+c);
 function rthBg(u){const b=rtE('rtbk');if(!b||!u||b.dataset.u===u)return;b.dataset.u=u;const im=new Image();im.decoding='async';im.alt='';im.onload=()=>{if(b.dataset.u!==u||!b.isConnected)return;b.append(im);setTimeout(()=>{while(b.children.length>1&&b.lastChild===im)b.firstChild.remove()},420)};im.onerror=()=>{if(b.dataset.u===u&&!/^tvfig/.test(u))rthBg('tvfig/nordlys.jpg')};im.src=u}
 function rthShow(x,h){const o=rtE('rtin');if(!o)return;const k=h?h.k:x?x.key:'';if(RTH.k===k)return;RTH.k=k;clearTimeout(RTH.tm);
   if(!x&&!h){o.innerHTML='';rthBg('tvfig/nordlys.jpg');return}
   if(x&&x.t==='live'){const e=EPG.get(x.key)||(typeof EPGW!=='undefined'&&EPGW.get(x.key)),n=e&&e.list?epgNow(e.list):null;o.innerHTML=`<span class="rtlv">Direkte på ${esc(tvName(x))}</span><h2>${esc(n?n.now.t:tvName(x))}</h2><div>${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e)+(n.next?' · Neste: '+esc(n.next.t):''):'Ingen programinfo fra leverandøren'}</div>`;RTH.tm=setTimeout(()=>rthBg(n&&n.now.big||rtFig(x,n&&n.now.t)),160);return}
   const c=x||byKey.get(h.ref||h.k),ti=h?tvlTitle(h):{t:nT(c.nm||c.name),sub:''};const meta=[c&&(c.t==='ser'?'Serie':'Film'),c&&c.yr,c&&c.rt?'★ '+c.rt.toFixed(1):'',ti.sub].filter(Boolean).join(' · ');
-  o.innerHTML=`<h2>${esc(ti.t)}</h2><div>${esc(meta)}</div><p></p>`;
+  o.innerHTML=`<h2>${esc(noCaps(ti.t))}</h2><div>${esc(meta)}</div><p></p>`;
   RTH.tm=setTimeout(async()=>{const bd=c&&nfBdGet(c.key);if(bd)rthBg(bd.replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'));if(!c||!c.xt)return;try{const r=await cinInfo(c);if(RTH.k!==k||!o.isConnected||!r)return;const p=o.querySelector('p'),d=r.plot||r.pl||r.desc||r.d||'';if(p&&d)p.textContent=d;const u=r.bd?String(r.bd).replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'):'';rthBg(u||bd&&bd||'tvfig/nordlys.jpg')}catch(e){}},280)}
 function rthFocus(a){const R=document.querySelector('.rth');if(!R)return;const inR=!!a.closest('.nfr');R.classList.toggle('low',inR);
   if(inR){const row=a.closest('.rail'),nr=$('nfR');if(row){nr.scrollTo({top:row.offsetTop-4,behavior:'smooth'});const rs=row.querySelector('.rs');if(rs&&rs.contains(a))rs.scrollTo({left:Math.max(0,a.offsetLeft-rs.firstElementChild.offsetLeft),behavior:'smooth'})}const c=a.dataset.k&&byKey.get(a.dataset.k);if(c)rthShow(c);return}
@@ -8300,9 +8301,10 @@ function sphHtml(){
    <div class="sph-btn"><button class="primary" data-fl="fotball">⚽ Fotball – kamper og tabeller</button><button class="ghost" id="sphSnd" hidden>🔊 Lyd på</button><button class="ghost" id="sphNx" hidden>⏭ Neste klipp</button></div></div></section>`;
 }
 function sphStart(){
-  const box=$('sphV');if(!box)return;
+  const box=$('sphV');if(!box&&!TVL)return;
   loadFixtures().then(f=>{const n=f.brann[0],e=$('sphNext');if(!n||!e)return;const nm=t=>t.displayName||t.name||'';const live=n.state==='in';
     e.innerHTML=`<span>${live?'<b class="lvb">LIVE</b>':'Neste Brann-kamp'}</span><b>${esc(nm(n.h))} – ${esc(nm(n.a))}</b><small>${esc(n.lg)} · ${live?esc(n.hs)+' – '+esc(n.as):esc(fmtDay(n.t))+' kl. '+fmtTime(n.t)+' · om '+cd(n.t)}</small>`}).catch(()=>{});
+  if(TVL)return;
   const play=async()=>{
     if(!$('sphV')||spOpen||noAutoVid())return;const ids=await uvSport().catch(()=>[]);if(!ids.length||!$('sphV')||spOpen)return;
     const x=ids[UV.sphI++%ids.length];$('sphEye').textContent='Sport · '+x.lb;
@@ -11290,6 +11292,8 @@ html.rtv #nfM [data-nfk="settings"]{display:grid!important;place-content:center!
 html.rtv .gd2 .gp{overflow:clip!important}html.rtv .gd2 .gp b,html.rtv .gd2 .gp small{display:block;position:sticky;left:220px;width:max-content;max-width:100%}
 html.rtv .tvpon .pc:focus,html.rtv .tvpon .pc:focus .pimg{content-visibility:visible!important;contain:none!important}html.rtv .tvpon .pc:focus{overflow:visible!important;clip-path:none!important}
 html.rtv .tvpon .pc.t10.w2{flex-basis:248px!important;width:248px!important;grid-template-columns:120px 128px!important}
+html.rtv body .rtvc:focus,html.rtv body .rtvc:focus .rtvi{transform:none!important}
+html.rtv body #setList .setrow:focus *{color:var(--onacc)!important;opacity:1!important}html.rtv body #setList .setrow:focus .sic,html.rtv body #setList .setrow:focus .sic *{color:var(--accent)!important}
 </style>
 </body>
 </html>
