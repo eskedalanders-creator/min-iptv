@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=382;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=383;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3908,10 +3908,13 @@ let epgGet=function(c){
   const p=new Promise(res=>{epgQ.push({c,res})});EPGP.set(c.key,p);epgPump();return p;
 };
 let epgHold=0;
+/* v383: høyst 80 oppslag av programinfo per 10 minutter (svar som er husket teller ikke) */
+const EPB=[];const epgRoom=()=>{const t=Date.now()-6e5;while(EPB.length&&EPB[0]<t)EPB.shift();return EPB.length<80};
 function epgPump(){
   if(Date.now()<epgHold){if(epgQ.length)setTimeout(epgPump,Math.max(300,epgHold-Date.now()+50));return}
   while(epgBusy<(window.__epgPar||2)&&epgQ.length){
-    const {c,res}=epgQ.shift();epgBusy++;
+    const {c,res}=epgQ.shift();if(!epgRoom()||provBlocked()){EPGP.delete(c.key);const h=EPG.get(c.key);res(h&&h.list||[]);continue}
+    EPB.push(Date.now());epgBusy++;
     xapi(c.xt,'get_short_epg','&stream_id='+c.id+'&limit=30').then(j=>{
       const ts=(x,k)=>{const v=+x[k+'_timestamp'];if(v)return v*1000;const d=Date.parse(String(x[k]||'').replace(' ','T'));return isNaN(d)?0:d};
       return ((j&&j.epg_listings)||[]).map(x=>({t:b64d(x.title||''),d:b64d(x.description||''),s:ts(x,'start'),e:ts(x,'end')||ts(x,'stop')})).filter(x=>x.t&&x.e>x.s).sort((a,b)=>a.s-b.s);
@@ -5223,9 +5226,9 @@ const aiType=c=>c.t==='live'?'kanal':c.t==='vod'?'film':'serie';
 const aiItem=c=>({id:c.key,type:aiType(c),navn:aiName(c),kategori:c.cat||'',...(c.rt?{vurdering:c.rt}:{}),...(c.y?{år:c.y}:{})});
 const fmtT=t=>{try{return new Date(t).toLocaleString('no',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(_){return ''}};
 function aiPlaying(){const c=window.__mpvCtx||window.__vlcCtx||(typeof ovCtx!=='undefined'?ovCtx:null);return c?{tittel:c.title||'',id:c.ref||c.k||''}:null}
-async function aiEpg(list){const out=[];window.__epgPar=6;
+async function aiEpg(list){const out=[];
   await Promise.all(list.map(c=>withTO(epgGet(c),7000).then(l=>{const n=l&&l.length?epgNow(l):null;out.push({id:c.key,kanal:aiName(c),nå:n&&n.now?n.now.t:'(ukjent)',neste:n&&n.next?n.next.t+' kl. '+new Date(n.next.s).toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'}):''})}).catch(()=>out.push({id:c.key,kanal:aiName(c),nå:'(ukjent)'}))));
-  window.__epgPar=2;return out}
+  return out}
 const AI_TOOLS=[
  {name:'sok',description:'Søk etter kanaler, filmer og serier i brukerens IPTV-bibliotek. Bruk korte søkeord (tittel, kanalnavn, lag).',input_schema:{type:'object',properties:{tekst:{type:'string'},type:{type:'string',enum:['alle','kanal','film','serie']}},required:['tekst']}},
  {name:'tv_na',description:'Hva som går på TV akkurat nå og neste program. Uten søk: de viktigste norske kanalene og favorittene.',input_schema:{type:'object',properties:{sok:{type:'string',description:'valgfritt kanalnavn/sport for å snevre inn'}}}},
@@ -6993,7 +6996,7 @@ async function loadSeries(c,auto){
     st.onclick=e=>pickS(e.target.closest('.stab[data-s]'));
     draw(sk0);serDone();
     if(tgt){setTimeout(()=>{const r=$('eps').querySelector(`[data-i="${tgt.i}"]`);if(r){r.classList.add('epnext');const ep=$('eps');ep.scrollLeft=Math.max(0,r.offsetLeft-ep.clientWidth/2+r.clientWidth/2)}const b=$('dRes');if(b)b.focus({preventScroll:true})},60);if(auto){playEp(seasons[tgt.k],tgt.i);return}}
-  }catch(e){box.innerHTML='<div class="muted" style="margin-top:12px">Kunne ikke hente episoder: '+esc(e.message)+'</div>'}
+  }catch(e){box.innerHTML='<div class="muted" style="margin-top:12px">'+(provBlocked()?esc(provPauseTxt()):'Kunne ikke hente episoder: '+esc(e.message))+'</div>'}
 }
 
 /* ---------- Nye episoder i favoritter ---------- */
@@ -7595,21 +7598,22 @@ function setFind(a,b,lg,t,st){
 const OTHER_SPORT=/h[aå]ndball|handball|golf|tennis|ishockey|hockey|\bnhl\b|sykkel|cycling|alpint|langrenn|skiskyting|hopp|biathlon|darts|boksing|boxing|\bufc\b|\bmma\b|formel|formula|motogp|nascar|\bnfl\b|\bnba\b|basket|volleyball|snooker|bandy|friidrett|athletics|curling|rally|speedway|trav|galopp/i;
 async function findRefine(F){
   if(epgOff()||liveFind!==F)return;
+  /* v383: leverandøren stenger nettet (403) ved mange oppslag. Guiden rekker bare ca. et døgn fram, så for kamper lenger fram i tid slår vi ikke opp noe,
+     og ellers bare de 20 mest aktuelle kanalene, to om gangen */
+  if(F.t&&F.t-Date.now()>20*36e5||provBlocked())return;
   const T=F.t||Date.now(),lo=T-100*60000,hi=T+150*60000;
   const sportish=c=>/sport|tv ?2|viaplay|v ?sport|eurosport|\bmax\b|dazn|zebra|premium|direkte/i.test(c.lc||'');
   /* v302: let gjennom alle aktuelle sportskanaler og PPV-/eventkanaler, ikke bare de 30 første */
   const pri=c=>(hasT(nrmT(c.lc),F.toks)?4:0)+(F.rx&&F.rx.test(c.lc)?2:0)+(isEvtCh(c)?1:0);
   const pool=DB.live.filter(c=>visible(c)&&!c.dup&&((c.no||c.lg==='no')&&sportish(c)||isEvtCh(c)&&/viaplay|v ?sport|tv ?2|\bno\b|nordic/i.test(c.lc))).sort((x,y)=>pri(y)-pri(x));
-  const cand=[...new Set([...filtered.slice(0,24),...pool.slice(0,80)])].slice(0,100);
-  window.__epgPar=8;
+  const cand=[...new Set([...filtered.slice(0,24),...pool.slice(0,40)])].sort((x,y)=>pri(y)-pri(x)).slice(0,20);
   const boost={},look=l=>Promise.all(l.map(c=>epgGet(c).then(l=>{
     let best=0,other=false;for(const x of (l||[])){if(x.e<=lo||x.s>=hi)continue;const v=mProof(x,F,T);if(v>best)best=v;else if(v<0)other=true}
     if(best)boost[c.key]=best;else if(other)boost[c.key]=-1}).catch(()=>{})));
   await look(cand);
   const sure=()=>Object.values(boost).some(v=>v>=30)||DB.live.some(c=>visible(c)&&mSure(c,F));
   /* Ingen norsk kanal er bekreftet: se også på svenske, danske og britiske sportskanaler */
-  if(!sure()&&liveFind===F){const seen=new Set(cand.map(c=>c.key));window.__epgPar=5;await look(DB.live.filter(c=>visible(c)&&!c.dup&&!seen.has(c.key)&&['se','dk','uk'].includes(tvCountry(c))&&/sport|tv ?4|viaplay|c ?more/i.test(c.lc||'')).slice(0,40))}
-  window.__epgPar=2;
+  if(!sure()&&liveFind===F&&(!F.t||F.t-Date.now()<3*36e5)){const seen=new Set(cand.map(c=>c.key));await look(DB.live.filter(c=>visible(c)&&!c.dup&&!seen.has(c.key)&&['se','dk','uk'].includes(tvCountry(c))&&/sport|tv ?4|viaplay|c ?more/i.test(c.lc||'')).slice(0,10))}
   if(liveFind!==F||curView!=='live')return;
   if(AIK()&&!Object.values(boost).some(v=>v>=18)){const ids=await aiPickMatch(F,cand.filter(c=>boost[c.key]!==-1).slice(0,30));
     if(liveFind!==F||curView!=='live')return;if(ids&&ids.length)ids.forEach((k,i)=>{if(!(boost[k]>12))boost[k]=12-i})}
@@ -8208,8 +8212,8 @@ function rttInfo(){const o=$('rttI'),c=RTT.list[RTT.i];if(!o||!c)return;const h=
 const RF={i:0,n:0,k:'',t:0,e:0,f:null};
 function rfTxt(c){const F=liveFind;if(!F)return '';const b=F.boost&&F.boost[c.key]||0;return mSure(c,F)?'Viser kampen':b>=18?'Sannsynlig':''}
 function rfHead(){const F=liveFind,n=filtered.length,ns=F?filtered.filter(c=>mSure(c,F)).length:0;if(!F){const h=liveChip?(CHIPS.find(c=>c.id===liveChip)||{}).label||'Kanaler':liveTab==='fb'?'Fotballkanaler':'Kanaler';return {t:noEmo(String(h).replace(/<[^>]+>/g,'')),m:n+(n===1?' kanal':' kanaler'),s:''}}
-  const d=F.t?new Date(F.t):null,nar=d?(d.toDateString()===new Date().toDateString()?'i dag':d.toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'}))+' kl. '+fmtTime(F.t):'',langt=F.t&&F.t-Date.now()>16*36e5;
-  return {t:F.label,m:[F.lg,nar].filter(Boolean).join(' · '),s:F.busy&&!F.sure?'Leter i programguiden …':F.sure?(ns<2?'Én kanal viser kampen':ns+' kanaler viser kampen'):!n?(langt?'Programguiden viser ikke så langt fram ennå. Prøv igjen på kampdagen.':'Fant ingen kanal som viser kampen.'):langt?'Programguiden viser ikke så langt fram ennå. Disse kanalene pleier å ha slike kamper.':'Ingen kanal er bekreftet i programguiden. Disse kan ha kampen.'}}
+  const d=F.t?new Date(F.t):null,nar=d?(d.toDateString()===new Date().toDateString()?'i dag':d.toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'}))+' kl. '+fmtTime(F.t):'',langt=F.t&&F.t-Date.now()>20*36e5;
+  return {t:F.label,m:[F.lg,nar].filter(Boolean).join(' · '),s:provBlocked()&&!F.sure&&!langt?'Leverandøren har en pause, så programguiden kan ikke sjekkes nå. Disse kan ha kampen.':F.busy&&!F.sure?'Leter i programguiden …':F.sure?(ns<2?'Én kanal viser kampen':ns+' kanaler viser kampen'):!n?(langt?'Programguiden viser ikke så langt fram ennå. Prøv igjen på kampdagen.':'Fant ingen kanal som viser kampen.'):langt?'Programguiden viser ikke så langt fram ennå. Disse kanalene pleier å ha slike kamper.':'Ingen kanal er bekreftet i programguiden. Disse kan ha kampen.'}}
 function rfDraw(){if(curView!=='live')return;const v=$('v-live');let o=$('rtF');const id=(liveFind?liveFind.label+liveFind.t:'')+'|'+liveChip+'|'+liveTab;if(!o){o=document.createElement('div');o.id='rtF';o.className='rtt rtf';v.appendChild(o)}
   if(RF.k!==id||RF.f!==liveFind){RF.k=id;RF.f=liveFind;RF.i=0}const A0=document.activeElement,had=!document.querySelector('dialog[open]')&&!$('aiP').classList.contains('on')&&!(A0&&A0.closest&&A0.closest('header')),btn=document.activeElement&&document.activeElement.id==='rtFn',h=rfHead();
   o.innerHTML=`<div class="rfh"><h2>${esc(h.t)}</h2><div>${esc(h.m)}</div>${h.s?`<p>${esc(h.s)}</p>`:''}</div><div class="rttL" id="rfL"></div><div class="rttI" id="rfI"></div>${liveFind&&filtered.length&&liveFind.naa()?'<button class="rfn" id="rtFn">Feil kamp? Prøv neste kanal</button>':''}`;
@@ -9403,6 +9407,7 @@ epgGet=function(c){
     if(!l.length&&c.xt){l=await epgGetX(c);
       if(!l.length){const n=normLive(c);const alts=(Date.now()<epgHold||epgFail>epgOk*3+6)?[]:(c.alts&&c.alts.length?c.alts:DB.live.filter(x=>x!==c&&x.xt&&normLive(x)===n)).slice(0,1);
         for(const a of alts){l=await epgGetX(a);if(l.length)break}}}
+    if(!l.length&&(provBlocked()||!epgRoom())){EPGW.delete(c.key);const h0=EPG.get(c.key);return h0&&h0.list||[]}
     EPG.set(c.key,{t:Date.now(),list:l});EPGW.set(c.key,{t:Date.now(),list:l});return l})();
   EPGW.set(c.key,{p});return p;
 };
