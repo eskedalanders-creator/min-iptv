@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=386;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=387;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2535,13 +2535,24 @@ const TVM=(()=>{try{const m=localStorage.getItem('tvmode');if(m==='1')return tru
   if(navigator.maxTouchPoints===0||!('ontouchstart' in window))return true;
   return screen.width>=900&&screen.width>screen.height&&!matchMedia('(any-pointer:coarse)').matches})();
 /* Reise-/TV-oppsett: større elementer, kort meny og app-rad. Bare Android-TV (kan prøves med tv_layout=1) */
-const TVL=(()=>{try{const m=localStorage.getItem('tv_layout');if(m==='1')return true;if(m==='0')return false;return !!(TVM&&window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('AppLauncher'))}catch(e){return false}})();
+const TVS=(()=>{try{const m=localStorage.getItem('tv_layout');if(m==='1')return true;if(m==='0')return false;return !!(TVM&&window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('AppLauncher'))}catch(e){return false}})();
+/* v387: samme utseende alle steder. TVS = TV-pinnen, TEL = telefon/nettbrett (samme stil, stående oppsett), TVL = det brede oppsettet (pinne, PC, Formuler) */
+const CAR=!!window.IPTV_CAR||document.documentElement.classList.contains('incar');
+const TEL=!TVM&&!CAR&&!window.IPTV_DESKTOP&&(innerWidth<900||matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
+const NYTT=(()=>{try{return localStorage.getItem('tv_layout')!=='0'}catch(e){return true}})();
+const TVL=TVS||(NYTT&&!CAR&&!TEL);
+const MUS=TVL&&!TVS&&(!!window.IPTV_DESKTOP||matchMedia('(any-pointer:fine)').matches);
+const TFIG=(TVS&&window.ESK_TEST)?'tvfig/':'https://eskedalanders-creator.github.io/min-iptv/tvfig/';
 if(TVL)document.documentElement.classList.add('rtv');
-if(TVM){document.documentElement.classList.add('tvm');
+if(MUS)document.documentElement.classList.add('mus');
+const TLF=TEL&&NYTT;
+if(TLF)document.documentElement.classList.add('rtm');
+if(TVM)document.documentElement.classList.add('tvm');
+if(TVM||TVL){
   try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===4&&/max-width|hover:\s*none/.test(r.media.mediaText))r.media.mediaText='not all'}catch(e){}
   const fit=()=>{const z=Math.max(.5,innerWidth/(TVL?1160:1440));document.documentElement.style.zoom=String(z);document.documentElement.style.setProperty('--tvh',(innerHeight/z)+'px')};fit();addEventListener('resize',fit)}
 /* TV-pinner med rundt 1 GB minne: bare aktiv kilde i minnet, og bare språk appen likevel viser */
-const LOWMEM=(()=>{try{const m=localStorage.getItem('lowmem');if(m==='1')return true;if(m==='0')return false;return !!(TVM&&navigator.deviceMemory&&navigator.deviceMemory<=(TVL?2:1))}catch(e){return false}})();
+const LOWMEM=(()=>{try{const m=localStorage.getItem('lowmem');if(m==='1')return true;if(m==='0')return false;return !!(TVM&&navigator.deviceMemory&&navigator.deviceMemory<=(TVS?2:1))}catch(e){return false}})();
 const PAGE=TVM?36:300, GPAGE=TVM?18:72;
 /* ---- språk/land ---- */
 const LMAP={sv:'se',swe:'se',da:'dk',dnk:'dk',dan:'dk',nor:'no',nb:'no',nob:'no',usa:'us',gb:'uk',gbr:'uk',en:'uk',eng:'uk'};
@@ -3322,11 +3333,11 @@ function makePlayer(video,msgEl){
 const livePlayer=makePlayer($('v'),$('msg'));
 const vodPlayer=makePlayer($('ovv'),$('ovmsg'));
 let wake=null;
-async function keepAwake(){if(TVL&&!tvlPlaying())return;try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+async function keepAwake(){if(TVS&&!tvlPlaying())return;try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 /* TV-pinne: hold skjermen våken bare mens video spilles, så skjermspareren kan starte */
 function tvlPlaying(){try{return [...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended&&v.readyState>1&&!v.muted)}catch(e){return false}}
-if(TVL)setInterval(()=>{try{if(tvlPlaying()){if(!wake||wake.released)keepAwake()}else if(wake&&!wake.released){wake.release();wake=null}}catch(e){}},20000);
+if(TVS)setInterval(()=>{try{if(tvlPlaying()){if(!wake||wake.released)keepAwake()}else if(wake&&!wake.released){wake.release();wake=null}}catch(e){}},20000);
 
 /* ===================== Historikk / fortsett å se ===================== */
 const saveSeen=()=>{try{localStorage.setItem(K('seen'),JSON.stringify([...seen].slice(-4000)))}catch(_){}};
@@ -4015,10 +4026,10 @@ function tvlCont(){const done=h=>seen.has(h.k)||(h.dur>0&&h.pos/h.dur>=.9)||(h.d
   return l.length?`<section class="rail"><div class="rh"><h3>Fortsett å se</h3></div><div class="rs">${l.map(tvlCard).join('')}</div></section>`:''}
 /* App-raden: appenes egne logoer hentes fra pinnen */
 const TVL_APPS=[['tv2','TV 2 Play','#6a1bff'],['nrk','NRK TV','#0b3f86'],['nf','Netflix','#b0060f'],['dp','Disney+','#0b2a5b'],['pv','Prime Video','#0f79af'],['hb','HBO Max','#2b1a55'],['at','Apple TV','#1c1c1e'],['yt','YouTube','#c4101c'],['sp','Spotify','#13803a']];
-function tvlApps(){if(!TVL)return '';const img=k=>typeof TVIMG!=='undefined'&&TVIMG[k];
-  const app=([k,n,c])=>{const at=(TVOK||{})[k]||k==='tv2'||k==='nrk'||k==='nf'?`data-tvapp="${k}"`:k==='yt'?'data-tvl="yt"':'data-go="spotify"';
+function tvlApps(){if(!TVL&&!TLF)return '';const img=k=>typeof TVIMG!=='undefined'&&TVIMG[k];
+  const app=([k,n,c])=>{const at=!TVS&&/^(tv2|nrk|nf)$/.test(k)?`data-go="${k==='nf'?'netflix':k}"`:(TVOK||{})[k]||k==='tv2'||k==='nrk'||k==='nf'?`data-tvapp="${k}"`:k==='yt'?'data-tvl="yt"':'data-go="spotify"';
     return `<div class="rtva" ${at} tabindex="0" role="button" aria-label="${n}" style="--c:${c}">${img(k)?`<img src="${img(k)}" alt="">`:`<b>${n}</b>`}</div>`};
-  return `<section class="rail rtvapps" id="tvlApps"><div class="rh"><h3>Apper</h3></div><div class="rs">${TVL_APPS.filter(x=>!/^(dp|pv|hb|at)$/.test(x[0])||(TVOK||{})[x[0]]).map(app).join('')}<div class="rtva" data-go="radio" tabindex="0" role="button" style="--c:#8a4b12"><b>Radio</b></div><div class="rtva" data-go="fav" tabindex="0" role="button" style="--c:#4b3bb0"><b>Min liste</b></div><div class="rtva" data-tvl="net" tabindex="0" role="button" style="--c:#29465e"><b>Nettverk</b><small>Hotell-wifi</small></div></div></section>`}
+  return `<section class="rail rtvapps" id="tvlApps"><div class="rh"><h3>Apper</h3></div><div class="rs">${TVL_APPS.filter(x=>!/^(dp|pv|hb|at)$/.test(x[0])||(TVOK||{})[x[0]]).map(app).join('')}<div class="rtva" data-go="radio" tabindex="0" role="button" style="--c:#8a4b12"><b>Radio</b></div><div class="rtva" data-go="fav" tabindex="0" role="button" style="--c:#4b3bb0"><b>Min liste</b></div>${TVS?'<div class="rtva" data-tvl="net" tabindex="0" role="button" style="--c:#29465e"><b>Nettverk</b><small>Hotell-wifi</small></div>':'<div class="rtva" data-go="cams" tabindex="0" role="button" style="--c:#29465e"><b>Kamera</b></div>'}</div></section>`}
 function tvlAppsRefresh(){const o=$('tvlApps');if(!o)return;const a=document.activeElement,i=o.contains(a)?[...o.querySelectorAll('.rtva')].indexOf(a):-1;o.outerHTML=tvlApps();if(i>=0){const n=$('tvlApps').querySelectorAll('.rtva')[i];if(n)n.focus({preventScroll:true})}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tvl]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.tvl==='net')netPanel();else if(b.dataset.tvl==='ts')openTvApp(['com.tailscale.ipn'],'Tailscale');else if(b.dataset.tvl==='yt'){const y=$('nfYt');if(y)y.click()}},true);
 document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key!=='Enter'||!a||!a.classList||!a.classList.contains('rtva')||a.dataset.go)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)a.click()},true);
@@ -4807,7 +4818,11 @@ document.addEventListener('keydown',e=>{if((e.key==='i'||e.key==='I'||e.key==='I
 
 /* ===================== Kanalbytte i spilleren ===================== */
 let zapOpen=false,zapSel=0,zapItems=[],zapNum='',zapNumT=0,zapInfoT=0,zapMode='list',zapCats=[],zapCatSel=0,zapEnT=0,zapEnLong=false;
-const exitLiveFs=()=>{try{if(zapOpen)zapClose()}catch(_){}$('vwrap').classList.remove('pfs','bar');setTimeout(()=>{const r=document.querySelector('#list .ch.active');if(r){if(!r.hasAttribute('tabindex'))r.tabIndex=0;r.focus({preventScroll:true});r.scrollIntoView({block:'center'})}},60);if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement)document.exitFullscreen().catch(()=>{})};
+const RTX={fra:'',t:0};
+const exitLiveFs=()=>{try{if(zapOpen)zapClose()}catch(_){}$('vwrap').classList.remove('pfs','bar');
+  if(TVL){const c=current,f=RTX.fra;RTX.fra='';livePlayer.stop();current=null;$('v-live').classList.remove('playing');$('idle').style.display='grid';if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement)document.exitFullscreen().catch(()=>{});
+    if(f&&f!=='live'){if(navStack[navStack.length-1]===f)navStack.pop();showView(f,true,true)}setTimeout(()=>{if(c)rtvBackTo(c)},30);return}
+  setTimeout(()=>{const r=document.querySelector('#list .ch.active');if(r){if(!r.hasAttribute('tabindex'))r.tabIndex=0;r.focus({preventScroll:true});r.scrollIntoView({block:'center'})}},60);if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement)document.exitFullscreen().catch(()=>{})};
 const isFsLive=()=>curView==='live'&&current&&$('v-live').classList.contains('playing')&&($('vwrap').classList.contains('pfs')||document.fullscreenElement===$('vwrap')||document.webkitFullscreenElement===$('vwrap'));
 function zapInfo(c){
   const el=$('zapI');if(!el)return;
@@ -5393,7 +5408,7 @@ async function aiRecs(force){if(!AIK()||!DB||!DB.vod)return;const c=LSget(AIRK()
       if(list.length){LSset(AIRK(),{t:Date.now(),n:DB.vod.length+DB.ser.length,list});if(curView==='home')try{nfRows()}catch(_){}}}}
   catch(e){dlog('ai','forslag: '+((e&&e.message)||e))}finally{aiRecs.run=0}}
 function aiRecRow(){const c=LSget(AIRK(),null);if(!c||!c.list)return '';const items=c.list.map(o=>({c:byKey.get(o.id),g:o.g})).filter(x=>x.c&&!isSeen(x.c.key));
-  return items.length>=3?nfRow((TVL?'':'✨ ')+'Til deg i kveld',items,x=>nfCard(x.c,x.g)):''}
+  return items.length>=3?nfRow((TVL||TLF?'':'✨ ')+'Til deg i kveld',items,x=>nfCard(x.c,x.g)):''}
 
 /* Bedre kanalvalg: KI leser TV-guiden når reglene ikke finner kampen sikkert */
 async function aiPickMatch(F,cand){if(!AIK()||!cand.length)return null;
@@ -5488,9 +5503,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'||e.altKey||e.ctrlKe
     sh.addEventListener('click',e=>{if(e.target===sh){closeMore();return}const b=e.target.closest('[data-mm]');if(!b)return;closeMore();const k=b.dataset.mm;
       const n=k.startsWith('#')?document.querySelector(k):nb(k);if(n)n.click();setTimeout(mark,50)})}
   function openMore(){const sh=$('mobMore');const items=[...document.querySelectorAll('#nfM .nfm-b[data-nfk]')].filter(b=>!VMAP[b.dataset.nfk]&&b.dataset.nfk!=='home'&&!b.hidden);
-    const IC={hc:'🏠',nrk:'📺',spotify:'🎵',youtube:'▶️',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️'};
+    const IC=TLF?Object.fromEntries(Object.entries({hc:'M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20',nrk:'M2 7h20v13H2zM17 2l-5 5-5-5',spotify:'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M7 9.5c3.5-1 7.5-.6 10 1M7.5 12.8c3-.8 6.2-.4 8.5 1M8 16c2.4-.6 4.8-.3 6.6.8',youtube:'M3 5h18v14H3zM10 9l5 3-5 3z',radio:'M3 9h18v11H3zM7 9l10-5M7 14.5h.01M12 13h6M12 16h6',apps:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',cams:'M23 7l-7 5 7 5V7zM1 5h15v14H1z',fav:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',settings:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4',sok:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16.5 16.5L21 21',bruker:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6',ny:'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6'}).map(([k,d])=>[k,TVSVG(d)])):{hc:'🏠',nrk:'📺',spotify:'🎵',youtube:'▶️',radio:'📻',apps:'📲',cams:'📷',fav:'★',settings:'⚙️',sok:'🔍',bruker:'👤',ny:'⟳'};
     sh.innerHTML=`<div class="mm-s"><i class="mm-h"></i><div class="mm-g">${items.map(b=>`<button type="button" data-mm="${b.dataset.nfk}"><b>${IC[b.dataset.nfk]||'•'}</b><span>${esc(b.textContent.trim())}</span></button>`).join('')}
-      <button type="button" data-mm="#nfAi"><b>🔍</b><span>Søk</span></button><button type="button" data-mm="#nfUser"><b>👤</b><span>Bytt bruker</span></button><button type="button" data-mm="#nfRl"><b>⟳</b><span>Oppdater appen</span></button></div></div>`;
+      <button type="button" data-mm="#nfAi"><b>${IC.sok}</b><span>Søk</span></button><button type="button" data-mm="#nfUser"><b>${IC.bruker}</b><span>Bytt bruker</span></button><button type="button" data-mm="#nfRl"><b>${IC.ny}</b><span>Oppdater appen</span></button></div></div>`;
     sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'));const f=sh.querySelector('button');if(f)f.focus({preventScroll:true})}
   function closeMore(){const sh=$('mobMore');if(!sh||sh.hidden)return;sh.classList.remove('on');setTimeout(()=>{sh.hidden=true},200)}
   window.mobCloseMore=closeMore;
@@ -5889,7 +5904,7 @@ function selectLive(c,autoplay){
   if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:c.name,artist:c.cat,artwork:c.logo?[{src:c.logo}]:[]})}catch(e){}
   if(c.alts&&!c._grp)c._grp=[c].concat(c.alts);
   $('nowAlt').hidden=!(c._grp&&c._grp.length>1);
-  if(autoplay&&TVM&&curView==='live')$('vwrap').classList.add('pfs');
+  if(autoplay&&(TVM||TVL)&&curView==='live')$('vwrap').classList.add('pfs');
   /* v353: i bilen spilles direkte-TV av telefonens egen spiller – jevnere bilde og full skjerm */
   if(autoplay&&window.IPTV_CAR&&typeof IPTV_CAR.play==='function'){
     try{livePlayer.stop()}catch(e){}
@@ -5909,8 +5924,9 @@ function zap(d){
 }
 if('mediaSession'in navigator){try{navigator.mediaSession.setActionHandler('previoustrack',()=>zap(-1));navigator.mediaSession.setActionHandler('nexttrack',()=>zap(1))}catch(e){}}
 /* Fullskjerm for direkte-TV: skjul avspillingslinja (kontrollene) og sørg for at vinduet også er i fullskjerm */
-new MutationObserver(()=>{const on=$('vwrap').classList.contains('pfs');$('v').controls=!on;if(on&&window.IPTV_WIN&&IPTV_WIN.fs){try{if(!IPTV_WIN.isFs())IPTV_WIN.fs(true)}catch(e){}}}).observe($('vwrap'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{const on=$('vwrap').classList.contains('pfs');$('v').controls=!on||MUS&&!TVM;if(on&&(TVM||!TVL)&&window.IPTV_WIN&&IPTV_WIN.fs){try{if(!IPTV_WIN.isFs())IPTV_WIN.fs(true)}catch(e){}}}).observe($('vwrap'),{attributes:true,attributeFilter:['class']});
 function toggleFs(){
+  if(TVL){try{if(window.IPTV_WIN&&IPTV_WIN.fs){IPTV_WIN.fs(!IPTV_WIN.isFs());return}if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}return}
   if(NATIVE){const w=$('vwrap');if(w.classList.contains('pfs'))w.classList.remove('pfs','bar');else w.classList.add('pfs');return}
   const el=$('vwrap');
   if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
@@ -6318,7 +6334,7 @@ function hcHB(){return Math.ceil((document.querySelector('header')||{getBounding
 function hcBox(html){const v=$('v-hc');if(v)v.innerHTML='<div class="hcbox">'+html+'</div>'}
 function hcLoading(){hcBox(HC_ICON+'<h2>Home Control</h2><p>Kobler til Home Assistant …</p><div class="hcspin"></div>')}
 function hcErrorBox(){const n=HC.retryT?Math.max(1,Math.round((HC.retryT-Date.now())/1000)):0;
-  hcBox(HC_ICON+'<h2>Home Assistant svarer ikke</h2><p>'+esc(HC.err||'Ukjent feil')+'</p><p>'+(TVL?'Åpne Tailscale på pinnen og se at den er tilkoblet.':'Sjekk at Home Assistant er på, og at denne PC-en er koblet til Tailscale eller hjemmenettet.')+''+(n?' Prøver igjen automatisk om <b id="hcCd">'+n+'</b> s.':'')+'</p><div class="hcbtns"><button class="primary" data-hc="retry">Prøv igjen nå</button>'+(TVL?'<button data-tvl="ts">Åpne Tailscale</button>':'')+'<button data-hc="settings">Innstillinger</button></div>')}
+  hcBox(HC_ICON+'<h2>Home Assistant svarer ikke</h2><p>'+esc(HC.err||'Ukjent feil')+'</p><p>'+(TVS?'Åpne Tailscale på pinnen og se at den er tilkoblet.':'Sjekk at Home Assistant er på, og at denne PC-en er koblet til Tailscale eller hjemmenettet.')+''+(n?' Prøver igjen automatisk om <b id="hcCd">'+n+'</b> s.':'')+'</p><div class="hcbtns"><button class="primary" data-hc="retry">Prøv igjen nå</button>'+(TVL?'<button data-tvl="ts">Åpne Tailscale</button>':'')+'<button data-hc="settings">Innstillinger</button></div>')}
 function hcPinBox(msg){hcBox(HC_ICON+'<h2>Home Control er låst</h2><p>'+(msg?esc(msg):'Skriv PIN-koden for å åpne.')+'</p><input id="hcPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><div class="hcbtns"><button class="primary" data-hc="unlock">Lås opp</button></div>');setTimeout(()=>{const i=$('hcPin');if(i)i.focus()},50)}
 async function hcHash(pin,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);
   const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('esk-hc|'+salt),iterations:150000},km,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -6406,7 +6422,7 @@ async function openTvApp(pkgs,name){pauseAllMedia();try{if(curView==='hc')showVi
   try{const r=await ALA.open({pkgs});if(!r||!r.ok)toast(r&&r.store?name+' er ikke installert – Play-butikken åpnes':'Fant ikke '+name,5000)}catch(e){toast('Kunne ikke åpne '+name)}}
 const TVAPPS={tv2:{pkgs:TV2_PKGS,name:'TV 2 Play',btn:'nfTv2'},nrk:{pkgs:['no.nrk.tv'],name:'NRK TV',btn:'nfNrk'},nf:{pkgs:['com.netflix.ninja','com.netflix.mediaclient'],name:'Netflix',btn:'nfNf'},
   yt:{pkgs:['com.google.android.youtube.tv','com.google.android.youtube'],name:'YouTube'},sp:{pkgs:['com.spotify.tv.android','com.spotify.music'],name:'Spotify'}};
-if(TVL)Object.assign(TVAPPS,{dp:{pkgs:['com.disney.disneyplus'],name:'Disney+'},pv:{pkgs:['com.amazon.amazonvideo.livingroom'],name:'Prime Video'},at:{pkgs:['com.apple.atve.androidtv.appletv'],name:'Apple TV'},hb:{pkgs:['com.wbd.stream','com.hbo.hbonow'],name:'HBO Max'}});
+if(TVS)Object.assign(TVAPPS,{dp:{pkgs:['com.disney.disneyplus'],name:'Disney+'},pv:{pkgs:['com.amazon.amazonvideo.livingroom'],name:'Prime Video'},at:{pkgs:['com.apple.atve.androidtv.appletv'],name:'Apple TV'},hb:{pkgs:['com.wbd.stream','com.hbo.hbonow'],name:'HBO Max'}});
 var TVOK={},TVIMG={};
 if(ALA){
   /* Apper i hovedmenyen (bare på TV) med appenes egne logoer fra enheten */
@@ -6436,13 +6452,13 @@ function tvCard(){if(!ALA)return '';
    <p style="margin-top:14px">Bildestørrelse: <b>${100-tvInset()*2} %</b> – gjør bildet mindre hvis TV-en kutter kantene.</p>${[0,1,2,3,4,5].map(i=>`<button data-act="tv:i${i}"${tvInset()===i?' class="primary"':''}>${100-i*2} %</button>`).join(' ')}</div>`}
 /* Bildestørrelse: hele appen krympes likt på alle sider (hotell-TV-er kutter ofte kantene) */
 function tvInset(){return Math.max(0,Math.min(5,+localStorage.getItem('tv_inset')||0))}
-function tvInsetApply(){try{const p=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(TVL&&p&&p.inset)p.inset({pct:tvInset()}).catch(()=>{})}catch(e){}}
-if(TVL)tvInsetApply();
+function tvInsetApply(){try{const p=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(TVS&&p&&p.inset)p.inset({pct:tvInset()}).catch(()=>{})}catch(e){}}
+if(TVS)tvInsetApply();
 /* Oppstartsbildet fjernes når forsiden har innhold */
-if(TVL){const t0=Date.now(),iv=setInterval(()=>{const ok=$('nfR')&&$('nfR').querySelector('.rail')||($('dlgSrc')&&$('dlgSrc').open);if(ok||Date.now()-t0>13000){clearInterval(iv);setTimeout(()=>{try{Capacitor.Plugins.NetTools.ready().catch(()=>{})}catch(e){}},400)}},250)}
+if(TVS){const t0=Date.now(),iv=setInterval(()=>{const ok=$('nfR')&&$('nfR').querySelector('.rail')||($('dlgSrc')&&$('dlgSrc').open);if(ok||Date.now()-t0>13000){clearInterval(iv);setTimeout(()=>{try{Capacitor.Plugins.NetTools.ready().catch(()=>{})}catch(e){}},400)}},250)}
 /* Status til Home Assistant fra pinnen: bare tekniske tall og «spiller/ikke», aldri titler, adresser, nettnavn eller kontoer */
 var RTV={at:0,ok:null,why:'',set:false,play:null};
-async function rtvReport(force){if(!TVL||document.visibilityState!=='visible'&&!force)return;const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(!P||!P.report)return;
+async function rtvReport(force){if(!TVS||document.visibilityState!=='visible'&&!force)return;const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NetTools;if(!P||!P.report)return;
   const playing=tvlPlaying()||(()=>{try{return !!(rdAud&&!rdAud.paused)}catch(e){return false}})();
   if(!force&&Date.now()-RTV.at<290e3)return;RTV.at=Date.now();
   try{const q=await P.report({});RTV.set=!!q.set;if(!q.set)return;let s={};try{s=await P.status()}catch(e){}
@@ -6453,7 +6469,7 @@ async function rtvReport(force){if(!TVL||document.visibilityState!=='visible'&&!
     const r=await P.report({json:JSON.stringify(m)});RTV.ok=!!r.ok;RTV.why=r.ok?'':(r.why||('HTTP '+r.status))}catch(e){RTV.ok=false;RTV.why='feil'}
   const e=$('rtvSt');if(e)e.textContent=rtvTxt()}
 function rtvTxt(){return !RTV.set?'ikke satt opp':RTV.ok===null?'venter':RTV.ok?'sendt kl. '+new Date(RTV.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}):'feilet: '+RTV.why}
-if(TVL){setTimeout(()=>rtvReport(true),40000);setInterval(()=>rtvReport(),60e3)}
+if(TVS){setTimeout(()=>rtvReport(true),40000);setInterval(()=>rtvReport(),60e3)}
 async function tvAutoRefresh(){const e=$('tvAuto');if(!e||!ALA)return;try{const r=await ALA.autostart({});e.textContent=r.on?(r.overlay?'på':'på – men tillatelsen «Vis over andre apper» mangler'):'av'}catch(x){e.textContent='ukjent'}}
 {const rs0=renderSettings;renderSettings=function(){const r=rs0.apply(this,arguments);setTimeout(tvAutoRefresh,60);setTimeout(()=>tvRemote(),70);return r}}
 /* Fjernstyring over Tailscale: adressen og koden vises bare her på TV-en */
@@ -6485,7 +6501,7 @@ function nqLevel(){const s=NQ.st||{},why=[];let l='g';const up=s.online!==false;
   NQ.lvl=l;NQ.why=why;const b=$('netDot');if(b){b.className='netdot '+l;b.title='Nettverk: '+(l==='g'?'godt':l==='y'?'middels':'dårlig')}return l}
 async function nqTick(full){if(document.visibilityState!=='visible')return;try{if(NTA)NQ.st=await NTA.status()}catch(e){}
   if(full!==false){const p=await nqProbe(3);NQ.lat=p.lat;NQ.loss=p.loss;NQ.hi=p.lat>250?(NQ.hi||0)+1:0;if(NQ.hi===1||p.loss>=60&&!NQ.re){NQ.re=1;setTimeout(()=>{NQ.re=0;nqTick(true)},12000)}}nqLevel();
-  try{if(NQ.st&&NQ.st.captive&&!NQ.portalAsk){NQ.portalAsk=1;let busy=0;try{busy=!!nowPlaying()}catch(x){}if(TVL&&!busy)netPanel('Dette nettet krever innlogging. Trykk OK på «Logg inn på nettverket».');else toast('Nettet krever innlogging – åpne Nettverk (prikken øverst) og velg «Logg inn på nettverket»',9000)}}catch(e){}
+  try{if(NQ.st&&NQ.st.captive&&!NQ.portalAsk){NQ.portalAsk=1;let busy=0;try{busy=!!nowPlaying()}catch(x){}if(TVS&&!busy)netPanel('Dette nettet krever innlogging. Trykk OK på «Logg inn på nettverket».');else toast('Nettet krever innlogging – åpne Nettverk (prikken øverst) og velg «Logg inn på nettverket»',9000)}}catch(e){}
   try{if(NQ.st&&NQ.st.metered&&!localStorage.getItem('tvl_meterAsk')&&localStorage.getItem('lite')!=='1'){localStorage.setItem('tvl_meterAsk','1');toast('Mobildeling oppdaget – du kan slå på datasparing under Nettverk',9000)}}catch(e){}}
 /* Buffer etter nettkvalitet (sekunder). Godt nett: kort og rask start. Dårlig nett/Starlink: lengre. */
 function tvlBuf(){if(!window.TRAVEL)return 0;const l=NQ.lvl||'g';let b=l==='g'?30:l==='y'?60:90;try{const n=LSget('netInfo',null);if(n&&n.sl)b=Math.max(b,90)}catch(e){}return b}
@@ -6868,9 +6884,10 @@ const SETI=[[/kilde/i,'#5b8cff','M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.
  [/home control/i,'#38bdf8','M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20'],
  [/leverand/i,'#4ade80','M12 3l8 3v6c0 4.8-3.4 7.9-8 9c-4.6-1.1-8-4.2-8-9V6zM8.8 12l2.3 2.3l4.2-4.4'],
  [/spotify/i,'#1ed760','M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M7 9.5c3.5-1 7.5-.6 10 1M7.5 12.8c3-.8 6.2-.4 8.5 1M8 16c2.4-.6 4.8-.3 6.6.8'],
+ [/^[^a-zæøå]*minimer/i,'#94a3b8','M4 17h16M8 7l4 4 4-4'],[/fjernkontroll/i,'#22d3ee','M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7h.01M9 12h6M9 16h6'],[/slå av/i,'#94a3b8','M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0'],[/home assistant/i,'#38bdf8','M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20'],
  [/kamera/i,'#e879f9','M23 7l-7 5 7 5V7zM1 5h15v14H1z']];
 const TVSVG=d=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const noEmo=t=>String(t||'').replace(/^(?:[\p{Extended_Pictographic}\p{Regional_Indicator}●☰\uFE0F\u200D]|\s)+(?=\S)/u,'');
+const noEmo=t=>String(t||'').replace(/^(?:[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F5D5}⏻●☰\uFE0F\u200D]|\s)+(?=\S)/u,'');
 function setIcon(t){const m=SETI.find(x=>x[0].test(String(t||'').trim()));if(!m)return null;return [`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${m[2]}"/></svg>`,m[1]]}
 
 function setLayout(){
@@ -6880,10 +6897,10 @@ function setLayout(){
   const split=t=>{const m=/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*|[⏻⟳ℹ]️?)\s*(.*)$/u.exec(t);return m?[m[1],m[2]]:['⚙️',t]};
   const sub=c=>{const p=c.querySelector('p');let t=p?p.textContent.trim():'';t=t.split(/(?<=[.!?])\s/)[0];return t.length>70?t.slice(0,68)+'…':t};
   let i=cards.findIndex(c=>title(c)===setSel);if(i<0){i=0;setOpen=false}
-  if(TVL)requestAnimationFrame(()=>cards.forEach(c=>{const h=c.querySelector('h3');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=noEmo(h.firstChild.nodeValue)}));
+  if(TVL||TLF)requestAnimationFrame(()=>cards.forEach(c=>{const h=c.querySelector('h3');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=noEmo(h.firstChild.nodeValue)}));
   const list=document.createElement('div');list.id='setList';
-  list.innerHTML=cards.map((c,j)=>{const [ic,tx]=split(title(c));const si=setIcon(tx);return `<button class="setrow" data-si="${j}"><span class="sic${si?' svgi':''}" ${si?`style="--ic:${si[1]}"`:''}>${si?si[0]:ic}</span><span class="stx"><b>${esc(tx)}</b><small>${esc(sub(c))}</small></span><span class="sar">›</span></button>`}).join('');
-  if(innerWidth>800){list.style.gridAutoFlow='column';list.style.gridTemplateRows=`repeat(${Math.ceil(cards.length/2)},auto)`}
+  list.innerHTML=cards.map((c,j)=>{const [ic,tx]=split(title(c));const si=setIcon(tx),nx=TVL||TLF?noEmo(tx):tx;return `<button class="setrow" data-si="${j}"><span class="sic${si?' svgi':''}" ${si?`style="--ic:${si[1]}"`:''}>${si?si[0]:ic}</span><span class="stx"><b>${esc(nx)}</b><small>${esc(sub(c))}</small></span><span class="sar">›</span></button>`}).join('');
+  if(innerWidth>800||TVL){list.style.gridAutoFlow='column';list.style.gridTemplateRows=`repeat(${Math.ceil(cards.length/2)},auto)`}
   const det=document.createElement('div');det.id='setDet';
   det.innerHTML='<button class="setback" id="setBack">‹ Innstillinger</button>';
   grid.parentNode.insertBefore(list,grid);grid.parentNode.insertBefore(det,grid);det.appendChild(grid);grid.classList.add('setone');
@@ -6960,6 +6977,8 @@ function openItem(c,auto){
   try{if(curView==='search'&&c&&c.key&&c.t!=='live'){const m=LSget(K('nfsrch'),{});const o=m[c.key]||{n:0,t:0};o.n++;o.t=Date.now();m[c.key]=o;const ks=Object.keys(m);if(ks.length>200){ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-200).forEach(k=>delete m[k])}LSset(K('nfsrch'),m)}}catch(e){}
   if(c.t==='ser'){try{const nw=LSget(NEWK(),{});if(nw[c.key]){delete nw[c.key];LSset(NEWK(),nw);_nwC=null;document.querySelectorAll('.pc[data-k="'+CSS.escape(c.key)+'"] .newep').forEach(x=>x.remove())}}catch(e){}}
   if(c.t==='live'&&TVL&&natPl()){if(!(curView==='live'&&filtered.includes(c)))filtered=curView==='tv'&&RTT.list.includes(c)?RTT.list:rthAll(c);selectLive(c,true);return}
+  if(c.t==='live'&&TVL){const fra=curView,L=fra==='live'&&filtered.includes(c)?filtered:fra==='tv'&&RTT.list.includes(c)?RTT.list:rthAll(c);
+    if(fra!=='live'){current=null;RTX.fra=fra;showView('live',true)}else RTX.fra='';filtered=L;selectLive(c,true);return}
   if(c.t==='live'){current=c;showView('live',true);selectLive(c,true);const row=[...document.querySelectorAll('.ch')].find(x=>x._c&&x._c.key===c.key);if(row)row.scrollIntoView({block:'center'});return}
   const fav=isFav(c);
   const dTitle=String(c.nm||c.name).replace(/^[A-Z]{2,3}\s*[-|:]\s*/,'').replace(/\s*[\(\[](?:[A-Z]{2,3}|\d{4}|MULTI[^)\]]*)[\)\]]/gi,'').trim()||c.name;
@@ -6976,7 +6995,7 @@ function openItem(c,auto){
   try{dx5Enh(c)}catch(e){console.warn('dx5',e)}
   $('dClose').onclick=()=>dlg.close();
   let trId=ytId(c.tr||'');dlg._setTr=id=>{if(id&&!trId)trId=id};
-  if(TVL)$('dTr').onclick=()=>tvTrailer(trId,nT(c.nm||c.name)+(c.yr?' '+c.yr:'')+(c.t==='ser'?' tv series':'')+' official trailer');
+  if(TVS)$('dTr').onclick=()=>tvTrailer(trId,nT(c.nm||c.name)+(c.yr?' '+c.yr:'')+(c.t==='ser'?' tv series':'')+' official trailer');
   else $('dTr').onclick=()=>{const b=$('dtr');
     if(!b.hidden){b.hidden=true;b.innerHTML='';$('dTr').textContent='🎞 Trailer';return}
     if(trId){b.innerHTML=`<iframe src="https://www.youtube.com/embed/${trId}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;b.hidden=false;$('dTr').textContent='⏹ Lukk trailer';b.scrollIntoView({block:'nearest'})}
@@ -7971,7 +7990,7 @@ const NFBDK='nfbd';let NFBD=null;
 const nfBdGet=k=>{if(!NFBD)NFBD=LSget(NFBDK,{});return NFBD[k]};
 const nfBdSet=(k,v)=>{if(!NFBD)NFBD=LSget(NFBDK,{});NFBD[k]=v;clearTimeout(nfBdSet.t);nfBdSet.t=setTimeout(()=>{const ks=Object.keys(NFBD);if(ks.length>700)ks.slice(0,ks.length-700).forEach(x=>delete NFBD[x]);LSset(NFBDK,NFBD)},1500)};
 const nfCatName=c=>String(c||'').replace(/^[\s|]*[A-Z]{2,3}\s*[|:\-–]\s*/,'').replace(/[|]/g,' ').replace(/[\p{Extended_Pictographic}️]/gu,'').replace(/\s+/g,' ').trim();
-function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(!TVL&&c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
+function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(!TVL&&!TLF&&c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
 function nfCard(c,lab){const bd=nfBdGet(c.key);const img=bd||c.logo||'';
   return `<div class="nfc${bd?' bd':''}" data-k="${c.key}" tabindex="0"><div class="nfi">${img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="" onerror="this.remove()">`:''}<div class="nfg"></div><b class="nft">${esc(nT(c.nm||c.name))}</b>${c.rt?`<span class="nfrt">★ ${(+c.rt).toFixed(1)}</span>`:''}${isFav(c)?'<span class="nffv">★</span>':''}${nfBadge(c,lab)}</div></div>`}
 function nfTop(c,i){return `<div class="nftop" data-k="${c.key}" tabindex="0"><span class="nfn">${i+1}</span><div class="nfp">${c.logo?`<img loading="lazy" decoding="async" src="${esc(c.logo)}" alt="" onerror="this.remove()">`:`<em>${esc(c.nm||c.name)}</em>`}${nfBadge(c)}</div></div>`}
@@ -8001,11 +8020,11 @@ function nfRows(){const box=$('nfR');if(!box||!S)return;
   const PLAT=[['Netflix',/netflix|\bnf\b/i],['TV 2',/\btv ?2\b|tv2|sumo/i],['NRK',/\bnrk\b/i],['Disney+',/disney/i],['HBO Max',/\bhbo\b|\bmax\b/i],['Viaplay',/viaplay/i],['Prime Video',/prime|amazon/i],['Apple TV+',/apple/i],['SkyShowtime',/sky ?show/i],['Paramount+',/paramount/i]];
   const all=[...ser,...vod];
   const plat=PLAT.map(([n,rx])=>[n,all.filter(c=>rx.test(c.cat||'')).sort(byNew).slice(0,24)]).filter(([,l])=>l.length>=4);
-  let h=TVL?'':cont;
+  let h=TVL||TLF?'':cont;
   try{h+=aiRecRow()}catch(_){}
   try{h+=weekRow()}catch(_){}
   if(AIK())setTimeout(()=>aiRecs(),4000);
-  h+=nfRow('Dagens utvalgte',uniq(pick),c=>nfCard(c));if(TVL)h+=tvlApps();
+  h+=nfRow('Dagens utvalgte',uniq(pick),c=>nfCard(c));if(TVL||TLF)h+=tvlApps();
   if(eps.length)h+=nfRow('Nye episoder',eps,x=>nfCard(x.c,x.l),'series');
   h+=nfRow('Topp 10 serier i dag',top(ser),nfTop,'series','nftopr');
   h+=nfRow('Kom i gang med TV-dramaet',uniq(drama2),c=>nfCard(c),'series');
@@ -8023,7 +8042,7 @@ function nfRows(){const box=$('nfR');if(!box||!S)return;
 function nfBdLoad(box){if(!window.IntersectionObserver)return;
   const q=[];let run=0;const pump=async()=>{if(run>=3)return;const el=q.shift();if(!el)return;run++;try{const c=byKey.get(el.dataset.k);if(c&&c.xt){const r=await cinInfo(c);const bd=r&&r.bd?uvBig(r.bd).replace('/w1280/','/w780/'):'';nfBdSet(c.key,bd||'');if(bd&&el.isConnected){const im=new Image();im.decoding='async';im.onload=()=>{const box=el.querySelector('.nfi');let old=box.querySelector('img');im.alt='';if(old)old.replaceWith(im);else box.prepend(im);el.classList.add('bd')};im.src=bd}}}catch(e){}run--;pump()};
   const io=new IntersectionObserver(ents=>{for(const en of ents){if(!en.isIntersecting)continue;io.unobserve(en.target);const k=en.target.dataset.k;if(nfBdGet(k)!==undefined)continue;q.push(en.target);pump();pump();pump()}},{rootMargin:'200px 400px'});
-  box.querySelectorAll('.nfc').forEach(el=>io.observe(el));if(TVL)tvlBd(box)}
+  box.querySelectorAll('.nfc').forEach(el=>io.observe(el));if(TVL||TLF)tvlBd(box)}
 async function tvlBd(box){for(const el of box.querySelectorAll('.rtvc')){const k=el.dataset.ref;if(nfBdGet(k)!==undefined)continue;const c=byKey.get(k);if(!c||!c.xt)continue;try{const r=await cinInfo(c);const bd=r&&r.bd?uvBig(r.bd).replace(/\/w(1280|780)\//,'/w500/'):'';nfBdSet(k,bd);if(bd&&el.isConnected){const im=el.querySelector('img');if(im)im.src=bd;el.classList.add('bd')}}catch(e){}}}
 /* fjernkontroll i radene: venstre/høyre i raden, opp/ned mellom radene, opp fra første rad = hovedruta */
 addEventListener('keydown',e=>{if(curView!=='home')return;const k=e.key;if(!/^Arrow/.test(k))return;
@@ -8189,11 +8208,14 @@ async function uvNrkFill(){const box=$('uvNrkImg');if(!box)return;
   const show=()=>{const b=$('uvNrkImg');if(!b)return;const d=document.createElement('div');d.className='uvbr-ph';d.style.backgroundImage=`url('${im[k%im.length].replace(/'/g,'%27')}')`;b.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'));
     const old=[...b.children].slice(0,-1);setTimeout(()=>old.forEach(x=>x.remove()),1600);k++;b.parentNode.classList.add('hasimg')};
   show();uvI(()=>{if(curView==='home')show()},9000)}
+/* v387: samme rolige stil på telefonen – knapper og titler uten emoji */
+if(TLF){const bn=document.querySelector('.brand b');if(bn)bn.textContent='Eskedals Univers';let q=0;const rx=/^(?:[\p{Extended_Pictographic}\p{Regional_Indicator}●☰\uFE0F\u200D]|\s)+/u,rens=()=>{q=0;document.querySelectorAll('.view.on :is(button,h1,h2,h3,.chip,.tvsh b),dialog[open] :is(button,h2,h3)').forEach(e=>{const n=[...e.childNodes].find(x=>x.nodeType===3&&x.nodeValue.trim());if(!n||!/\p{L}/u.test(e.textContent))return;const v=n.nodeValue;if(/^\s*[★☆▶✓✔]/.test(v))return;const w=v.replace(rx,'');if(w!==v)n.nodeValue=w})};
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(rens)}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});document.querySelectorAll('dialog').forEach(d=>new MutationObserver(()=>{if(!q)q=requestAnimationFrame(rens)}).observe(d,{childList:true,subtree:true,attributes:true,attributeFilter:['open']}))}
 function uvHome(){
   uvStop();
   const el=$('v-home');el.classList.add('uvhome');
   if(!S){el.innerHTML=`<div class="uv"><div class="uvwel"><h1>Velkommen til <em>Eskedals Univers</em></h1><p class="sub">Legg inn kilden din for å komme i gang.</p><button class="primary" data-act="src">📡 Legg til kilde</button> <button data-act="fsopen">🔄 Hent alt med synk-kode</button></div></div>`;return}
-  if(TVL)return rthHome(el);
+  if(TVL||TLF)return rthHome(el);
   const nf=n=>n.toLocaleString('nb-NO'),now=Date.now()/1000;
   const nV=DB.vod.filter(fvis).length,nS=DB.ser.filter(fvis).length,nL=DB.live.filter(c=>fvis(c)&&!c.dup).length;
   const wkV=DB.vod.filter(c=>fvis(c)&&c.ad>now-7*86400).length,ep=(()=>{try{return cinEpItems().length}catch(e){return 0}})();
@@ -8221,7 +8243,7 @@ function rthHome(el){const ch=RTH.ch=rthChans(),done=h=>seen.has(h.k)||(h.dur>0&
   el.querySelector('.rth').addEventListener('focusin',e=>rthFocus(e.target));
   rthEpg();setTimeout(()=>document.querySelectorAll('#rtL .rtq.no [data-n]').forEach(x=>{if(x.textContent==='Henter …')x.textContent='Ingen programinfo'}),20000);clearInterval(RTH.t);RTH.t=setInterval(()=>{if(curView!=='home'||!$('rtL')){clearInterval(RTH.t);return}rthEpg()},30000);
   RTH.k='';rthShow(ch[Math.min(RTH.i,ch.length-1)]||null);
-  setTimeout(()=>{const a=document.activeElement;if(curView==='home'&&(!a||a===document.body))rthBack()},350)}
+  if(!TLF)setTimeout(()=>{const a=document.activeElement;if(curView==='home'&&(!a||a===document.body))rthBack()},350)}
 const rthAll=c=>{const s=new Set(),o=[];try{for(const x of [...tvList('fav'),...kgList('no')])if(!s.has(x.key)){s.add(x.key);o.push(x)}}catch(e){}return o.includes(c)?o:[c]};
 /* Etter avspilling: tilbake til siden man kom fra, med kanalen man så på valgt */
 function rtvBackTo(x){try{if(curView==='live'&&$('rtF')){const i=filtered.indexOf(x);if(i>=0)RF.i=i;rfDraw();rfFocus();return true}if(curView==='tv'&&$('rttL')){const i=RTT.list.indexOf(x);if(i>=0)RTT.i=i;rttFocus('l');return true}if(curView==='home'&&$('rtL')){const i=(RTH.ch||[]).indexOf(x);if(i>=0)RTH.i=i;RTH.from='l';rthBack();return true}}catch(e){}return false}
@@ -8265,8 +8287,8 @@ function rttPaint(r,l){const n=epgNow(l),f=!n&&epgSoon(l);if(n)r.querySelector('
 function rttEpg(){clearTimeout(RTT.e);const L=$('rttL');if(!L)return;const vis=()=>[...L.querySelectorAll('.rttr')].filter(r=>r.offsetTop+r.offsetHeight>L.scrollTop&&r.offsetTop<L.scrollTop+L.clientHeight);
   for(const r of vis()){const h=EPG.get(r.dataset.k);if(h&&h.list)rttPaint(r,h.list)}
   RTT.e=setTimeout(()=>{if(curView!=='tv')return;for(const r of vis()){const c=byKey.get(r.dataset.k);if(c)epgGet(c).then(l=>{if(!r.isConnected)return;rttPaint(r,l);if(RTT.list[RTT.i]===c)rttInfo()}).catch(()=>{})}},450)}
-function rttInfo(){const o=$('rttI'),c=RTT.list[RTT.i];if(!o||!c)return;const h=EPG.get(c.key),l=h&&h.list||[],n=epgNow(l),i=n?l.indexOf(n.now):-1,k=c.key+(n?n.now.s:'')+(isFav(c)?1:0);if(o.dataset.k===k)return;o.dataset.k=k;const nm=rttNm(c),im=n&&(n.now.big||n.now.img)||(RTT.cat==='sport'||RTT.cat==='ev'?'tvfig/stadion.jpg':rtFig(c,n&&n.now.t));
-  o.innerHTML=`<div class="rttP"><img src="${esc(im)}" alt="" onerror="this.onerror=null;this.src='tvfig/nordlys.jpg'"></div><span class="rtlv">Direkte${nm.s?' på '+esc(nm.s):n?' på '+esc(nm.t):''}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):(()=>{const f=epgSoon(l);return f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'})()}</div>${n&&n.now.d?`<p>${esc(n.now.d)}</p>`:''}${i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
+function rttInfo(){const o=$('rttI'),c=RTT.list[RTT.i];if(!o||!c)return;const h=EPG.get(c.key),l=h&&h.list||[],n=epgNow(l),i=n?l.indexOf(n.now):-1,k=c.key+(n?n.now.s:'')+(isFav(c)?1:0);if(o.dataset.k===k)return;o.dataset.k=k;const nm=rttNm(c),im=n&&(n.now.big||n.now.img)||(RTT.cat==='sport'||RTT.cat==='ev'?TFIG+'stadion.jpg':rtFig(c,n&&n.now.t));
+  o.innerHTML=`<div class="rttP"><img src="${esc(im)}" alt="" onerror="this.onerror=null;this.src='${TFIG}nordlys.jpg'"></div><span class="rtlv">Direkte${nm.s?' på '+esc(nm.s):n?' på '+esc(nm.t):''}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):(()=>{const f=epgSoon(l);return f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'})()}</div>${n&&n.now.d?`<p>${esc(n.now.d)}</p>`:''}${i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
 /* ===== v382: kampsøk og kanalutvalg på TV – liste til venstre, kanalen du står på til høyre ===== */
 const RF={i:0,n:0,k:'',t:0,e:0,f:null};
 function rfTxt(c){const F=liveFind;if(!F)return '';const b=F.boost&&F.boost[c.key]||0;return mSure(c,F)?'Viser kampen':b>=18?'Sannsynlig':''}
@@ -8276,7 +8298,7 @@ function rfHead(){const F=liveFind,n=filtered.length,ns=F?filtered.filter(c=>mSu
 function rfDraw(){if(curView!=='live')return;const v=$('v-live');let o=$('rtF');const id=(liveFind?liveFind.label+liveFind.t:'')+'|'+liveChip+'|'+liveTab;if(!o){o=document.createElement('div');o.id='rtF';o.className='rtt rtf';v.appendChild(o)}
   if(RF.k!==id||RF.f!==liveFind){RF.k=id;RF.f=liveFind;RF.i=0}const A0=document.activeElement,had=!document.querySelector('dialog[open]')&&!$('aiP').classList.contains('on')&&!(A0&&A0.closest&&A0.closest('header')),btn=document.activeElement&&document.activeElement.id==='rtFn',h=rfHead();
   o.innerHTML=`<div class="rfh"><h2>${esc(h.t)}</h2><div>${esc(h.m)}</div>${h.s?`<p>${esc(h.s)}</p>`:''}</div><div class="rttL" id="rfL"></div><div class="rttI" id="rfI"></div>${liveFind&&filtered.length&&liveFind.naa()?'<button class="rfn" id="rtFn">Feil kamp? Prøv neste kanal</button>':''}`;
-  RF.i=Math.max(0,Math.min(RF.i,filtered.length-1));RF.n=0;rfMore();rfSel(false);if(had||btn)rfFocus()}
+  RF.i=Math.max(0,Math.min(RF.i,filtered.length-1));RF.n=0;rfMore();rfSel(false);if((had||btn)&&!$('vwrap').classList.contains('pfs'))rfFocus()}
 function rfMore(){const L=$('rfL');while(RF.n<filtered.length&&RF.n<RF.i+40){const a=RF.n,b=Math.min(filtered.length,a+50);L.insertAdjacentHTML('beforeend',filtered.slice(a,b).map((c,j)=>{const x=rfTxt(c),m=rttNm(c);return `<div class="rttr" data-k="${c.key}" data-i="${a+j}" tabindex="0"><span class="rttg">${c.logo?`<img loading="lazy" decoding="async" src="${esc(lgFix(c.logo))}" alt="">`:''}</span><span class="rttn"><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span><em class="${x==='Viser kampen'?'ja':''}">${x}</em><i><u></u></i></div>`}).join(''));RF.n=b}}
 const rfEl=i=>document.querySelector('#rfL .rttr[data-i="'+i+'"]');
 function rfFocus(){const e=rfEl(RF.i)||document.querySelector('#nfM .nfm-b.on');if(e)e.focus({preventScroll:true})}
@@ -8285,8 +8307,8 @@ function rfSel(sm){const L=$('rfL'),r=rfEl(RF.i);if(!r){$('rfI').innerHTML='';re
 function rfEpg(){clearTimeout(RF.e);const L=$('rfL');if(!L)return;const vis=[...L.querySelectorAll('.rttr')].filter(r=>r.offsetTop+62>L.scrollTop&&r.offsetTop<L.scrollTop+L.clientHeight);for(const r of vis){const h=EPG.get(r.dataset.k);if(h&&h.list)rfPaint(r,h.list)}
   if(liveFind&&liveFind.busy)return;RF.e=setTimeout(()=>{if(curView!=='live')return;for(const r of vis){const c=byKey.get(r.dataset.k);if(c&&r.isConnected)epgGet(c).then(l=>{if(!r.isConnected)return;rfPaint(r,l);if(filtered[RF.i]===c)rfInfo()}).catch(()=>{})}},450)}
 function rfInfo(){const o=$('rfI'),c=filtered[RF.i];if(!o||!c)return;const F=liveFind,h=EPG.get(c.key),l=h&&h.list||[],n=epgNow(l),f=!n&&epgSoon(l),T=F&&F.t,k=T&&T>Date.now()?l.find(x=>x.s<=T+20*6e4&&x.e>=T+50*6e4):null,nm=rttNm(c),i=n?l.indexOf(n.now):-1;
-  o.innerHTML=`<div class="rttP"><img src="${esc(n&&(n.now.big||n.now.img)||'tvfig/stadion.jpg')}" alt="" onerror="this.onerror=null;this.src='tvfig/stadion.jpg'"></div><span class="rtlv">Nå på ${esc(nm.t)}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'}</div>${k?`<div class="rfk"><small>Når kampen går</small><b>${esc(k.t)}</b><span>${fmtTime(k.s)}–${fmtTime(k.e)}</span></div>`:i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
-addEventListener('keydown',e=>{if(!TVL||curView!=='live'||!/^(Arrow|Page|Channel)/.test(e.key)||document.querySelector('dialog[open]')||$('netP')||$('aiP').classList.contains('on')||$('ov').classList.contains('on')||!$('rtF'))return;const a=document.activeElement,k=e.key;
+  o.innerHTML=`<div class="rttP"><img src="${esc(n&&(n.now.big||n.now.img)||TFIG+'stadion.jpg')}" alt="" onerror="this.onerror=null;this.src='${TFIG}stadion.jpg'"></div><span class="rtlv">Nå på ${esc(nm.t)}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'}</div>${k?`<div class="rfk"><small>Når kampen går</small><b>${esc(k.t)}</b><span>${fmtTime(k.s)}–${fmtTime(k.e)}</span></div>`:i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
+addEventListener('keydown',e=>{if(!TVL||curView!=='live'||!/^(Arrow|Page|Channel)/.test(e.key)||$('vwrap').classList.contains('pfs')||document.querySelector('dialog[open]')||$('netP')||$('aiP').classList.contains('on')||$('ov').classList.contains('on')||!$('rtF'))return;const a=document.activeElement,k=e.key;
   if(a&&a.closest('header')){if(k!=='ArrowDown')return;e.preventDefault();e.stopImmediatePropagation();return rfFocus()}
   e.preventDefault();e.stopImmediatePropagation();if(!$('rtF').contains(a))return rfFocus();const B=$('rtFn');
   if(a===B){if(k==='ArrowUp'||k==='ArrowLeft'){rfFocus();rfSel(false)}return}
@@ -8310,21 +8332,39 @@ addEventListener('keydown',e=>{if(!TVL||e.key!=='Enter'||document.querySelector(
   if(RTK.el===a&&!RTK.long&&Date.now()-RTK.t>650){RTK.long=true;const c=byKey.get(a.dataset.k);if(!c)return;toggleFav(c);toast(isFav(c)?tvName(c)+' er lagt til i favoritter':tvName(c)+' er fjernet fra favoritter',2200);const b=a.querySelector('.rttn b');if(b){const s0=b.querySelector('s');if(isFav(c)&&!s0)b.insertAdjacentHTML('beforeend','<s>★</s>');else if(!isFav(c)&&s0)s0.remove()}}},true);
 addEventListener('keyup',e=>{if(!TVL||e.key!=='Enter'||!RTK.el)return;const el=RTK.el,l=RTK.long;RTK.el=null;if(!l&&document.activeElement===el){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 setInterval(()=>{if(TVL&&curView==='tv'&&$('rttL'))rttEpg()},60000);
+/* ===== v387: mus og berøring i det brede oppsettet (PC). Hjulet blar, pekeren viser info, klikk åpner ===== */
+if(TVL&&!TVS){
+  const lav=()=>{const R=document.querySelector('#v-home .rth');return R&&R.classList.contains('low')};
+  const stegHjem=dn=>{const R=document.querySelector('#v-home .rth'),n=$('nfR');if(!R||!n)return false;if(dn&&!R.classList.contains('low')){R.classList.add('low');const a=n.querySelector('.rs>[data-k]');if(a&&byKey.get(a.dataset.k))rthShow(byKey.get(a.dataset.k));try{if(document.activeElement&&document.activeElement.closest('.rttop'))document.activeElement.blur()}catch(x){}return true}
+    if(!dn&&R.classList.contains('low')&&n.scrollTop<4){R.classList.remove('low');RTH.k='';const c=(RTH.ch||[])[Math.min(RTH.i,(RTH.ch||[]).length-1)];rthShow(c||null);return true}return false};
+  let hs=0;addEventListener('wheel',e=>{if(curView!=='home'||e.ctrlKey||!e.target.closest||!e.target.closest('.rth')||Math.abs(e.deltaY)<Math.abs(e.deltaX))return;const n=Date.now();if(n<hs){e.preventDefault();return}if(stegHjem(e.deltaY>0)){hs=n+420;e.preventDefault()}else if(!lav())e.preventDefault()},{passive:false});
+  let ty=null;addEventListener('touchstart',e=>{ty=curView==='home'&&e.target.closest&&e.target.closest('.rth')?e.touches[0].clientY:null},{passive:true});
+  addEventListener('touchend',e=>{if(ty===null)return;const d=ty-e.changedTouches[0].clientY;ty=null;if(Math.abs(d)>60)stegHjem(d>0)},{passive:true});
+  let hT=0;document.addEventListener('mouseover',e=>{const a=e.target.closest&&e.target.closest('.rth [data-k],.rth [data-h],.tvpon .rs>[tabindex],.rttr');if(!a)return;clearTimeout(hT);hT=setTimeout(()=>{if(!a.isConnected)return;
+    if(a.matches('.rttr')){const rf=a.closest('#rfL'),i=+a.dataset.i;(rf?$('rfL'):$('rttL')).querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');if(rf){RF.i=i;rfInfo()}else{RTT.i=i;rttInfo()}return}
+    if(a.closest('.tvpon'))return tvpShow(a);if(a.dataset.h){const h=hist.find(x=>x.k===a.dataset.h);if(h)rthShow(null,h);return}const c=byKey.get(a.dataset.k);if(c)rthShow(c)},130)});
+  /* klikk skal ikke flytte radene under pekeren */
+  document.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest&&e.target.closest('.rth .rs>*,.tvpon .rs>*,.rttr,.rtq,.rtvc'))e.preventDefault()});
+  let sT=0;document.addEventListener('scroll',e=>{const t=e.target;if(t.id!=='rttL'&&t.id!=='rfL')return;clearTimeout(sT);sT=setTimeout(()=>{if(t.scrollTop+t.clientHeight>t.scrollHeight-900){const n=t.id==='rttL';if(n&&RTT.n<RTT.list.length)rttMore(RTT.n);if(!n&&RF.n<filtered.length){const i=RF.i;RF.i=RF.n;rfMore();RF.i=i}}if(t.id==='rttL')rttEpg();else rfEpg()},140)},true);
+  /* Tilbake- og fullskjermknapp over direktesendt TV */
+  const vb=document.createElement('div');vb.className='vwb';vb.innerHTML='<button type="button" data-vb="b">‹ Tilbake</button><button type="button" data-vb="n">Kanal ned</button><button type="button" data-vb="p">Kanal opp</button><button type="button" data-vb="f">Fullskjerm</button>';$('vwrap').appendChild(vb);
+  vb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();b.blur();({b:exitLiveFs,n:()=>zap(1),p:()=>zap(-1),f:toggleFs})[b.dataset.vb]()});
+  let vT=0;const vis=()=>{const w=$('vwrap');if(!w.classList.contains('pfs'))return;w.classList.add('mv');clearTimeout(vT);vT=setTimeout(()=>w.classList.remove('mv'),2600)};$('vwrap').addEventListener('mousemove',vis);$('vwrap').addEventListener('touchstart',vis,{passive:true})}
 function rthEpg(){for(const el of document.querySelectorAll('#rtL .rtq[data-k]')){const c=byKey.get(el.dataset.k);if(!c)continue;epgGet(c).then(l=>{if(!el.isConnected)return;const n=epgNow(l),m=n?Math.max(1,Math.ceil((n.now.e-Date.now())/60000)):0;const f=!n&&epgSoon(l);el.querySelector('[data-n]').textContent=n?n.now.t:f?'Kl. '+fmtTime(f.s)+'  '+f.t:'Ingen programinfo';el.querySelector('[data-m]').textContent=n?(m>99?Math.floor(m/60)+' t '+(m%60||'')+(m%60?' min':''):m+' min'):'';el.querySelector('u').style.width=(n?n.pct:0)+'%';el.classList.toggle('no',!n);if(RTH.k===c.key){RTH.k='';rthShow(c)}}).catch(()=>{})}}
 function rthBack(){const L=[...document.querySelectorAll('#rtL .rtq')];const c=RTH.from==='c'&&document.querySelector('#rtC .rtvc');(c||L[Math.min(RTH.i,L.length-1)]||document.querySelector('#nfM .nfm-b.on')).focus({preventScroll:true})}
 /* Stemningsbilde til direktesendt TV etter hva slags program det er */
 const RT_FIG=[[/fotball|football|soccer|eliteserien|premier league|champions|liga\b/i,'stadion'],[/langrenn|skiskyting|alpint|hopp|vinter|ski\b/i,'loype'],[/nyhet|dagsrev|nytt\b|news|debatt|urix|dagsnytt/i,'by'],[/jul|nissen/i,'jul'],[/natur|villmark|fjell|tur\b|ut i/i,'fjell'],[/hav|dyr|kyst|fisk/i,'hav'],[/krim|mord|politi|etterforsk/i,'skog'],[/mat\b|kokk|grill|bake|middag|kjøkken/i,'glo'],[/musikk|konsert|melodi|show|idol|stjerne/i,'komet']];
-const rtFig=(c,t)=>'tvfig/'+((RT_FIG.find(x=>x[0].test(t||''))||[])[1]||({sport:'stadion',nyheter:'by',dok:'hav',barn:'jul',film:'skog',musikk:'komet'}[c&&c._g])||'nordlys')+'.jpg';
+const rtFig=(c,t)=>TFIG+((RT_FIG.find(x=>x[0].test(t||''))||[])[1]||({sport:'stadion',nyheter:'by',dok:'hav',barn:'jul',film:'skog',musikk:'komet'}[c&&c._g])||'nordlys')+'.jpg';
 const noCaps=t=>{t=String(t||'');return t.length>11&&t===t.toUpperCase()&&/[A-Z]{4}/.test(t)?t.toLowerCase().replace(/(^|[\s:(–-])([a-zæøåäö])/g,(m,a,b)=>a+b.toUpperCase()):t};
 const rtE=c=>document.querySelector('#v-'+curView+' .'+c);
-function rthBg(u){const b=rtE('rtbk');if(!b||!u||b.dataset.u===u)return;b.dataset.u=u;const im=new Image();im.decoding='async';im.alt='';im.onload=()=>{if(b.dataset.u!==u||!b.isConnected)return;b.append(im);setTimeout(()=>{while(b.children.length>1&&b.lastChild===im)b.firstChild.remove()},420)};im.onerror=()=>{if(b.dataset.u===u&&!/^tvfig/.test(u))rthBg('tvfig/nordlys.jpg')};im.src=u}
+function rthBg(u){const b=rtE('rtbk');if(!b||!u||b.dataset.u===u)return;b.dataset.u=u;const im=new Image();im.decoding='async';im.alt='';im.onload=()=>{if(b.dataset.u!==u||!b.isConnected)return;b.append(im);setTimeout(()=>{while(b.children.length>1&&b.lastChild===im)b.firstChild.remove()},420)};im.onerror=()=>{if(b.dataset.u===u&&!u.startsWith(TFIG))rthBg(TFIG+'nordlys.jpg')};im.src=u}
 function rthShow(x,h){const o=rtE('rtin');if(!o)return;const k=h?h.k:x?x.key:'';if(RTH.k===k)return;RTH.k=k;clearTimeout(RTH.tm);
-  if(!x&&!h){o.innerHTML='';rthBg('tvfig/nordlys.jpg');return}
+  if(!x&&!h){o.innerHTML='';rthBg(TFIG+'nordlys.jpg');return}
   if(x&&x.t==='live'){const e=EPG.get(x.key)||(typeof EPGW!=='undefined'&&EPGW.get(x.key)),n=e&&e.list?epgNow(e.list):null;o.innerHTML=`<span class="rtlv">Direkte på ${esc(tvName(x))}</span><h2>${esc(n?n.now.t:tvName(x))}</h2><div>${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e)+(n.next?' · Neste: '+esc(n.next.t):''):(()=>{const f=e&&epgSoon(e.list);return f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'})()}</div>`;RTH.tm=setTimeout(()=>rthBg(n&&n.now.big||rtFig(x,n&&n.now.t)),160);return}
   const c=x||byKey.get(h.ref||h.k),ti=h?tvlTitle(h):{t:nT(c.nm||c.name),sub:''};const meta=[c&&(c.t==='ser'?'Serie':'Film'),c&&c.yr,c&&c.rt?'★ '+c.rt.toFixed(1):'',ti.sub].filter(Boolean).join(' · ');
   o.innerHTML=`<h2>${esc(noCaps(ti.t))}</h2><div>${esc(meta)}</div><p></p>`;
-  RTH.tm=setTimeout(async()=>{const bd=c&&nfBdGet(c.key);if(bd)rthBg(bd.replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'));if(!c||!c.xt)return;try{const r=await cinInfo(c);if(RTH.k!==k||!o.isConnected||!r)return;const p=o.querySelector('p'),d=r.plot||r.pl||r.desc||r.d||'';if(p&&d)p.textContent=d;const u=r.bd?String(r.bd).replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'):'';rthBg(u||bd&&bd||'tvfig/nordlys.jpg')}catch(e){}},280)}
-function rthFocus(a){const R=document.querySelector('.rth');if(!R)return;const inR=!!a.closest('.nfr');R.classList.toggle('low',inR);
+  RTH.tm=setTimeout(async()=>{const bd=c&&nfBdGet(c.key);if(bd)rthBg(bd.replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'));if(!c||!c.xt)return;try{const r=await cinInfo(c);if(RTH.k!==k||!o.isConnected||!r)return;const p=o.querySelector('p'),d=r.plot||r.pl||r.desc||r.d||'';if(p&&d)p.textContent=d;const u=r.bd?String(r.bd).replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'):'';rthBg(u||bd||TFIG+'nordlys.jpg')}catch(e){}},280)}
+function rthFocus(a){const R=document.querySelector('.rth');if(!R||TLF)return;const inR=!!a.closest('.nfr');R.classList.toggle('low',inR);
   if(inR){const row=a.closest('.rail'),nr=$('nfR');if(row){nr.scrollTo({top:row.offsetTop-4,behavior:'smooth'});const rs=row.querySelector('.rs');if(rs&&rs.contains(a))rs.scrollTo({left:Math.max(0,a.offsetLeft-rs.firstElementChild.offsetLeft),behavior:'smooth'})}const c=a.dataset.k&&byKey.get(a.dataset.k);if(c)rthShow(c);return}
   const L=[...document.querySelectorAll('#rtL .rtq')],i=L.indexOf(a);if(i>=0){RTH.i=i;RTH.from='l';const c=byKey.get(a.dataset.k);if(c)rthShow(c)}
   else if(a.dataset.h){RTH.from='c';const h=hist.find(x=>x.k===a.dataset.h);if(h)rthShow(null,h)}}
@@ -11309,22 +11349,22 @@ html.rtv .nfr .rs{gap:16px!important;padding:12px 14px 18px!important;margin:0 0
 html.rtv .nfc{flex-basis:248px!important;border-radius:10px}
 html.rtv .nfc .nft{font-size:18px!important}
 html.rtv .nfc:focus,html.rtv .rtva:focus,html.rtv .nftop:focus{outline:5px solid #fff!important;outline-offset:2px;transform:scale(1.04)!important;z-index:3}
-html.rtv .rtvc{flex:0 0 248px;width:248px;outline:none!important;background:none!important;cursor:pointer}
-html.rtv .rtvc .rtvi{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1c2036,#10121f)}
-html.rtv .rtvc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-html.rtv .rtvc img.wide,html.rtv .rtvc.bd img{object-fit:cover;object-position:center 25%}
-html.rtv .rtvc .rtvi i{position:absolute;left:0;bottom:0;height:7px;background:#8b6bff}
-html.rtv .rtvc b{display:block;margin-top:9px;font:700 19px/1.2 var(--ff);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.rtv .rtvc small{display:block;margin-top:3px;font:500 16px/1.2 var(--ff);color:#c3c8da}
-html.rtv .rtvc:focus .rtvi{outline:5px solid #fff;outline-offset:2px;transform:scale(1.03)}
-html.rtv .rtva{flex:0 0 176px;height:99px;border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--c)!important;cursor:pointer}
-html.rtv .rtva img{width:100%;height:100%;object-fit:cover;display:block}
-html.rtv .rtva b{font:800 22px/1.1 var(--ff);color:#fff}html.rtv .rtva small{font:500 15px/1 var(--ff);color:#e4e8f2}
+:is(html.rtv,html.rtm) .rtvc{flex:0 0 248px;width:248px;outline:none!important;background:none!important;cursor:pointer}
+:is(html.rtv,html.rtm) .rtvc .rtvi{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1c2036,#10121f)}
+:is(html.rtv,html.rtm) .rtvc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+:is(html.rtv,html.rtm) .rtvc img.wide,:is(html.rtv,html.rtm) .rtvc.bd img{object-fit:cover;object-position:center 25%}
+:is(html.rtv,html.rtm) .rtvc .rtvi i{position:absolute;left:0;bottom:0;height:7px;background:#8b6bff}
+:is(html.rtv,html.rtm) .rtvc b{display:block;margin-top:9px;font:700 19px/1.2 var(--ff);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(html.rtv,html.rtm) .rtvc small{display:block;margin-top:3px;font:500 16px/1.2 var(--ff);color:#c3c8da}
+:is(html.rtv,html.rtm) .rtvc:focus .rtvi{outline:5px solid #fff;outline-offset:2px;transform:scale(1.03)}
+:is(html.rtv,html.rtm) .rtva{flex:0 0 176px;height:99px;border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--c)!important;cursor:pointer}
+:is(html.rtv,html.rtm) .rtva img{width:100%;height:100%;object-fit:cover;display:block}
+:is(html.rtv,html.rtm) .rtva b{font:800 22px/1.1 var(--ff);color:#fff}:is(html.rtv,html.rtm) .rtva small{font:500 15px/1 var(--ff);color:#e4e8f2}
 /* film/serie-sider og generelt */
 html.rtv .view{padding-left:44px!important;padding-right:44px!important}
 html.rtv #v-home.view{padding-left:0!important;padding-right:0!important}
 html.rtv .pc .pt{font-size:18px!important}
-html.rtv .rtvi:has(img) .pfb{display:none}
+:is(html.rtv,html.rtm) .rtvi:has(img) .pfb{display:none}
 html.rtv #setList{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px 28px}
 html.rtv #setList>*{min-width:0}html.rtv #setList .setrow small,html.rtv #setList .setrow span{overflow:hidden;text-overflow:ellipsis}
 html.rtv #netP{inset:3% 6%;padding:16px 26px}html.rtv #netP table{font-size:17px}html.rtv #netP td{padding:3px 8px}html.rtv #netP h2{margin-bottom:6px}html.rtv #netP button{font-size:18px}
@@ -11332,14 +11372,14 @@ html.rtv header .sp,html.rtv header #bHome{display:none!important}
 html.rtv header{flex-wrap:nowrap!important}html.rtv header .nfm{order:0!important;flex:1 1 auto!important;width:auto!important;margin:0 0 0 6px!important}
 
 /* v378: rolig stil med kanalliste, én aksentfarge (lilla) */
-@font-face{font-family:"Figtree";src:url("tvfig/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Figtree";src:url("tvfig/figtree.woff2") format("woff2"),url("https://eskedalanders-creator.github.io/min-iptv/tvfig/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
 html.rtv{--bg:#0d0c13;--accent:#a390ff;--accent2:#c3b6ff;--onacc:#120c2b;--rs:#1b1a24;--rs2:#2a2836;--rm:#b4b0c0;--ff:"Figtree","Inter",system-ui,sans-serif}
 html.rtv body{background:#0d0c13!important;font-family:var(--ff)}
 html.rtv body:has(#v-home.on) header{background:none!important;border:0!important;box-shadow:none!important}
 html.rtv header .nfm .nfm-b{font-weight:600!important;color:var(--rm);border-radius:99px!important}html.rtv header .nfm .nfm-b.on{background:var(--rs2)!important;color:#fff!important;box-shadow:none!important}html.rtv header .nfm .nfm-b.on::after{display:none!important}
 html.rtv header .nfm .nfm-b:focus,html.rtv header .nfm .nfm-b.on:focus{background:var(--accent)!important;color:var(--onacc)!important}
 html.rtv .nfc:focus,html.rtv .rtva:focus,html.rtv .nftop:focus,html.rtv .pc:focus,html.rtv .netdot:focus{outline-color:var(--accent)!important}
-html.rtv .rtvc:focus .rtvi{outline:4px solid var(--accent);outline-offset:3px}html.rtv .rtvc .rtvi i{background:var(--accent)}
+:is(html.rtv,html.rtm) .rtvc:focus .rtvi{outline:4px solid var(--accent);outline-offset:3px}:is(html.rtv,html.rtm) .rtvc .rtvi i{background:var(--accent)}
 html.rtv body:has(#v-home.on){overflow:hidden!important}html.rtv #v-home.view{overflow:hidden!important}
 html.rtv body :focus{outline-color:var(--accent)!important}html.rtv body .rtq.rtq:focus,html.rtv body header .nfm .nfm-b:focus{outline:none!important;box-shadow:none!important;transform:none!important}
 .rth{background:#0d0c13;position:fixed;left:0;top:0;width:1160px;height:var(--tvh);overflow:hidden;color:#f4f2f8;font-family:var(--ff)}
@@ -11444,7 +11484,7 @@ html.rtv .tvpon .pc.t10.w2{flex-basis:248px!important;width:248px!important;grid
 html.rtv body .rtvc:focus,html.rtv body .rtvc:focus .rtvi{transform:none!important}
 html.rtv body #setList .setrow:focus *{color:var(--onacc)!important;opacity:1!important}html.rtv body #setList .setrow:focus .sic,html.rtv body #setList .setrow:focus .sic *{color:var(--accent)!important}
 html.rtv .rth .nftop{height:178px!important;margin-right:8px!important}html.rtv .rth .nftop .nfn{font:900 104px/.8 var(--ff)!important;color:#3b3751!important;-webkit-text-stroke:0!important;letter-spacing:-.05em!important;margin-right:5px!important}html.rtv .rth .nftop .nfp{border-radius:10px!important}html.rtv .rth .nftop:focus{outline:none!important;transform:none!important}html.rtv .rth .nftop:focus .nfp{transform:none!important;box-shadow:none!important;outline:4px solid var(--accent)!important;outline-offset:3px}
-html.rtv .rtva:focus{transform:none!important;outline:4px solid var(--accent)!important;outline-offset:3px}
+:is(html.rtv,html.rtm) .rtva:focus{transform:none!important;outline:4px solid var(--accent)!important;outline-offset:3px}
 /* fotball */
 html.rtv .fbp-top h1{font:700 28px/1.1 var(--ff)!important}html.rtv .fbp-ic{display:none!important}html.rtv .fbp-hero{border:0!important;border-radius:16px!important;box-shadow:none!important}html.rtv .fbp-hname{font:700 20px/1 var(--ff)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
 html.rtv .fbp-comp{font:600 15px/1 var(--ff)!important;letter-spacing:0!important;text-transform:none!important}html.rtv .fbp-comp>span{border:0!important;color:#e6e3ee!important;text-transform:none!important}html.rtv .fbp-mid small,html.rtv .fbp-team small,html.rtv .fbp-cd small{letter-spacing:0!important;text-transform:none!important;font-size:14px!important;color:#c9c5d6!important}html.rtv .fbp-team b{color:#fff!important;font-weight:650!important}
@@ -11471,6 +11511,63 @@ html.rtv #v-live.view{padding:0!important;overflow:hidden!important}html.rtv #v-
 .rtf .rttL{left:42px;width:642px;top:200px;bottom:74px;padding-top:16px}.rtf .rttr em.ja{color:var(--accent);font-weight:650}.rtf .rttr:focus em.ja{color:var(--onacc)}
 .rfn{position:absolute;left:58px;bottom:24px;height:42px;padding:0 20px;border:0;border-radius:99px;background:var(--rs2);color:#f4f2f8;font:600 16px/1 var(--ff)}html.rtv body .rfn:focus{background:var(--accent)!important;color:var(--onacc)!important;outline:none!important}
 .rfk{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--rs);display:grid;gap:3px}.rfk small{font:600 14px/1.2 var(--ff);color:var(--rm)}.rfk b{font:650 18px/1.25 var(--ff)}.rfk span{font-size:15px;color:var(--rm)}
+/* v387: det brede oppsettet på PC (mus) og Formuler */
+html.rtv #v-live.playing #vwrap.pfs{visibility:visible!important;background:#000;z-index:95}
+html.rtv:not(.tvm) #v-live.playing #vwrap.pfs video{cursor:none}html.rtv #vwrap.pfs.mv video{cursor:auto!important}
+.vwb{position:absolute;left:28px;top:24px;z-index:7;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .2s}#vwrap.pfs.mv .vwb{opacity:1;pointer-events:auto}#vwrap:not(.pfs) .vwb{display:none}
+.vwb button{border:0;border-radius:99px;background:rgba(27,26,36,.88);color:#f4f2f8;font:600 16px/1 var(--ff);padding:12px 18px;cursor:pointer}.vwb button:hover{background:var(--accent);color:var(--onacc)}
+html.mus .rttL{overflow-y:auto;scrollbar-width:none}html.mus #v-home .rth.low .nfr{overflow-y:auto!important;scrollbar-width:none}html.mus .tvpon .vmain.browse{overflow-y:auto!important;scrollbar-width:none}
+html.mus .rth .nfr .rs,html.mus .tvpon .rail .rs{overflow-x:auto!important;scrollbar-width:none}html.mus ::-webkit-scrollbar{width:0;height:0}
+html.mus .rttr:hover,html.mus .rttc:hover,html.mus .rtq:hover{background:var(--rs)}html.mus .rttc.on:hover{background:var(--rs2)}
+html.mus .nfc:hover,html.mus .rtva:hover,html.mus .rtvc:hover .rtvi,html.mus .tvpon .pc:hover .pimg{outline:3px solid var(--accent)!important;outline-offset:3px}html.mus .nfc,html.mus .rtva,html.mus .pc{transform:none!important}
+html.mus header .nfm .nfm-b:hover{color:#fff}html.mus #nfFs{display:grid!important;place-items:center;order:5;background:none!important;border:0!important}
+html.mus dialog .dx-close{display:inline-flex!important;background:var(--rs2)!important;color:#f4f2f8!important;border:0!important;border-radius:99px!important}
+html.mus .rail .rnv{display:block;opacity:0}html.mus .rail:hover .rnv{opacity:1}html.mus .rail .rnv.r{left:1050px!important;right:auto!important;width:52px!important}html.mus .rail .rnv.l{left:-58px!important;width:52px!important}html.mus .rth .nfr .rail,html.mus .tvpon .rail{position:relative}
+html.mus #vwrap.pfs #zapI{bottom:84px!important}
+/* v387: telefon – samme farger, skrift og ro, stående oppsett */
+html.rtm{--bg:#0d0c13;--accent:#a390ff;--accent2:#c3b6ff;--onacc:#120c2b;--rs:#1b1a24;--rs2:#2a2836;--rm:#b4b0c0;--ff:"Figtree","Inter",system-ui,sans-serif}
+html.rtm body{background:#0d0c13!important;font-family:var(--ff)!important}html.rtm body :is(button,input,select,textarea,h1,h2,h3,b,small,span,p){font-family:var(--ff)}
+html.rtm body header{background:#0d0c13!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}html.rtm .brand b{font:700 17px/1 var(--ff)!important;letter-spacing:-.01em!important;text-transform:none!important}html.rtm .brand b,html.rtm .brand b *{background:none!important;color:#f4f2f8!important;-webkit-text-fill-color:#f4f2f8!important;font:inherit!important;letter-spacing:inherit!important}
+html.rtm header .nfm .nfm-b,html.rtm header button.ghost{background:none!important;border:0!important;box-shadow:none!important}html.rtm header .nfm .nfm-srch{background:var(--rs2)!important}html.rtm #nfRl{display:none!important}
+html.rtm #mobTab{background:#0d0c13!important;border-top:1px solid #201e2a!important;box-shadow:none!important;backdrop-filter:none!important}html.rtm #mobTab button{color:var(--rm)!important;background:none!important}html.rtm #mobTab button.on{color:var(--accent)!important}html.rtm #mobTab button *{filter:none!important;text-shadow:none!important}
+html.rtm #mobMore .mm-s{background:#15141d!important;border:0!important}html.rtm #mobMore button{background:var(--rs2)!important;border:0!important;border-radius:14px!important;color:#f4f2f8!important}html.rtm #mobMore button b{color:var(--accent)!important}
+html.rtm body button.primary{background:var(--accent)!important;color:var(--onacc)!important;border:0!important;box-shadow:none!important;font-weight:650!important;border-radius:99px!important;outline-offset:3px}html.rtm body button.primary::before,html.rtm body button.primary::after{display:none!important}
+html.rtm body button.ghost,html.rtm body .chip{background:var(--rs)!important;border:0!important;box-shadow:none!important;color:var(--rm)!important;font-weight:600!important;border-radius:99px!important;animation:none!important}html.rtm body .chip.on{background:var(--rs2)!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px var(--accent)!important}
+html.rtm .tvflag{display:none!important}html.rtm body :focus{outline-color:var(--accent)!important}
+html.rtm dialog{background:#15141d!important;border:0!important;box-shadow:none!important}html.rtm dialog::backdrop{background:rgba(8,7,13,.78)!important;backdrop-filter:none!important}
+html.rtm .rh h3,html.rtm .sph-t{font:650 19px/1.25 var(--ff)!important;letter-spacing:0!important}
+/* forsiden */
+html.rtm #v-home.view{padding:0!important;background:#0d0c13!important}html.rtm .rth{position:relative;width:auto;height:auto;overflow:visible}
+html.rtm .rth .rtbk{position:relative;width:100%;height:auto;aspect-ratio:16/10.5;max-height:46vh}html.rtm .rth .rtbk img{left:0;width:100%;height:100%}html.rtm .rth .rtbk::after{background:linear-gradient(0deg,#0d0c13 1%,rgba(13,12,19,.62) 30%,rgba(13,12,19,0) 66%)}
+html.rtm .rth .rtin{position:relative;left:auto;bottom:auto;width:auto;margin:-88px 18px 0;gap:5px;min-height:96px;align-content:end}html.rtm .rth .rtin h2{font-size:28px}html.rtm .rth .rtin div{font-size:15px}html.rtm .rth .rtin p{font-size:15px}html.rtm .rth .rtlv{font-size:14px}
+html.rtm .rth .rttop{position:static}html.rtm .rth .rttop>h3,html.rtm .rth .rtc>h3{position:static;margin:22px 18px 4px;font:650 19px/1.25 var(--ff)}
+html.rtm .rth .rtl{position:static;width:auto;margin:0 6px}html.rtm .rth .rtq{height:54px;max-height:none;padding:0 12px 5px;grid-template-columns:92px minmax(0,1fr) auto;font-size:16px}html.rtm .rth .rtq>i{left:116px;right:12px;bottom:6px}html.rtm .rth .rtq em{font-size:14px}html.rtm .rth .rtq:active{background:var(--rs)!important}html.rtm .rth .rtq:focus:not(:focus-visible){background:none!important}html.rtm .rth .rtq:focus:not(:focus-visible),html.rtm .rth .rtq:focus:not(:focus-visible) b{color:#f4f2f8!important}html.rtm .rth .rtq:focus:not(:focus-visible) :is(span,em){color:var(--rm)!important}html.rtm .rth .rtq:focus:not(:focus-visible)>i{background:rgba(255,255,255,.17)}html.rtm .rth .rtq:focus:not(:focus-visible) u{background:var(--accent)}html.rtm .rth .rtq.al b{color:var(--accent)!important}
+html.rtm .rth .rtc{position:static;width:auto}html.rtm .rth .rtcs{display:flex;overflow-x:auto;gap:12px;padding:8px 18px 4px;margin:0;scrollbar-width:none}html.rtm .rtvc{flex:0 0 210px!important;width:210px!important}html.rtm .rtvc b{font-size:16px!important;font-weight:600!important}html.rtm .rtvc small{font-size:14px!important;color:var(--rm)!important}html.rtm .rtvc .rtvi i{background:var(--accent)!important}
+html.rtm #v-home .nfr{position:static!important;margin:18px 0 0!important;padding:0 0 96px!important;background:none!important}html.rtm #v-home .nfr .rail{margin:0 0 20px!important}html.rtm #v-home .nfr .rh{padding:0 18px!important}html.rtm #v-home .nfr .rs{padding:10px 18px!important;scroll-padding:0 18px!important}
+html.rtm .nfc{border-radius:12px!important;border:0!important;box-shadow:none!important}html.rtm .nftop .nfn{color:#3b3751!important;-webkit-text-stroke:0!important;font-family:var(--ff)!important}
+html.rtm .rtva{flex:0 0 132px!important;height:74px!important;border-radius:12px!important}html.rtm .rtva b{font-size:18px!important}
+/* TV-listen */
+html.rtm #v-live #side{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}html.rtm #v-live #sidetop #liveBack{display:none!important}
+html.rtm #q,html.rtm #tvSrchB{background:var(--rs)!important;border:0!important;border-radius:12px!important;color:#f4f2f8!important;font-size:16px!important}
+html.rtm #list .gh{background:#0d0c13!important;border:0!important;letter-spacing:0!important;text-transform:none!important;font:650 16px/1.25 var(--ff)!important;color:var(--rm)!important}html.rtm #list .gh *{letter-spacing:0!important}
+html.rtm #list .ch{background:none!important;border:0!important;box-shadow:none!important;border-radius:12px!important;margin:0!important;padding-top:7px!important;padding-bottom:7px!important}html.rtm #list .ch.active{background:var(--rs2)!important}html.rtm #list .ch .cl{background:none!important;border:0!important;box-shadow:none!important}html.rtm #list .ch .cl .ph{color:#6d6880!important}html.rtm #list .ch .qb{display:none!important}
+html.rtm #list .ch .n{font:600 17px/1.25 var(--ff)!important}html.rtm #list .ch .lpn{font-size:15px!important;color:var(--rm)!important}html.rtm .lpb i,html.rtm .lpb>*{background:var(--accent)!important}html.rtm #list .ch .star{background:none!important;border:0!important;top:50%!important;transform:translateY(-50%);font-size:18px!important;color:#5d586e}html.rtm #list .ch .star.on{color:var(--accent)!important}
+html.rtm #v-live #now{background:none!important;border:0!important}html.rtm #v-live #now button{background:var(--rs2)!important;border:0!important;border-radius:99px!important}html.rtm #v-live #vwrap:not(.pfs){border:0!important;border-radius:14px!important;overflow:hidden}
+html.rtm #zapI{background:rgba(21,20,29,.92)!important;border:0!important;box-shadow:none!important}
+/* detaljer, sport, innstillinger, guide */
+html.rtm .dx-kick{letter-spacing:0!important;text-transform:none!important;font:600 15px/1.2 var(--ff)!important;color:var(--rm)!important}html.rtm .dx-info h2{font:700 32px/1.08 var(--ff)!important;letter-spacing:-.015em!important}html.rtm .dx .meta span{background:none!important;border:0!important;padding:0!important;color:#dcd9e6!important;font:600 15px/1.3 var(--ff)!important}html.rtm .dx .meta{gap:5px 14px!important}html.rtm .dx-act button{border-radius:99px!important;border:0!important}html.rtm .dx-act button:not(.primary){background:var(--rs2)!important}html.rtm body .dx-act button.primary:focus{outline:none!important;box-shadow:none!important;transform:none!important}html.rtm .dx-dlg{background:#0d0c13!important}
+html.rtm .sph,html.rtm .stile,html.rtm .fbp-hero{border:0!important;box-shadow:none!important;border-radius:16px!important}html.rtm .sph-eye{display:none!important}html.rtm .sph h1{font:700 32px/1.1 var(--ff)!important}html.rtm .stile .sti{display:none!important}html.rtm .spl:not(.haslive) .spl-dot{display:none!important}html.rtm .spl-c{background:var(--rs)!important;border:0!important;box-shadow:none!important;border-radius:14px!important}html.rtm .fbp-comp,html.rtm .spl-lg{letter-spacing:0!important;text-transform:none!important}
+html.rtm #v-settings h1,html.rtm .gd2-top h1{font:700 28px/1.1 var(--ff)!important}html.rtm #setList{background:none!important;border:0!important;padding:0!important}html.rtm .setrow{border:0!important}html.rtm .setrow b{font-size:17px!important}html.rtm .setrow .sic{--ic:var(--accent)!important;background:var(--rs2)!important;color:var(--accent)!important;border:0!important;box-shadow:none!important}html.rtm #setDet .card{background:var(--rs)!important;border:0!important;box-shadow:none!important}
+html.rtm .gd2-info{background:none!important;border:0!important;padding:0!important}html.rtm .gd2{background:#121119!important;border:0!important}html.rtm .gd2 .gch{background:#121119!important}html.rtm .gd2 .gp{background:var(--rs)!important;border:0!important;border-radius:8px!important}html.rtm .gd2 .gp.now,html.rtm .gd2 .gp.on{background:#3a3260!important}
+html.rtm .nkhero,html.rtm .vhero{font-family:var(--ff)}html.rtm .pc .pt{font-weight:600!important}
+html.rtm header .brand b,html.rtm header .brand b *{font-weight:700!important;font-size:17px!important}
+html.rtm body .dx-act button.primary,html.rtm body .dx-act button.primary:focus{background:var(--accent)!important;color:var(--onacc)!important}
+html.rtm .gd2-info :is(i,u,em):not(:empty),html.rtm .gd2-info [style*="width"]{background:var(--accent)!important}
+html.rtm .vhk,html.rtm [class*="kick"]{letter-spacing:0!important;text-transform:none!important}
+html.rtm #list .ch{min-height:62px}html.rtm #list .ch .lcp{gap:4px!important}
+@media(min-width:700px){html.rtm .rth .rtbk{aspect-ratio:auto;height:44vh}html.rtm .rth .rtl{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}html.rtm .rth .rtin{max-width:620px}}
+@media(min-width:600px){html.rtm #list{grid-template-columns:1fr 1fr!important}}
+html.rtm .cs-eye,html.rtm [class$="-eye"]{letter-spacing:0!important;text-transform:none!important;font:600 15px/1.2 var(--ff)!important;color:var(--rm)!important}html.rtm .cs-eye::before{display:none!important}html.rtm .cs-info h2{font:700 32px/1.08 var(--ff)!important;letter-spacing:-.015em!important}
 </style>
 </body>
 </html>
