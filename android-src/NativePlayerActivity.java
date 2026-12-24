@@ -55,9 +55,13 @@ public class NativePlayerActivity extends Activity {
 
     private static final class Ch {
         String name = "", key = "", num = "";
+        JSONArray ep;
         final List<String> urls = new ArrayList<>();
     }
 
+    static volatile NativePlayerActivity inst;
+    private SkjermHz hz;
+    private TextView infoProg;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<Ch> list = new ArrayList<>();
     private int idx = 0, cur = 0, src = 0, fails = 0;
@@ -125,6 +129,8 @@ public class NativePlayerActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        inst = this;
+        hz = new SkjermHz(this);
         readList();
         buildUi();
         immersive();
@@ -159,6 +165,7 @@ public class NativePlayerActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (inst == this) inst = null;
         releasePlayer();
         if (!list.isEmpty()) {
             JSObject d = new JSObject();
@@ -174,6 +181,23 @@ public class NativePlayerActivity extends Activity {
         if (hasFocus) immersive();
     }
 
+    static void prog(String key, String ep) {
+        final NativePlayerActivity a = inst; if (a == null) return;
+        a.h.post(() -> { try { for (Ch c : a.list) if (c.key.equals(key)) c.ep = new JSONArray(ep); a.visProg(a.cur); } catch (Exception ignored) { } });
+    }
+
+    private void visProg(int i) {
+        if (infoProg == null || list.isEmpty()) return;
+        JSONArray e = list.get(i).ep; String s = ""; long t = System.currentTimeMillis();
+        if (e != null) for (int j = 0; j < e.length(); j++) {
+            JSONObject x = e.optJSONObject(j); if (x == null || x.optLong("e") <= t) continue;
+            boolean now = x.optLong("s") <= t;
+            if (s.isEmpty()) { s = (now ? "" : "Kl. " + clock.format(new Date(x.optLong("s"))) + "  ") + x.optString("t") + (now ? "   til " + clock.format(new Date(x.optLong("e"))) : ""); if (!now) break; }
+            else { s += "     Neste: " + clock.format(new Date(x.optLong("s"))) + "  " + x.optString("t"); break; }
+        }
+        infoProg.setText(s); infoProg.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
     /* ---------------- data ---------------- */
 
     private void readList() {
@@ -187,6 +211,7 @@ public class NativePlayerActivity extends Activity {
                 c.name = o.optString("n", "");
                 c.key = o.optString("k", "");
                 c.num = o.optString("num", "");
+                c.ep = o.optJSONArray("ep");
                 String u = o.optString("u", "");
                 if (!u.isEmpty()) c.urls.add(u);
                 JSONArray alt = o.optJSONArray("a");
@@ -222,6 +247,7 @@ public class NativePlayerActivity extends Activity {
                 .build();
         player.setVideoSurfaceView(surface);
         player.addListener(listener);
+        if (NativePlayerPlugin.pendingHz) hz.attach(player);
     }
 
     private void releasePlayer() {
@@ -250,6 +276,7 @@ public class NativePlayerActivity extends Activity {
         if (src >= c.urls.size()) src = 0;
         String u = c.urls.get(src);
         bufStart = System.currentTimeMillis();
+        hz.reset();
         try {
             player.stop();
             player.clearMediaItems();
@@ -340,7 +367,7 @@ public class NativePlayerActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        infoNum = text(30, 0xFFA78BFA, true);
+        infoNum = text(30, 0xFFA390FF, true);
         infoName = text(30, Color.WHITE, true);
         infoClock = text(26, 0xFFE5E7EB, false);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -349,6 +376,10 @@ public class NativePlayerActivity extends Activity {
         row.addView(infoName, nlp);
         row.addView(infoClock);
         info.addView(row);
+        infoProg = text(19, 0xFFE9E6F2, false);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = dp(5);
+        info.addView(infoProg, plp);
         infoMeta = text(15, 0xFFB4B8C5, false);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.topMargin = dp(6);
@@ -361,7 +392,7 @@ public class NativePlayerActivity extends Activity {
         listBox.setOrientation(LinearLayout.VERTICAL);
         listBox.setPadding(dp(14), dp(18), dp(14), dp(18));
         GradientDrawable lb = new GradientDrawable();
-        lb.setColor(0xE60B0D14);
+        lb.setColor(0xF215141D);
         lb.setCornerRadius(dp(16));
         listBox.setBackground(lb);
         for (int i = 0; i < ROWS; i++) {
@@ -407,6 +438,7 @@ public class NativePlayerActivity extends Activity {
         Ch c = list.get(i);
         infoNum.setText(label(c, i));
         infoName.setText(c.name);
+        visProg(c == list.get(cur) ? cur : idx);
         infoClock.setText(clock.format(new Date()));
         updateMeta();
         info.setVisibility(View.VISIBLE);
@@ -447,6 +479,7 @@ public class NativePlayerActivity extends Activity {
         Ch c = list.get(cur);
         infoNum.setText(label(c, cur));
         infoName.setText(c.name);
+        visProg(c == list.get(cur) ? cur : idx);
         info.setVisibility(View.VISIBLE);
         h.removeCallbacks(hideInfo);
         h.removeCallbacks(startPending);
@@ -488,9 +521,10 @@ public class NativePlayerActivity extends Activity {
             Ch c = list.get(i);
             t.setText((i == idx ? "▶ " : "") + label(c, i) + "   " + c.name);
             t.setTypeface(Typeface.create("sans-serif", i == idx ? Typeface.BOLD : Typeface.NORMAL));
+            t.setTextColor(i == cur ? 0xFF120C2B : Color.WHITE);
             if (i == cur) {
                 GradientDrawable g = new GradientDrawable();
-                g.setColor(0xFF7C5CFF);
+                g.setColor(0xFFA390FF);
                 g.setCornerRadius(dp(10));
                 t.setBackground(g);
             } else t.setBackground(null);

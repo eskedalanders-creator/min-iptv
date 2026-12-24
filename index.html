@@ -2953,7 +2953,7 @@ function setActive(id){
 }
 function ssta(t,ok){const tp=$('srcTop');if(tp){tp.textContent=t;tp.style.color=ok?'var(--ok)':'#ff7a86'}const s=$('srcStatus');s.textContent=t;s.style.color=ok?'var(--ok)':'#ff7a86';s.style.marginTop='10px';s.style.whiteSpace='pre-wrap'}
 let toastT;
-function toast(t,ms){if(ms===undefined)ms=4000;try{const dg=$('dlgSrc'),tp=$('srcTop');if(dg&&dg.open&&tp&&t){tp.textContent=t;tp.style.color=/kunne ikke|feil/i.test(t)?'#ff7a86':'var(--ok)'}}catch(x){}const e=$('toast');e.textContent=t;e.style.display=t?'block':'none';clearTimeout(toastT);if(t&&ms)toastT=setTimeout(()=>e.style.display='none',ms)}
+function toast(t,ms){if(ms===undefined)ms=4000;try{const dg=$('dlgSrc'),tp=$('srcTop');if(dg&&dg.open&&tp&&t){tp.textContent=t;tp.style.color=/kunne ikke|feil/i.test(t)?'#ff7a86':'var(--ok)'}}catch(x){}const e=$('toast');e.textContent=t;e.style.display=t?'block':'none';if(TVL&&e.showPopover)try{if(!e.popover)e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();if(t)e.showPopover()}catch(x){}clearTimeout(toastT);if(t&&ms)toastT=setTimeout(()=>e.style.display='none',ms)}
 async function fetchText(url,onP){
   await provGate();try{return await fetchText0(url,onP)}finally{provDone()}}
 async function fetchText0(url,onP){
@@ -3526,6 +3526,7 @@ setTimeout(()=>fsAutoLink().catch(e=>{try{dlog('fsauto','link: '+(e&&e.message||
 let ovCtx=null,lastSave=0;
 function openPlayer(ctx){
   ovCtx=ctx;
+  if(natFilmOk(ctx)){natFilm(ctx);return}
   $('ovTitle').textContent=ctx.title;
   $('ovNext').style.display=ctx.next?'inline-block':'none';
   $('ov').classList.remove('bar');$('ov').classList.add('on');stopEmbers();if(TVM||(NATIVE&&!DESKTOP)||window.IPTV_CAR)$('ov').classList.add('pfs');
@@ -6369,6 +6370,7 @@ function tvCard(){if(!ALA)return '';
    <p style="margin-top:14px">Reisemodus: <b>${window.TRAVEL?'på':'av'}</b> – tilpasset buffer, gjenopptak etter brudd og nettverkssjekk. <button data-act="tv:net">Åpne nettverk</button></p>
    <p style="margin-top:14px">Status til Home Assistant: <b id="rtvSt">${rtvTxt()}</b> – bare signal, minne og om noe spilles. <button data-act="tv:ha">Send nå</button> <button data-act="tv:haoff">Koble fra</button></p>
    <p style="margin-top:14px">Fjernstyring fra telefon og PC: <b id="tvRem">…</b></p><button data-act="tv:r1">Slå på</button> <button data-act="tv:r0">Slå av</button> <button data-act="tv:rn">Ny kode</button>
+   <p style="margin-top:14px">Bevegelser uten hakking: <b>${hzOn()?'på':'av'}</b> – TV-en følger filmens og kanalens bildefrekvens. Skjermen kan bli svart et sekund når noe starter. <button data-act="tv:hz">${hzOn()?'Slå av':'Slå på'}</button></p>
    <p style="margin-top:14px">Bildestørrelse: <b>${100-tvInset()*2} %</b> – gjør bildet mindre hvis TV-en kutter kantene.</p>${[0,1,2,3,4,5].map(i=>`<button data-act="tv:i${i}"${tvInset()===i?' class="primary"':''}>${100-i*2} %</button>`).join(' ')}</div>`}
 /* Bildestørrelse: hele appen krympes likt på alle sider (hotell-TV-er kutter ofte kantene) */
 function tvInset(){return Math.max(0,Math.min(5,+localStorage.getItem('tv_inset')||0))}
@@ -6395,6 +6397,7 @@ async function tvAutoRefresh(){const e=$('tvAuto');if(!e||!ALA)return;try{const 
 /* Fjernstyring over Tailscale: adressen og koden vises bare her på TV-en */
 async function tvRemote(o){const e=$('tvRem');try{const r=await Capacitor.Plugins.NetTools.remote(o||{});const t=!r.svc?'må slås på under Google TV → Tilgjengelighet → Eskedals fjernstyring':!r.on?'av':!r.addr?'på – venter på Tailscale':'på – åpne http://'+r.addr+' og skriv koden '+String(r.code).replace(/(\d{4})(\d{4})/,'$1 $2');if(e)e.textContent=t;return r}catch(x){if(e)e.textContent='ikke tilgjengelig'}}
 async function tvSetting(v){{const m=/^tv:i(\d)$/.exec(v);if(m){localStorage.setItem('tv_inset',m[1]);tvInsetApply();setTimeout(()=>{try{renderSettings();const b=document.querySelector('[data-act="tv:i'+m[1]+'"]');if(b)b.focus()}catch(e){}},250);return}}
+  if(v==='tv:hz'){localStorage.setItem('hzMatch',hzOn()?'0':'1');renderSettings();setTimeout(()=>{const b=document.querySelector('[data-act="tv:hz"]');if(b)b.focus()},120);return}
   if(v==='tv:ha'){await rtvReport(true);toast('Status: '+rtvTxt(),5000);return}if(v==='tv:haoff'){try{await Capacitor.Plugins.NetTools.report({off:true})}catch(e){}RTV.set=false;RTV.ok=null;renderSettings();toast('Pinnen sender ikke lenger status');return}if(v==='tv:r1'||v==='tv:r0'||v==='tv:rn'){await tvRemote(v==='tv:r1'?{on:true}:v==='tv:r0'?{off:true}:{fresh:true});toast(v==='tv:r1'?'Fjernstyring er på':v==='tv:r0'?'Fjernstyring er av':'Ny kode – alle må koble til på nytt',5000);return}if(v==='tv:keys')return keyTest();if(v==='tv:net')return netPanel();
   {const m=/^tv:s(\d+)$/.exec(v);if(m){sleepSet(+m[1]);try{renderSettings()}catch(e){}return}}
   if(v==='tv:auto1'||v==='tv:auto0'){try{const r=await ALA.autostart({on:v==='tv:auto1'});toast(r.on?(r.overlay?'Starter automatisk når pinnen starter':'Slått på – tillatelsen «Vis over andre apper» må gis (se veiledningen)'):'Automatisk oppstart er av',6000)}catch(e){toast('Kunne ikke endre')}tvAutoRefresh()}}
@@ -6494,20 +6497,65 @@ function natPl(){try{if(!NATIVE||DESKTOP||window.IPTV_CAR)return null;const C=wi
 function natHas(){try{const C=window.Capacitor;return !!(NATIVE&&!DESKTOP&&C&&C.isPluginAvailable&&C.isPluginAvailable('NativePlayer'))}catch(e){return false}}
 const liveByKey=k=>(filtered||[]).find(x=>x.key===k)||((DB&&DB.live)||[]).find(x=>x.key===k);
 let natHook=false;
+const natEp=l=>(l||[]).filter(x=>x.e>Date.now()).slice(0,6).map(x=>({s:x.s,e:x.e,t:x.t}));
 function natPlay(c){const P=natPl();if(!P)return false;
   if(!natHook){natHook=true;try{
-    P.addListener('zap',d=>{const x=liveByKey(d&&d.key);if(!x)return;current=x;try{localStorage.setItem('last:'+pid,String(x.id))}catch(e){}$('nowName').textContent=x.nm||x.name;try{syncNow()}catch(e){}
+    P.addListener('zap',d=>{const x=liveByKey(d&&d.key);if(!x)return;if(TVL&&P.prog){clearTimeout(natPlay.t);natPlay.t=setTimeout(()=>epgGet(x).then(l=>{if(l&&l.length)P.prog({key:x.key,ep:JSON.stringify(natEp(l))}).catch(()=>{})}).catch(()=>{}),900)}current=x;try{localStorage.setItem('last:'+pid,String(x.id))}catch(e){}$('nowName').textContent=x.nm||x.name;try{syncNow()}catch(e){}
       document.querySelectorAll('.ch').forEach(r=>r.classList.toggle('active',!!r._c&&r._c.key===x.key));pushHist({k:x.key,type:'live',name:x.name,logo:x.logo,url:x.url,pos:0,dur:0,ts:Date.now()})});
     P.addListener('closed',d=>{const x=liveByKey(d&&d.key);if(TVL&&x&&rtvBackTo(x))return;$('v-live').classList.remove('playing');$('vwrap').classList.remove('pfs','bar');$('idle').style.display='grid';
       const row=x&&[...document.querySelectorAll('.ch')].find(r=>r._c&&r._c.key===x.key);if(row){try{row.scrollIntoView({block:'center'});if(row.tabIndex<0)row.tabIndex=0;row.focus()}catch(e){}}});
   }catch(e){}}
   let L=Array.isArray(filtered)&&filtered.length?filtered:[c],i=L.findIndex(x=>x.key===c.key),off=0;if(i<0){L=[c];i=0}
   if(L.length>800){off=Math.max(0,i-400);L=L.slice(off,off+800);i-=off}
-  const pack=(x,j)=>{const g=x._grp||(x.alts?[x].concat(x.alts):[]);return {n:x.nm||x.name,u:x.url,a:g.map(y=>y.url).filter(u=>u&&u!==x.url),k:x.key,num:String(off+j+1)}};
+  const pack=(x,j)=>{const g=x._grp||(x.alts?[x].concat(x.alts):[]);return {n:x.nm||x.name,u:x.url,a:g.map(y=>y.url).filter(u=>u&&u!==x.url),k:x.key,num:String(off+j+1),ep:TVL?natEp((EPG.get(x.key)||{}).list):undefined}};
   try{livePlayer.stop()}catch(e){}
-  P.play({items:JSON.stringify(L.map(pack)),index:i}).catch(()=>{toast('Innebygd spiller virket ikke – bruker vanlig spiller',4000);try{localStorage.setItem('natPl','0')}catch(e){}selectLive(c,true)});
+  P.play({items:JSON.stringify(L.map(pack)),index:i,hz:TVL&&hzOn()}).catch(()=>{toast('Innebygd spiller virket ikke – bruker vanlig spiller',4000);try{localStorage.setItem('natPl','0')}catch(e){}selectLive(c,true)});
   pushHist({k:c.key,type:'live',name:c.name,logo:c.logo,url:c.url,pos:0,dur:0,ts:Date.now()});return true}
 
+/* ===== v381: filmer og serier i egen Android-spiller på TV (maskinvaredekoding, tekst og lyd med fjernkontroll) ===== */
+let nfVer=0,nfHook=false,nfCtx=null;
+if(TVL)setTimeout(()=>{const P=natPl();if(P&&P.available)P.available().then(r=>{nfVer=r&&r.film?r.v||2:0}).catch(()=>{})},400);
+const hzOn=()=>localStorage.getItem('hzMatch')!=='0';
+const natFilmOk=ctx=>!!(TVL&&nfVer&&ctx&&ctx.type!=='live'&&/^https?:/i.test(ctx.url||'')&&natPl());
+function natFilm(ctx){const P=natPl();nfCtx=ctx;
+  if(!nfHook){nfHook=true;P.addListener('film',d=>{try{nfEv(P,d||{})}catch(e){dlog('play','film '+((e&&e.message)||e))}})}
+  try{vodPlayer.stop();livePlayer.stop()}catch(e){}try{uvStop()}catch(e){}
+  const pos=ctx.pos>10&&(!ctx.dur||ctx.pos<ctx.dur-60)?Math.floor(ctx.pos):0,h=/^(.*?)\s*[–-]\s*(S\d+\s*E\d+)\s*(.*)$/i.exec(ctx.title||'');
+  let t=h?nT(h[1])+'   '+h[2].replace(/S0?(\d+)\s*E0?(\d+)/i,'Sesong $1, episode $2'):nT(ctx.title);t=noCaps(t);
+  P.film({item:JSON.stringify({u:accRewrite(ctx.url,'ext')||ctx.url,t,k:String(ctx.k),pos,next:!!ctx.next,sub:subOn(),hz:hzOn()})}).catch(e=>{dlog('play','film '+((e&&e.message)||e));nfCtx=null;nfVer=0;openPlayer(ctx)})}
+const nfSave=(c,d)=>{const len=d.dur||c.dur||0,pos=d.ended?len:d.pos||0;if(pos>5){c.pos=pos;c.dur=len;pushHist({k:c.k,type:c.type,name:c.title,logo:c.logo,url:c.url,pos:Math.floor(len&&pos>len-60?len:pos),dur:Math.floor(len),ts:Date.now(),ref:c.ref})}};
+async function nfSub(P,c,manual,next){const k=String(c.k);
+  try{ovCtx=c;const r=await autoSub(manual,next,{raw:true,mt:1,prog:manual?t=>P.filmMelding({k,t}).catch(()=>{}):null});if(nfCtx!==c)return;
+    if(r&&r.raw)await P.filmTekst({k,srt:r.raw,navn:r.mt?'Norsk (oversatt)':r.lang==='en'?'Engelsk':'Norsk'});else if(manual)P.filmMelding({k,t:'Fant ingen tekst til denne'})}
+  catch(e){dlog('sub','film: '+((e&&e.message)||e));if(manual&&nfCtx===c)P.filmMelding({k,t:'Klarte ikke å hente tekst akkurat nå'}).catch(()=>{})}}
+function nfEv(P,d){const c=nfCtx;if(!c||String(c.k)!==String(d.k))return;
+  if(d.ev==='spor'){const it=byKey.get(c.ref||c.k);dlog('play','film spor '+JSON.stringify(d.tekst||[]));if(d.trenger&&!(it&&it.lg==='no')&&!/^nrk|^vg:/.test(String(c.k)))nfSub(P,c,false,false);return}
+  if(d.ev==='hent'){nfSub(P,c,true,!!d.neste&&!!(c._cands&&c._cands.length>1));return}
+  if(d.ok)nfSave(c,d);
+  if(d.ev==='ended'||d.ev==='neste'){if(c.next){const n=c.next;setTimeout(()=>{try{n()}catch(e){}},50)}return}
+  if(d.ev==='closed'){nfCtx=null;if(ovCtx===c)ovCtx=null;try{accRelease('ext')}catch(e){}if(d.feil){dlog('play','film feil: '+d.feil);const q=/\((40[13])\)/.exec(d.feil);if(q)try{provNote(+q[1],'')}catch(e){}}syncSoon(500);if(curView==='home')try{renderHome()}catch(e){}else if(curView==='movies'||curView==='series')try{tvpCont()}catch(e){}}}
+/* «Fortsett å se» øverst på Filmer/Serier oppdateres når man kommer tilbake, uten å miste plassen */
+function tvpCont(){const v=$('v-'+curView),R=v&&v.querySelector('.vmain>.rail');if(!R||dlg.open)return;const k=curView==='movies'?'vod':'ser',t=document.createElement('div');t.innerHTML=contRail(k);const n=t.querySelector('.rs');if(!n)return;const a=document.activeElement,ix=[...R.querySelectorAll('.rs>[tabindex]')].indexOf(a);R.querySelector('.rs').innerHTML=n.innerHTML;if(ix>=0){const f=R.querySelectorAll('.rs>[tabindex]')[ix]||R.querySelector('.rs>[tabindex]');if(f)f.focus({preventScroll:true})}}
+/* Finner flere forslag til trailer, så en sperret video kan hoppes over */
+async function ytIds(q){const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;let ids=[];
+  if(H)try{const x=await H.get({url:'https://www.youtube.com/results?hl=en&gl=US&search_query='+encodeURIComponent(q),responseType:'text',connectTimeout:8000,readTimeout:9000,headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36','Accept-Language':'en-US,en',Cookie:'SOCS=CAI'}});const t=typeof x.data==='string'?x.data:JSON.stringify(x.data);
+    for(const m of t.matchAll(/"videoRenderer":\{"videoId":"([\w-]{11})"/g))if(!ids.includes(m[1]))ids.push(m[1]);if(!ids.length)for(const m of t.matchAll(/"videoId":"([\w-]{11})"/g))if(!ids.includes(m[1]))ids.push(m[1])}catch(e){dlog('yt','søk '+((e&&e.message)||e))}
+  if(!ids.length){const id=await ytFind(q).catch(()=>null);if(id)ids=[id]}return ids.slice(0,6)}
+/* Trailer i full skjerm. OK = pause, venstre/høyre = spol, Tilbake = lukk */
+function tvTrailer(id0,q){let d=$('trD');if(!d){d=document.createElement('dialog');d.id='trD';document.body.appendChild(d)}
+  d.innerHTML='<div class="trB"></div><div class="trS">Henter trailer …</div>';const box=d.firstChild;let t0=0,play=1,on=0,w=0,L=id0?[id0]:[],i=-1,sokt=0,ferdig=0;const fr=()=>box.querySelector('iframe');
+  const load=id=>{clearTimeout(w);w=setTimeout(()=>neste('svarte ikke'),11000);on=0;d.classList.remove('on');box.innerHTML=`<iframe src="https://eskedalanders-creator.github.io/min-iptv/yt.html?v=${encodeURIComponent(id)}&h=${i%2?0:1}&full=1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1" title=""></iframe>`;const f=fr(),hi=()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}};f.onload=()=>{hi();[400,1200,2500,5000].forEach(m=>setTimeout(hi,m))}};
+  const neste=async why=>{if(ferdig)return;clearTimeout(w);if(why)dlog('yt','trailer '+L[i]+': '+why);i++;
+    if(i>=L.length&&!sokt){sokt=1;const f=await ytIds(q);if(ferdig)return;L=L.concat(f.filter(x=>!L.includes(x)))}
+    if(i<L.length&&i<6)return load(L[i]);d.close();toast('Fant ingen trailer som kan vises',4000)};
+  const send=(f,a)=>{try{fr().contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*')}catch(e){}};
+  const msg=e=>{if(!fr()||e.source!==fr().contentWindow)return;let m=e.data;try{if(typeof m==='string')m=JSON.parse(m)}catch(x){return}if(!m)return;if(m.event==='onError'){if(!on)neste('feil '+m.info);return}
+    const f=m.info||{};if(f.currentTime!=null)t0=f.currentTime;const st=f.playerState!==undefined?f.playerState:m.event==='onStateChange'?m.info:undefined;
+    if(st===1&&!on){on=1;clearTimeout(w);d.classList.add('on');send('unMute');send('setVolume',[100])}if(st===1||st===2)play=st===1;if(st===0&&on)d.close()};
+  addEventListener('message',msg);
+  d.onclose=()=>{ferdig=1;clearTimeout(w);removeEventListener('message',msg);d.classList.remove('on');d.innerHTML=''};
+  d.onkeydown=e=>{if(/^(Enter| |MediaPlayPause)$/.test(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)send(play?'pauseVideo':'playVideo')}else if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();e.stopPropagation();t0=Math.max(0,t0+(e.key==='ArrowLeft'?-10:10));send('seekTo',[t0,true])}else if(/^Arrow/.test(e.key)){e.preventDefault();e.stopPropagation()}};
+  d.tabIndex=-1;d.showModal();d.focus();neste()}
 /* ===== v364: bobil og utland – Starlink, værsted og datasparing ===== */
 async function netCheck(force){let n=LSget('netInfo',null);if(!force&&n&&Date.now()-n.t<30*60e3)return n;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const g=await (await fetch('https://get.geojs.io/v1/ip/geo.json',{signal:c.signal})).json();clearTimeout(t);
@@ -6864,7 +6912,8 @@ function openItem(c,auto){
   try{dx5Enh(c)}catch(e){console.warn('dx5',e)}
   $('dClose').onclick=()=>dlg.close();
   let trId=ytId(c.tr||'');dlg._setTr=id=>{if(id&&!trId)trId=id};
-  $('dTr').onclick=()=>{const b=$('dtr');
+  if(TVL)$('dTr').onclick=()=>tvTrailer(trId,nT(c.nm||c.name)+(c.yr?' '+c.yr:'')+(c.t==='ser'?' tv series':'')+' official trailer');
+  else $('dTr').onclick=()=>{const b=$('dtr');
     if(!b.hidden){b.hidden=true;b.innerHTML='';$('dTr').textContent='🎞 Trailer';return}
     if(trId){b.innerHTML=`<iframe src="https://www.youtube.com/embed/${trId}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;b.hidden=false;$('dTr').textContent='⏹ Lukk trailer';b.scrollIntoView({block:'nearest'})}
     else{const qq=String(c.name).replace(/^[A-Z]{2}\s*[-|:]\s*/,'').replace(/\(.*?\)|\[.*?\]/g,'').trim()+' trailer',q=encodeURIComponent(qq);
@@ -7726,7 +7775,7 @@ function dx5Enh(c){
   dlg.addEventListener('close',()=>{if(dlg._dx5===tok){stop();dlg.classList.remove('hasbd')}},{once:true});
   setTimeout(()=>{const t=$('dTr');if(t)t.addEventListener('click',stop)},0);
   const lbl=$('dmeta')?$('dmeta').previousElementSibling:null;
-  cinInfo(c).then(r=>{if(!live()||!r)return;
+  cinInfo(c).then(r=>{if(!live()||!r)return;if(r.yt&&dlg._setTr)dlg._setTr(r.yt);
     if(r.bd){const u=uvBig(r.bd),im=new Image();im.onload=()=>{if(!live())return;const b=$('dxBd');if(b){b.style.backgroundImage=`url('${u.replace(/'/g,'%27')}')`;dlg.classList.add('hasbd')}};im.src=u}
     const pl=$('dplot');
     if(pl&&(r.cast||r.dir)&&!$('dxCast')){const cs=r.cast.split(/\s*,\s*/).filter(Boolean).slice(0,4).join(', ');
@@ -8140,13 +8189,14 @@ function rttMore(i){const L=$('rttL');while(RTT.n<RTT.list.length&&RTT.n<i+40){c
 const rttEl=i=>document.querySelector('#rttL .rttr[data-i="'+i+'"]');
 function rttSel(smooth){const L=$('rttL'),r=rttEl(RTT.i);if(!r)return;L.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');const top=r.offsetTop-L.clientHeight/2+r.offsetHeight/2;L.scrollTo({top,behavior:smooth?'smooth':'auto'});clearTimeout(RTT.t);RTT.t=setTimeout(()=>{rttInfo();rttEpg()},smooth?220:60)}
 function rttFocus(z){RTT.zone=z;const e=z==='c'?document.querySelector('#rttC .rttc.on'):rttEl(RTT.i)||document.querySelector('#rttC .rttc.on');if(e){e.focus({preventScroll:true});if(z==='l')rttSel(false)}}
-function rttPaint(r,l){const n=epgNow(l);if(n)r.querySelector('small').textContent=n.now.t;r.querySelector('em').textContent=n?fmtTime(n.now.e):'';r.querySelector('u').style.width=(n?n.pct:0)+'%';r.classList.toggle('has',!!n)}
+const epgSoon=l=>(l||[]).find(x=>x.s>Date.now()&&x.s<Date.now()+12*36e5);
+function rttPaint(r,l){const n=epgNow(l),f=!n&&epgSoon(l);if(n)r.querySelector('small').textContent=n.now.t;else if(f)r.querySelector('small').textContent='Kl. '+fmtTime(f.s)+'  '+f.t;r.querySelector('em').textContent=n?fmtTime(n.now.e):'';r.querySelector('u').style.width=(n?n.pct:0)+'%';r.classList.toggle('has',!!n)}
 /* Programinfo hentes bare for radene som er synlige når man stopper, så leverandøren ikke får unødige forespørsler */
 function rttEpg(){clearTimeout(RTT.e);const L=$('rttL');if(!L)return;const vis=()=>[...L.querySelectorAll('.rttr')].filter(r=>r.offsetTop+r.offsetHeight>L.scrollTop&&r.offsetTop<L.scrollTop+L.clientHeight);
   for(const r of vis()){const h=EPG.get(r.dataset.k);if(h&&h.list)rttPaint(r,h.list)}
   RTT.e=setTimeout(()=>{if(curView!=='tv')return;for(const r of vis()){const c=byKey.get(r.dataset.k);if(c)epgGet(c).then(l=>{if(!r.isConnected)return;rttPaint(r,l);if(RTT.list[RTT.i]===c)rttInfo()}).catch(()=>{})}},450)}
 function rttInfo(){const o=$('rttI'),c=RTT.list[RTT.i];if(!o||!c)return;const h=EPG.get(c.key),l=h&&h.list||[],n=epgNow(l),i=n?l.indexOf(n.now):-1,k=c.key+(n?n.now.s:'')+(isFav(c)?1:0);if(o.dataset.k===k)return;o.dataset.k=k;const nm=rttNm(c),im=n&&(n.now.big||n.now.img)||(RTT.cat==='sport'||RTT.cat==='ev'?'tvfig/stadion.jpg':rtFig(c,n&&n.now.t));
-  o.innerHTML=`<div class="rttP"><img src="${esc(im)}" alt="" onerror="this.onerror=null;this.src='tvfig/nordlys.jpg'"></div><span class="rtlv">Direkte${nm.s?' på '+esc(nm.s):n?' på '+esc(nm.t):''}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):'Ingen programinfo fra leverandøren'}</div>${n&&n.now.d?`<p>${esc(n.now.d)}</p>`:''}${i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
+  o.innerHTML=`<div class="rttP"><img src="${esc(im)}" alt="" onerror="this.onerror=null;this.src='tvfig/nordlys.jpg'"></div><span class="rtlv">Direkte${nm.s?' på '+esc(nm.s):n?' på '+esc(nm.t):''}</span><h2>${esc(n?n.now.t:nm.t)}</h2><div class="m">${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e):(()=>{const f=epgSoon(l);return f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'})()}</div>${n&&n.now.d?`<p>${esc(n.now.d)}</p>`:''}${i>=0&&l[i+1]?`<dl>${l.slice(i+1,i+4).map(x=>`<dt>${fmtTime(x.s)}</dt><dd>${esc(x.t)}</dd>`).join('')}</dl>`:''}`}
 function rttCat(k){RTT.mem[RTT.cat]=RTT.i;RTT.cat=k;LSset('kgTab',k);RTT.i=RTT.mem[k]||0;$('rttI').dataset.k='';rttLoad()}
 const rtvNav=()=>{const b=document.querySelector('#nfM .nfm-b.on')||document.querySelector('#nfM .nfm-b');if(b)b.focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(!TVL||curView!=='tv'||document.querySelector('dialog[open]')||$('netP')||($('ov')&&$('ov').classList.contains('on')))return;const a=document.activeElement,k=e.key,T=document.querySelector('.rtt');if(!T||!a||!T.contains(a)||!/^(Arrow|Page|Channel)/.test(k))return;
@@ -8164,7 +8214,7 @@ addEventListener('keydown',e=>{if(!TVL||e.key!=='Enter'||document.querySelector(
   if(RTK.el===a&&!RTK.long&&Date.now()-RTK.t>650){RTK.long=true;const c=byKey.get(a.dataset.k);if(!c)return;toggleFav(c);toast(isFav(c)?tvName(c)+' er lagt til i favoritter':tvName(c)+' er fjernet fra favoritter',2200);const b=a.querySelector('.rttn b');if(b){const s0=b.querySelector('s');if(isFav(c)&&!s0)b.insertAdjacentHTML('beforeend','<s>★</s>');else if(!isFav(c)&&s0)s0.remove()}}},true);
 addEventListener('keyup',e=>{if(!TVL||e.key!=='Enter'||!RTK.el)return;const el=RTK.el,l=RTK.long;RTK.el=null;if(!l&&document.activeElement===el){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 setInterval(()=>{if(TVL&&curView==='tv'&&$('rttL'))rttEpg()},60000);
-function rthEpg(){for(const el of document.querySelectorAll('#rtL .rtq[data-k]')){const c=byKey.get(el.dataset.k);if(!c)continue;epgGet(c).then(l=>{if(!el.isConnected)return;const n=epgNow(l),m=n?Math.max(1,Math.ceil((n.now.e-Date.now())/60000)):0;el.querySelector('[data-n]').textContent=n?n.now.t:'Ingen programinfo';el.querySelector('[data-m]').textContent=n?(m>99?Math.floor(m/60)+' t '+(m%60||'')+(m%60?' min':''):m+' min'):'';el.querySelector('u').style.width=(n?n.pct:0)+'%';el.classList.toggle('no',!n);if(RTH.k===c.key){RTH.k='';rthShow(c)}}).catch(()=>{})}}
+function rthEpg(){for(const el of document.querySelectorAll('#rtL .rtq[data-k]')){const c=byKey.get(el.dataset.k);if(!c)continue;epgGet(c).then(l=>{if(!el.isConnected)return;const n=epgNow(l),m=n?Math.max(1,Math.ceil((n.now.e-Date.now())/60000)):0;const f=!n&&epgSoon(l);el.querySelector('[data-n]').textContent=n?n.now.t:f?'Kl. '+fmtTime(f.s)+'  '+f.t:'Ingen programinfo';el.querySelector('[data-m]').textContent=n?(m>99?Math.floor(m/60)+' t '+(m%60||'')+(m%60?' min':''):m+' min'):'';el.querySelector('u').style.width=(n?n.pct:0)+'%';el.classList.toggle('no',!n);if(RTH.k===c.key){RTH.k='';rthShow(c)}}).catch(()=>{})}}
 function rthBack(){const L=[...document.querySelectorAll('#rtL .rtq')];const c=RTH.from==='c'&&document.querySelector('#rtC .rtvc');(c||L[Math.min(RTH.i,L.length-1)]||document.querySelector('#nfM .nfm-b.on')).focus({preventScroll:true})}
 /* Stemningsbilde til direktesendt TV etter hva slags program det er */
 const RT_FIG=[[/fotball|football|soccer|eliteserien|premier league|champions|liga\b/i,'stadion'],[/langrenn|skiskyting|alpint|hopp|vinter|ski\b/i,'loype'],[/nyhet|dagsrev|nytt\b|news|debatt|urix|dagsnytt/i,'by'],[/jul|nissen/i,'jul'],[/natur|villmark|fjell|tur\b|ut i/i,'fjell'],[/hav|dyr|kyst|fisk/i,'hav'],[/krim|mord|politi|etterforsk/i,'skog'],[/mat\b|kokk|grill|bake|middag|kjøkken/i,'glo'],[/musikk|konsert|melodi|show|idol|stjerne/i,'komet']];
@@ -8174,7 +8224,7 @@ const rtE=c=>document.querySelector('#v-'+curView+' .'+c);
 function rthBg(u){const b=rtE('rtbk');if(!b||!u||b.dataset.u===u)return;b.dataset.u=u;const im=new Image();im.decoding='async';im.alt='';im.onload=()=>{if(b.dataset.u!==u||!b.isConnected)return;b.append(im);setTimeout(()=>{while(b.children.length>1&&b.lastChild===im)b.firstChild.remove()},420)};im.onerror=()=>{if(b.dataset.u===u&&!/^tvfig/.test(u))rthBg('tvfig/nordlys.jpg')};im.src=u}
 function rthShow(x,h){const o=rtE('rtin');if(!o)return;const k=h?h.k:x?x.key:'';if(RTH.k===k)return;RTH.k=k;clearTimeout(RTH.tm);
   if(!x&&!h){o.innerHTML='';rthBg('tvfig/nordlys.jpg');return}
-  if(x&&x.t==='live'){const e=EPG.get(x.key)||(typeof EPGW!=='undefined'&&EPGW.get(x.key)),n=e&&e.list?epgNow(e.list):null;o.innerHTML=`<span class="rtlv">Direkte på ${esc(tvName(x))}</span><h2>${esc(n?n.now.t:tvName(x))}</h2><div>${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e)+(n.next?' · Neste: '+esc(n.next.t):''):'Ingen programinfo fra leverandøren'}</div>`;RTH.tm=setTimeout(()=>rthBg(n&&n.now.big||rtFig(x,n&&n.now.t)),160);return}
+  if(x&&x.t==='live'){const e=EPG.get(x.key)||(typeof EPGW!=='undefined'&&EPGW.get(x.key)),n=e&&e.list?epgNow(e.list):null;o.innerHTML=`<span class="rtlv">Direkte på ${esc(tvName(x))}</span><h2>${esc(n?n.now.t:tvName(x))}</h2><div>${n?fmtTime(n.now.s)+'–'+fmtTime(n.now.e)+(n.next?' · Neste: '+esc(n.next.t):''):(()=>{const f=e&&epgSoon(e.list);return f?'Neste: '+fmtTime(f.s)+'  '+esc(f.t):'Ingen programinfo akkurat nå'})()}</div>`;RTH.tm=setTimeout(()=>rthBg(n&&n.now.big||rtFig(x,n&&n.now.t)),160);return}
   const c=x||byKey.get(h.ref||h.k),ti=h?tvlTitle(h):{t:nT(c.nm||c.name),sub:''};const meta=[c&&(c.t==='ser'?'Serie':'Film'),c&&c.yr,c&&c.rt?'★ '+c.rt.toFixed(1):'',ti.sub].filter(Boolean).join(' · ');
   o.innerHTML=`<h2>${esc(noCaps(ti.t))}</h2><div>${esc(meta)}</div><p></p>`;
   RTH.tm=setTimeout(async()=>{const bd=c&&nfBdGet(c.key);if(bd)rthBg(bd.replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'));if(!c||!c.xt)return;try{const r=await cinInfo(c);if(RTH.k!==k||!o.isConnected||!r)return;const p=o.querySelector('p'),d=r.plot||r.pl||r.desc||r.d||'';if(p&&d)p.textContent=d;const u=r.bd?String(r.bd).replace(/\/t\/p\/w\d+\//,'/t/p/w1280/'):'';rthBg(u||bd&&bd||'tvfig/nordlys.jpg')}catch(e){}},280)}
@@ -11313,6 +11363,10 @@ html.rtv dialog .dx-close{display:none!important}html.rtv .dx-act{flex-wrap:nowr
 html.rtv body .rth .nftop:focus{background:none!important}
 html.rtv dialog.dx-dlg{left:0!important;top:0!important;width:1160px!important;height:var(--tvh)!important;max-width:none!important;max-height:none!important;min-height:0!important;border-radius:0!important;margin:0!important;overflow-x:hidden!important}
 html.rtv body dialog .dx-mi:focus{background:none!important;color:#fff!important;transform:none!important;box-shadow:none!important;outline:none!important}html.rtv body dialog .dx-mi:focus .dx-mp{outline:4px solid var(--accent)!important;outline-offset:3px;transform:none!important}html.rtv body dialog .dx-mi:focus *{transform:none!important}
+#trD{position:fixed;inset:0;width:1160px;height:var(--tvh);max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;overflow:hidden}
+#trD .trB,#trD iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#trD .trB{opacity:0}#trD.on .trB{opacity:1}#trD .trS{position:absolute;inset:0;display:grid;place-items:center;font:600 20px var(--ff);color:var(--rm)}#trD.on .trS{display:none}
+html.rtv #dxSnd{display:none!important}
+html.rtv #toast[popover]{inset:auto auto 64px 50%!important;margin:0!important;transform:translateX(-50%)!important;background:#1b1a24!important;color:#fff!important;border:0!important;border-radius:14px!important;font:600 17px/1.35 var(--ff)!important;padding:12px 20px!important;max-width:760px;width:max-content}
 </style>
 </body>
 </html>
