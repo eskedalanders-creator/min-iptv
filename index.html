@@ -3953,11 +3953,11 @@ function tvlCont(){const done=h=>seen.has(h.k)||(h.dur>0&&h.pos/h.dur>=.9)||(h.d
   const l=hist.filter(h=>h.type==='vod'||h.type==='ep').filter(h=>{const k=h.ref||h.k;if(g.has(k))return false;g.add(k);return !done(h)}).slice(0,14);
   return l.length?`<section class="rail"><div class="rh"><h3>Fortsett å se</h3></div><div class="rs">${l.map(tvlCard).join('')}</div></section>`:''}
 /* App-raden: appenes egne logoer hentes fra pinnen */
-const TVL_APPS=[['tv2','TV 2 Play','#6a1bff'],['nrk','NRK TV','#0b3f86'],['nf','Netflix','#b0060f'],['yt','YouTube','#c4101c'],['sp','Spotify','#13803a']];
+const TVL_APPS=[['tv2','TV 2 Play','#6a1bff'],['nrk','NRK TV','#0b3f86'],['nf','Netflix','#b0060f'],['dp','Disney+','#0b2a5b'],['pv','Prime Video','#0f79af'],['hb','HBO Max','#2b1a55'],['at','Apple TV','#1c1c1e'],['yt','YouTube','#c4101c'],['sp','Spotify','#13803a']];
 function tvlApps(){if(!TVL)return '';const img=k=>typeof TVIMG!=='undefined'&&TVIMG[k];
   const app=([k,n,c])=>{const at=(TVOK||{})[k]||k==='tv2'||k==='nrk'||k==='nf'?`data-tvapp="${k}"`:k==='yt'?'data-tvl="yt"':'data-go="spotify"';
     return `<div class="rtva" ${at} tabindex="0" role="button" aria-label="${n}" style="--c:${c}">${img(k)?`<img src="${img(k)}" alt="">`:`<b>${n}</b>`}</div>`};
-  return `<section class="rail rtvapps" id="tvlApps"><div class="rh"><h3>Apper</h3></div><div class="rs">${TVL_APPS.map(app).join('')}<div class="rtva" data-go="radio" tabindex="0" role="button" style="--c:#8a4b12"><b>Radio</b></div><div class="rtva" data-go="fav" tabindex="0" role="button" style="--c:#4b3bb0"><b>Min liste</b></div><div class="rtva" data-tvl="net" tabindex="0" role="button" style="--c:#29465e"><b>Nettverk</b><small>Hotell-wifi</small></div></div></section>`}
+  return `<section class="rail rtvapps" id="tvlApps"><div class="rh"><h3>Apper</h3></div><div class="rs">${TVL_APPS.filter(x=>!/^(dp|pv|hb|at)$/.test(x[0])||(TVOK||{})[x[0]]).map(app).join('')}<div class="rtva" data-go="radio" tabindex="0" role="button" style="--c:#8a4b12"><b>Radio</b></div><div class="rtva" data-go="fav" tabindex="0" role="button" style="--c:#4b3bb0"><b>Min liste</b></div><div class="rtva" data-tvl="net" tabindex="0" role="button" style="--c:#29465e"><b>Nettverk</b><small>Hotell-wifi</small></div></div></section>`}
 function tvlAppsRefresh(){const o=$('tvlApps');if(!o)return;const a=document.activeElement,i=o.contains(a)?[...o.querySelectorAll('.rtva')].indexOf(a):-1;o.outerHTML=tvlApps();if(i>=0){const n=$('tvlApps').querySelectorAll('.rtva')[i];if(n)n.focus({preventScroll:true})}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tvl]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.tvl==='net')netPanel();else if(b.dataset.tvl==='ts')openTvApp(['com.tailscale.ipn'],'Tailscale');else if(b.dataset.tvl==='yt'){const y=$('nfYt');if(y)y.click()}},true);
 document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key!=='Enter'||!a||!a.classList||!a.classList.contains('rtva')||a.dataset.go)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)a.click()},true);
@@ -6343,6 +6343,7 @@ async function openTvApp(pkgs,name){pauseAllMedia();try{if(curView==='hc')showVi
   try{const r=await ALA.open({pkgs});if(!r||!r.ok)toast(r&&r.store?name+' er ikke installert – Play-butikken åpnes':'Fant ikke '+name,5000)}catch(e){toast('Kunne ikke åpne '+name)}}
 const TVAPPS={tv2:{pkgs:TV2_PKGS,name:'TV 2 Play',btn:'nfTv2'},nrk:{pkgs:['no.nrk.tv'],name:'NRK TV',btn:'nfNrk'},nf:{pkgs:['com.netflix.ninja','com.netflix.mediaclient'],name:'Netflix',btn:'nfNf'},
   yt:{pkgs:['com.google.android.youtube.tv','com.google.android.youtube'],name:'YouTube'},sp:{pkgs:['com.spotify.tv.android','com.spotify.music'],name:'Spotify'}};
+if(TVL)Object.assign(TVAPPS,{dp:{pkgs:['com.disney.disneyplus'],name:'Disney+'},pv:{pkgs:['com.amazon.amazonvideo.livingroom'],name:'Prime Video'},at:{pkgs:['com.apple.atve.androidtv.appletv'],name:'Apple TV'},hb:{pkgs:['com.wbd.stream','com.hbo.hbonow'],name:'HBO Max'}});
 var TVOK={},TVIMG={};
 if(ALA){
   /* Apper i hovedmenyen (bare på TV) med appenes egne logoer fra enheten */
@@ -6768,6 +6769,7 @@ function setLayout(){
   const split=t=>{const m=/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*|[⏻⟳ℹ]️?)\s*(.*)$/u.exec(t);return m?[m[1],m[2]]:['⚙️',t]};
   const sub=c=>{const p=c.querySelector('p');let t=p?p.textContent.trim():'';t=t.split(/(?<=[.!?])\s/)[0];return t.length>70?t.slice(0,68)+'…':t};
   let i=cards.findIndex(c=>title(c)===setSel);if(i<0){i=0;setOpen=false}
+  if(TVL)requestAnimationFrame(()=>cards.forEach(c=>{const h=c.querySelector('h3');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=noEmo(h.firstChild.nodeValue)}));
   const list=document.createElement('div');list.id='setList';
   list.innerHTML=cards.map((c,j)=>{const [ic,tx]=split(title(c));const si=setIcon(tx);return `<button class="setrow" data-si="${j}"><span class="sic${si?' svgi':''}" ${si?`style="--ic:${si[1]}"`:''}>${si?si[0]:ic}</span><span class="stx"><b>${esc(tx)}</b><small>${esc(sub(c))}</small></span><span class="sar">›</span></button>`}).join('');
   if(innerWidth>800){list.style.gridAutoFlow='column';list.style.gridTemplateRows=`repeat(${Math.ceil(cards.length/2)},auto)`}
@@ -6852,7 +6854,7 @@ function openItem(c,auto){
   dlg.classList.add('dx-dlg','dx5');dlg.classList.remove('hasbd','dxtv');
   dlg.innerHTML=`<div class="dx-hero" aria-hidden="true"><div class="dx-bd" id="dxBd"></div><div class="dx-tv" id="dxTv"></div><div class="dx-shade"></div></div>${c.logo?`<canvas class="dx-bg" id="dxBg" width="24" height="16"></canvas>`:''}<div class="dx-fade"></div><button class="dx-close" id="dClose" title="Tilbake">‹ Tilbake</button>
    <div class="det dx"><div class="pimg"><div class="pfb">${esc(dTitle)}</div>${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}</div>
-   <div class="dx-info"><div class="dx-kick">${c.t==='ser'?'Serie':'Film'}${c.sv&&SERV.find(s=>s.id===c.sv)?' · '+esc(SERV.find(s=>s.id===c.sv).name):''}</div><h2>${esc(dTitle)}</h2><div class="meta" id="dmeta">${c.rt?`<span class="rt1">★ ${c.rt.toFixed(1)}</span>`:''}<span>${esc(c.cat)}</span></div>
+   <div class="dx-info"><div class="dx-kick">${c.t==='ser'?'Serie':'Film'}${c.sv&&SERV.find(s=>s.id===c.sv)?' · '+esc(SERV.find(s=>s.id===c.sv).name):''}</div><h2>${esc(TVL?noCaps(dTitle):dTitle)}</h2><div class="meta" id="dmeta">${c.rt?`<span class="rt1">★ ${c.rt.toFixed(1)}</span>`:''}<span>${esc(c.cat)}</span></div>
    <div class="plot" id="dplot">${esc(c.pl||'')}</div>
    <div class="actions dx-act">${c.t==='vod'?`<button class="primary" id="dPlay">▶ Spill av</button>`:''}<button id="dFav" class="${fav?'on':''}">${fav?'★ Favoritt':'☆ Favoritt'}</button><button id="dSeen" class="${isSeen(c.key)?'on':''}">${isSeen(c.key)?'✓ Sett':'✓ Merk som sett'}</button><button id="dTr">🎞 Trailer</button><button id="dHide" class="dx-hide" title="Skjul tittelen">🚫</button></div></div></div>
    <div id="dtr" hidden></div>
@@ -8455,7 +8457,7 @@ function fbPro(el){
   window.scrollTo(0,0);
   const tabs=LGV().map(l=>{const b=LGB[l.slug]||['⚽','#444'];return `<button class="fbp-tab${l.slug===fbpLg?' on':''}" data-fbl="${l.slug}"><i style="--c:${b[1]}">${b[0]}</i>${esc(l.name)}</button>`}).join('');
   el.innerHTML=`<div class="fbp">
-   <div class="fbp-top"><button class="ghost sback" data-spback="1">← Sport</button><h1><span class="fbp-ic">${IC.fotball}</span>Fotball</h1><span id="fbpLive"></span><span class="fbp-sp"></span><button class="ghost" data-go="live:tab=fb">📺 Alle fotballkanaler</button></div>
+   <div class="fbp-top"><button class="ghost sback" data-spback="1">← Sport</button><h1><span class="fbp-ic">${IC.fotball}</span>Fotball</h1><span id="fbpLive"></span><span class="fbp-sp"></span><button class="ghost" data-go="live:tab=fb">${TVL?'':'📺 '}Alle fotballkanaler</button></div>
    <div class="fbh-grid" id="fbpHero">
     <section class="fbp-hero fbh fbh-br" id="fbhBr"><div class="fbp-bg fbp-photo" style="background-image:url('${UVFIG}brann-stadion.jpg')"></div><div class="fbh-wm"><img src="${SKB}" alt=""></div><div class="fbp-heroin"><div class="fbp-none"><b>Henter Brann …</b></div></div></section>
     <section class="fbp-hero fbh fbh-wb" id="fbhWb"><div class="fbp-bg fbh-wbbg"></div><div class="fbh-wm"><img src="https://a.espncdn.com/i/teamlogos/soccer/500/383.png" alt=""></div><div class="fbp-heroin"><div class="fbp-none"><b>Henter West Brom …</b></div></div></section>
@@ -11294,6 +11296,19 @@ html.rtv .tvpon .pc:focus,html.rtv .tvpon .pc:focus .pimg{content-visibility:vis
 html.rtv .tvpon .pc.t10.w2{flex-basis:248px!important;width:248px!important;grid-template-columns:120px 128px!important}
 html.rtv body .rtvc:focus,html.rtv body .rtvc:focus .rtvi{transform:none!important}
 html.rtv body #setList .setrow:focus *{color:var(--onacc)!important;opacity:1!important}html.rtv body #setList .setrow:focus .sic,html.rtv body #setList .setrow:focus .sic *{color:var(--accent)!important}
+html.rtv .rth .nftop{height:178px!important;margin-right:8px!important}html.rtv .rth .nftop .nfn{font:900 104px/.8 var(--ff)!important;color:#3b3751!important;-webkit-text-stroke:0!important;letter-spacing:-.05em!important;margin-right:5px!important}html.rtv .rth .nftop .nfp{border-radius:10px!important}html.rtv .rth .nftop:focus{outline:none!important;transform:none!important}html.rtv .rth .nftop:focus .nfp{transform:none!important;box-shadow:none!important;outline:4px solid var(--accent)!important;outline-offset:3px}
+html.rtv .rtva:focus{transform:none!important;outline:4px solid var(--accent)!important;outline-offset:3px}
+/* fotball */
+html.rtv .fbp-top h1{font:700 28px/1.1 var(--ff)!important}html.rtv .fbp-ic{display:none!important}html.rtv .fbp-hero{border:0!important;border-radius:16px!important;box-shadow:none!important}html.rtv .fbp-hname{font:700 20px/1 var(--ff)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+html.rtv .fbp-comp{font:600 15px/1 var(--ff)!important;letter-spacing:0!important;text-transform:none!important}html.rtv .fbp-comp>span{border:0!important;color:#e6e3ee!important;text-transform:none!important}html.rtv .fbp-mid small,html.rtv .fbp-team small,html.rtv .fbp-cd small{letter-spacing:0!important;text-transform:none!important;font-size:14px!important;color:#c9c5d6!important}html.rtv .fbp-team b{color:#fff!important;font-weight:650!important}
+html.rtv .fbp-ko{font:700 42px/1 var(--ff)!important}html.rtv .fbp-cd>div{border:0!important}html.rtv .fbp-cd span{letter-spacing:0!important;text-transform:none!important}
+html.rtv .fbp-dot{display:none!important}html.rtv .fbp-sh h3{font:650 20px/1.2 var(--ff)!important}html.rtv .fbp-sc{background:var(--rs)!important;border:0!important;border-radius:14px!important;box-shadow:none!important}html.rtv .fbp-dt{background:var(--rs2)!important;color:#fff!important;border-radius:10px!important}html.rtv .fbp-sc:focus{background:var(--accent)!important;outline:none!important;transform:none!important}html.rtv .fbp-sc:focus *{color:var(--onacc)!important}html.rtv .fbp-sc:focus .fbp-dt{background:var(--onacc)!important}html.rtv .fbp-sc:focus .fbp-dt *{color:#fff!important}
+/* innstillinger: undersider */
+html.rtv #setDet .card{background:var(--rs)!important;border:0!important;border-radius:16px!important;box-shadow:none!important;max-width:none!important;padding:24px 28px!important}html.rtv #setDet .card h3{font:700 24px/1.2 var(--ff)!important}html.rtv #setDet .card p{font-size:17px;color:#cbc8d6}
+/* detaljside og brukere */
+html.rtv .dx-kick{letter-spacing:0!important;text-transform:none!important;font:600 16px/1.2 var(--ff)!important;color:var(--rm)!important}html.rtv .dx .meta span{background:none!important;border:0!important;padding:0!important;font:600 16px/1.3 var(--ff)!important;color:#dcd9e6!important}html.rtv .dx .meta{gap:6px 16px!important}
+html.rtv .dx-info h2{font:700 44px/1.06 var(--ff)!important;letter-spacing:-.015em!important}html.rtv .dx-act button{border-radius:99px!important}html.rtv .dx-act button:not(.primary){background:var(--rs2)!important;border:0!important}html.rtv .dx-act button:not(.primary):focus{background:var(--accent)!important;color:var(--onacc)!important}
+html.rtv #dlgProf .pcard{background:none!important;border:0!important;box-shadow:none!important}html.rtv #dlgProf .pcard:focus{background:var(--accent)!important;outline:none!important}html.rtv #dlgProf .pcard:focus *:not([style]){color:var(--onacc)!important}html.rtv #dlgProf h2{font:700 28px/1.2 var(--ff)!important}
 </style>
 </body>
 </html>
