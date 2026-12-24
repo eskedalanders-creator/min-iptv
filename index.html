@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=384;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=385;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3142,12 +3142,16 @@ async function refreshSource0(s,quiet){
     if(s.xt){try{const r=await fetchAllAcc(s,onP);data=r.data;warn=r.warn}catch(e){if(!s.url||LOWMEM||/HTTP (403|429)/.test(String(e&&e.message)))throw e;warn.push('Xtream feilet ('+String(e.message).slice(0,160)+'), prøver M3U');s.__xe=String(e.message).slice(0,160)}}
     if(!data&&s.url){try{text=await fetchText(s.url,n=>onP('Henter M3U … '+(n/1048576).toFixed(1)+' MB'))}catch(e){if(s.__xe)e.message+=' (Xtream: '+s.__xe+')';throw e}}
     if(data){s.data=data;delete s.text}else if(text){s.text=text;delete s.data}
-    s.updated=Date.now();step='lagrer';
+    s.updated=Date.now();step='lagrer';localStorage.removeItem('srcBlockN');localStorage.removeItem('srcBlockA');
     await dbPut(s);step='laster';await loadSources();if(typeof fsSoon==='function')fsSoon(3000);
     toast(quiet?'Kilden er oppdatert ✔':'',quiet?3500:0);
     if(!quiet)ssta('Oppdatert. '+warn.join(' · '),true);
     return true;
-  }catch(e){toast('');if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+60*60000));epgHold=Date.now()+60*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om en time.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else{try{dlog('src','oppdatering feilet: '+(e&&e.message)+dg)}catch(x){}toast('Kunne ikke oppdatere kanallista akkurat nå – bruker den lagrede. ('+cleanErr(e.message).slice(0,80)+')',7000)}return false}
+  }catch(e){toast('');
+    /* v385: fikk automatikken nei, venter den lenge før neste forsøk (6, 12, 24 timer) – ellers utløses sperren på nytt hele dagen */
+    {const n=Math.min(3,(+localStorage.getItem('srcBlockN')||0)+1);localStorage.setItem('srcBlockN',String(n));localStorage.setItem('srcBlockA',String(Date.now()+[0,6,12,24][n]*3600e3))}
+    try{dlog('kilder','henting av «'+(s.name||'')+'» feilet'+(quiet?' (automatisk)':'')+': '+String(e&&e.message||e).replace(/https?:\/\/\S+/g,'').slice(0,90))}catch(_){}
+    if(/HTTP (403|429)/.test(String(e&&e.message))){localStorage.setItem('srcBlock',String(Date.now()+60*60000));epgHold=Date.now()+60*60000;if(quiet){toast('Leverandøren avviste tilkoblingen akkurat nå (for mange forespørsler). Bruker lagret kanalliste – prøver igjen om en time.',6000);return false}}const dg=' ['+(typeof step==='string'?step:'?')+'] '+String(e&&e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/\(.*[\/\\]/,'(').replace(/^at /,'')).join(' | ');if(!quiet){if(/HTTP 403/.test(String(e&&e.message)))ssta('Leverandøren avviser tilkoblingen (403 Forbidden) – både kanaler, filmer og serier, og fra alle kontoer/adresser appen kjenner. Dette er en sperre hos leverandøren, ikke en feil i appen. Vanlige årsaker: for mange forespørsler/enheter samtidig (sperren slipper som regel etter 30–60 min), abonnementet er utløpt, eller IP-adressen er sperret (prøv mobildata, eller start ruteren på nytt). Den lagrede kanallisten brukes i mellomtiden.',true);else ssta('Oppdatering feilet: '+cleanErr(e.message)+dg)}else{try{dlog('src','oppdatering feilet: '+(e&&e.message)+dg)}catch(x){}toast('Kunne ikke oppdatere kanallista akkurat nå – bruker den lagrede. ('+cleanErr(e.message).slice(0,80)+')',7000)}return false}
 }
 $('srcAdd').onclick=async()=>{
   const name=$('sName').value.trim()||'Kilde';
@@ -3205,7 +3209,7 @@ async function autoUpdate(force){
     for(const s of order){
     if(!(s.url||s.xt))continue;
     const k=accK(s);if(seen.has(k))continue;seen.add(k);   /* v362: samme konto lagt inn flere ganger hentes bare én gang */
-    if(srcBlocked())break;
+    if(srcBlocked()||(!force&&(+localStorage.getItem('srcBlockA')||0)>Date.now()))break;
     if((!force||LOWMEM)&&activeSrc!=='all'&&s.id!==activeSrc)continue;   /* v362: bare kilden som er i bruk oppdateres automatisk */
     if(!force&&s.updated&&Date.now()-s.updated<24*3600e3)continue;
     if(!force&&(!$('v').paused||!$('ovv').paused))continue;
@@ -3745,12 +3749,12 @@ async function srtTranslate0(raw,prog){
   if(!bl.length)return null;
   const batches=[];let cur=[],len=0;
   for(const b of bl){const l=encodeURIComponent(b.x).length+3;if(cur.length&&len+l>5000){batches.push(cur);cur=[];len=0}cur.push(b);len+=l}if(cur.length)batches.push(cur);
-  let done=0,ok=0;
-  const one=async bt=>{try{
+  let done=0,ok=0,nei=0;
+  const one=async bt=>{if(nei){done++;return}try{
     const u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=no&dt=t&q='+encodeURIComponent(bt.map(b=>b.x).join('\n'));
     const j=JSON.parse(await osText(u));const out=(j[0]||[]).map(x=>x[0]||'').join('').split('\n').map(x=>x.trim());
     if(out.length===bt.length){bt.forEach((b,i)=>{if(out[i])b.n=out[i]});ok++}else dlog('sub','mt antall '+out.length+'/'+bt.length);
-  }catch(e){dlog('sub','mt feil '+((e&&e.message)||e))}done++;if(prog)prog(done,batches.length)};
+  }catch(e){if(/HTTP (403|429)/.test(String(e&&e.message)))nei=1;dlog('sub','mt feil '+((e&&e.message)||e))}done++;if(prog)prog(done,batches.length)};
   const q=batches.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await one(q.shift())}));
   if(!ok)return null;
   return bl.map((b,i)=>(i+1)+'\n'+b.t+'\n'+(b.n||b.x).replace(/(.{38,}?)\s(?=\S{2,}.{12,}$)/,'$1\n')+'\n').join('\n');

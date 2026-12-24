@@ -334,7 +334,7 @@ public class NativeFilmActivity extends Activity {
                 ovsJobb = false; if (g != gen) return;
                 if (u2 != null) { ovsFeil = 0; for (int i = 0; i < l.size(); i++) l.get(i).n = u2.get(i); android.util.Log.i("EskOvs", l.size() + " replikker, " + (l.get(0).s - pos) / 1000 + " s før de vises");
                     if (!ovsMeldt) { ovsMeldt = true; si("Norsk tekst, oversatt fra " + ovsNavn, 3000); } }
-                else { ovsFeil++; ovsVent = System.currentTimeMillis() + Math.min(60000, 3000L * ovsFeil); android.util.Log.w("EskOvs", "feil " + fe); if (ovsFeil == 3) si("Oversettelsen svarer ikke – viser " + ovsNavn + " tekst", 4000); }
+                else { ovsFeil++; boolean nei = fe != null && fe.contains("HTTP 4"); /* tjenesten sier nei: vent et kvarter */ ovsVent = System.currentTimeMillis() + (nei ? 900000L : Math.min(60000, 3000L * ovsFeil)); android.util.Log.w("EskOvs", "feil " + fe); if (ovsFeil == 3 || nei && ovsFeil == 1) si("Oversettelsen svarer ikke – viser " + ovsNavn + " tekst", 4000); }
             });
         }).start();
     }
