@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=387;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=388;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2545,6 +2545,7 @@ const MUS=TVL&&!TVS&&(!!window.IPTV_DESKTOP||matchMedia('(any-pointer:fine)').ma
 const TFIG=(TVS&&window.ESK_TEST)?'tvfig/':'https://eskedalanders-creator.github.io/min-iptv/tvfig/';
 if(TVL)document.documentElement.classList.add('rtv');
 if(MUS)document.documentElement.classList.add('mus');
+if(TVL&&!window.ESK_TEST)document.documentElement.classList.add('opp');
 const TLF=TEL&&NYTT;
 if(TLF)document.documentElement.classList.add('rtm');
 if(TVM)document.documentElement.classList.add('tvm');
@@ -3519,7 +3520,7 @@ function fsMergeUsers(text){
 
 /* ===================== v307: helautomatisk synk ===================== */
 /* Nøkler som hører til denne enheten alene (skjerm, spiller, hurtigbuffer) – flettes aldri inn fra andre */
-const FS_LOCAL=/^(lowmem$|sk_|tv_layout$|tv_inset$|lm_|travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
+const FS_LOCAL=/^(lowmem$|sk_|hp388$|mp_hw$|tv_layout$|tv_inset$|lm_|travel|nq_|tvl_|sleep_|netInfo|srcBlock|nfbd$|last_reload|hc_|prov_test|prov403|provBlock|provLvl|provSrc|chkAuto|pcPrune|ha_cfg|remote_|boot_try|appok:|src:|acct_pref|dev_id|dev_name|sync_|sp_|pid$|kiosk|tvmode|tvPick|tvSel|tvQm|lite$|bigFocus|pcPlayer|mpv|vlc|stats$|chkT|radio_cache|radio_last|radio_tab|kgTab|fbpLg|fbLg|rc_dev|seeded|last:|hist:|resume:|aiRec|epchk|epnew|epseen|nfsrch|subc_|submt|suboff_|uv|season$|cams|camg|camq|camsrv)/;
 const fsH=v=>{v=String(v);let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function fsSnapNow(){const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(FS_LOCAL.test(k))continue;m[k]=fsH(localStorage.getItem(k))}try{localStorage.setItem('sync_fts_snap',JSON.stringify(m))}catch(e){}}
 let fsLastAct=Date.now();['keydown','pointerdown','wheel'].forEach(t=>addEventListener(t,()=>{fsLastAct=Date.now()},true));
@@ -4290,7 +4291,9 @@ async function cinInfo(c){
     const j=await xapi(c.xt,c.t==='vod'?'get_vod_info':'get_series_info',(c.t==='vod'?'&vod_id=':'&series_id=')+c.id);
     const i=(j&&j.info)||{};let bd=i.backdrop_path;if(Array.isArray(bd))bd=bd[0];
     r={yt:ytId(i.youtube_trailer||i.trailer||''),bd:bd||'',plot:cl(i.plot||i.description||''),yr:String(i.releasedate||i.releaseDate||i.year||'').slice(0,4),dur:cl(i.duration||''),genre:cl(i.genre||''),cast:cl(i.cast||i.actors||''),dir:cl(i.director||''),age:cl(i.age||i.mpaa_rating||''),ep:null};
-    if(c.t==='ser'){const eps=j.episodes||{};const all=Array.isArray(eps)?(eps.flat?eps.flat():eps):Object.values(eps).flat();const e=all.slice().sort((a,b)=>(+b.id||0)-(+a.id||0))[0];if(e)r.ep=xtUrl(c.xt,'series',e.id,e.container_extension||'mp4')}
+    if(c.t==='ser'){const eps=j.episodes||{};const all=Array.isArray(eps)?(eps.flat?eps.flat():eps):Object.values(eps).flat();const e=all.slice().sort((a,b)=>(+b.id||0)-(+a.id||0))[0];if(e)r.ep=xtUrl(c.xt,'series',e.id,e.container_extension||'mp4');
+      /* v388: hovedbildet hos leverandøren har hebraisk logo – bruk et stillbilde fra en episode */
+      if(/harry\s*potter\s*(\(|$)/i.test(c.name)){const st=all.slice().sort((a,b)=>(+a.season||1)-(+b.season||1)||(+a.episode_num||0)-(+b.episode_num||0)).map(x=>x.info&&x.info.movie_image).find(u=>/^https?:/.test(u||'')&&u!==c.logo),b2=Array.isArray(i.backdrop_path)&&i.backdrop_path[1];r.bd=st||b2||r.bd}}
   }catch(e){}
   cinInfoC[c.key]=r;return r;
 }
@@ -4993,12 +4996,15 @@ function origLang(langs,cur,it){const has=l=>langs.includes(l);
   return cur}
 const MPA=()=>Object.assign({spdif:false,stereo:false,tale:false,scale:1,vol:100},LSget('mpvAud',{}));
 const mpaSet=(k,v)=>{const o=MPA();o[k]=v;LSset('mpvAud',o)};
+/* v388: noen filmer fikk grønn stripe når bildet gikk rett fra skjermkortet. Kopimodus skjærer bort kanten; «Uten skjermkort» er siste utvei */
+const MPHW=['auto-copy-safe','no','auto-safe'],MPHWN=['Trygt (standard)','Uten skjermkort','Raskest'];
+const mpHw=()=>{const i=MPHW.indexOf(localStorage.getItem('mp_hw')||'');return i<0?0:i};
 const mpIt=ctx=>{try{return byKey.get(ctx.ref||ctx.k)||{}}catch(_){return {}}};
 const MP_TALE='@tale:lavfi=[dynaudnorm=f=200:g=11:p=0.9:m=8]';
 function mpvArgs(ctx){const a=MPA(),it=mpIt(ctx),kid=!!it.kid;
   const r=['--alang='+(kid?'nor,nob,no,nb,swe,dan,eng,en':''),'--slang=nor,nob,no,nb,nno,swe,sv,dan,da,eng,en','--subs-with-matching-audio=yes','--subs-fallback=default',
     '--audio-channels='+(a.stereo?'stereo':'auto'),'--audio-normalize-downmix=no','--volume='+(+a.vol||100),'--volume-max=200',
-    '--sub-font=Segoe UI Semibold','--sub-font-size=46','--sub-border-size=3','--sub-shadow-offset=1','--sub-scale='+(+a.scale||1),'--sub-ass-override=scale'];
+    '--sub-font=Segoe UI Semibold','--sub-font-size=46','--sub-border-size=3','--sub-shadow-offset=1','--sub-scale='+(+a.scale||1),'--sub-ass-override=scale','--hwdec='+MPHW[mpHw()]];
   if(a.spdif)r.push('--audio-spdif=ac3,eac3,dts,dts-hd,truehd');
   if(a.tale||nightOn())r.push('--af='+MP_TALE);
   return r}
@@ -5026,6 +5032,7 @@ window.addEventListener('mpvloaded',async()=>{const ctx=window.__mpvCtx,W=window
   try{const tr=await W.mpvCmd(['get_property','track-list'])||[];
     const A=tr.filter(t=>t.type==='audio'),S=tr.filter(t=>t.type==='sub');
     dlog('play','mpv spor: lyd '+A.map(t=>(t.lang||'?')+'/'+(t.codec||'')+'/'+(t['demux-channel-count']||'')+(t.default?'*':'')).join(', ')+' · tekst '+S.map(t=>(t.lang||'?')+(t.forced?'(f)':'')+(t.external?'(e)':'')).join(', '));
+    setTimeout(async()=>{try{if(window.__mpvCtx!==ctx)return;const g=async p=>await W.mpvCmd(['get_property',p]);const v=await g('video-params')||{};dlog('play','mpv bilde: '+[ctx.title,await g('video-format'),(v.w||'')+'x'+(v.h||''),v.pixelformat||'',v.gamma||'','hw='+await g('hwdec-current'),'mistet='+await g('frame-drop-count')].join(' · '))}catch(e){}},9000);
     if(LSget('bestAudio',true)!==false){const b=mpPickAudio(tr,ctx),cur=A.find(t=>t.selected);
       if(b&&(!cur||cur.id!==b.id)){await W.mpvCmd(['set_property','aid',b.id]);
         W.mpvCmd(['show-text','Lyd: '+[mpLang(b),mpCodec(b),mpCh(b)].filter(Boolean).join(' · '),3000])}}
@@ -5048,6 +5055,7 @@ async function mmBuild(){const W=window.IPTV_WIN,ctx=window.__mpvCtx;const tr=aw
   if(A.length){L.push({h:'LYD'});
     for(const t of A){const lab=[mpLang(t)||(A.length===1?'Originallyd':'Ukjent språk'),mpCodec(t),mpCh(t),mpBad(t)?'(kommentar)':''].filter(Boolean).join(' · ');
       L.push({t:lab,on:!!t.selected,act:async()=>{await W.mpvCmd(['set_property','aid',t.id]);if(ctx)ctx._audLang=mpNorm(t.lang)}})}}
+  {const d1=async d=>{const n=(mpHw()+d+3)%3;localStorage.setItem('mp_hw',MPHW[n]);await W.mpvCmd(['set_property','hwdec',MPHW[n]])};L.push({h:'BILDE'});L.push({t:'Grønn stripe eller bildefeil',v:MPHWN[mpHw()],act:()=>d1(1),adj:d1})}
   L.push({h:'INNSTILLINGER'});
   {const cv=Math.round(+(await W.mpvCmd(['get_property','volume'])||a.vol||100));
    L.push({t:'Volum',v:cv+' %',adj:async d=>{const n=Math.max(10,Math.min(200,cv+d*10));mpaSet('vol',n);await W.mpvCmd(['set_property','volume',n])}})}
@@ -5363,12 +5371,23 @@ async function aiAsk(q){q=String(q||'').trim();if(!q||AI.busy)return;AI.busy=tru
   catch(e){box.innerHTML=`<div class="aimsg" style="color:#fca5a5">${esc((e&&e.message)||String(e))}</div>`}
   finally{AI.busy=false;out.scrollTop=out.scrollHeight}}
 let aiFrom=null;
-function aiOpen(pre){const P=$('aiP');if(!P.classList.contains('on'))aiFrom=document.activeElement;P.classList.add('on');if(TVL){$('aiQ').placeholder='Søk, eller still et spørsmål';P.querySelector('.aihd b').innerHTML=TVSVG('M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l4.5 4.5');$('aiMic').hidden=true;$('aiX').hidden=true;$('aiGo').textContent='Spør KI'}const ch=['Sett på Brann-kampen','Hva går på TV nå?','Noe for oss begge i kveld','Noe morsomt å se i kveld','Ny norsk krimserie','Når spiller West Brom?'];
+function aiOpen(pre){const P=$('aiP');P.classList.remove('har');if(!P.classList.contains('on'))aiFrom=document.activeElement;P.classList.add('on');if(TVL){$('aiQ').placeholder='Søk, eller still et spørsmål';P.querySelector('.aihd b').innerHTML=TVSVG('M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l4.5 4.5');$('aiMic').hidden=!(DESKTOP&&window.IPTV_WIN&&IPTV_WIN.voiceType)||AIKB();$('aiX').hidden=!MUS||TVM;aiKbInit();$('aiGo').textContent='Spør KI'}const ch=['Sett på Brann-kampen','Hva går på TV nå?','Noe for oss begge i kveld','Noe morsomt å se i kveld','Ny norsk krimserie','Når spiller West Brom?'];
   const p=aiPlaying();if(p)ch.unshift('Hva handler «'+p.tittel.slice(0,30)+'» om?');
   $('aiChips').innerHTML=ch.map(t=>`<button class="aichip">${esc(t)}</button>`).join('');
   $('aiOut').innerHTML=AIK()?'<div class="aistep">'+(TVL?'Treffene kommer mens du skriver. Trykk Tilbake for å lukke.':'Skriv for å søke – trykk OK/Enter for å spørre KI-assistenten.')+'</div>':'<div class="aistep">Skriv for å søke. (KI-svar krever oppsett under Innstillinger → ✨ KI-assistent.)</div>';
-  const q=$('aiQ');q.value=pre||'';setTimeout(()=>q.focus(),30)}
+  const q=$('aiQ');q.value=pre||'';setTimeout(()=>{const k=AIKB()&&$('aiKb')&&$('aiKb').querySelector('button');(k||q).focus()},30)}
 function aiClose(){$('aiP').classList.remove('on');aiMicStop()}
+/* v388: stue-PC-en har ikke tastatur – bokstavene ligger i søket og styres med fjernkontrollen */
+const AIKB=()=>DESKTOP&&TVM;
+function aiKbInit(){const P=$('aiP');if($('aiKb')||!AIKB())return;P.classList.add('kb');const d=document.createElement('div');d.id='aiKb';
+  d.innerHTML=[...'abcdefghijklmnopqrstuvwxyzæøå0123456789'].map(c=>`<button type="button" data-ak="${c}">${c.toUpperCase()}</button>`).join('')+'<button type="button" class="w" data-ak=" ">Mellomrom</button><button type="button" class="w" data-ak="BS">Slett</button><button type="button" class="w" data-ak="CL">Tøm</button>'+(window.IPTV_WIN&&IPTV_WIN.voiceType?'<button type="button" class="w" data-ak="MIC">Snakk</button>':'');
+  const m=document.createElement('div');m.id='aiMain';const b=P.querySelector('.aibox');b.append(m);m.append(d);const h=document.createElement('div');h.id='aiHo';m.append(h);h.append($('aiChips'),$('aiOut'));
+  d.addEventListener('click',e=>{const k=e.target.closest('[data-ak]');if(k)aiKey(k.dataset.ak)})}
+function aiKey(k){const q=$('aiQ');if(k==='MIC'){aiMic();return}q.value=k==='BS'?q.value.slice(0,-1):k==='CL'?'':q.value+k;q.dispatchEvent(new Event('input',{bubbles:true}));if(!q.value.trim()){const l=$('aiLive');if(l)l.remove()}}
+function aiStep(k){const P=$('aiP'),a=document.activeElement;const L=[...P.querySelectorAll('#aiQ,button')].filter(x=>x.offsetParent!==null&&!x.disabled);if(!L.includes(a)){const f=P.querySelector('[data-ak]');if(f)f.focus();return}
+  const A=a.getBoundingClientRect(),hz=k==='ArrowLeft'||k==='ArrowRight',sg=k==='ArrowRight'||k==='ArrowDown'?1:-1,c=R=>[R.left+R.width/2,R.top+R.height/2],[ax,ay]=c(A);let best=null,bs=1e9;
+  for(const x of L){if(x===a)continue;const R=x.getBoundingClientRect(),[bx,by]=c(R);const fr=hz?(sg>0?R.left-A.right:A.left-R.right):(sg>0?R.top-A.bottom:A.top-R.bottom);if(fr<-4)continue;const ov=hz?Math.max(0,Math.max(R.top-A.bottom,A.top-R.bottom)):Math.max(0,Math.max(R.left-A.right,A.left-R.right));if(hz&&ov>0&&!x.dataset.aik)continue;const v=fr+ov*3+(hz?Math.abs(by-ay):Math.abs(bx-ax))*.3;if(v<bs){bs=v;best=x}}
+  if(best){best.focus({preventScroll:true});try{best.scrollIntoView({block:'nearest'})}catch(x){}}}
 let aiMicT=0,aiMicOn=false,aiMicLast='';
 function aiMicStop(){aiMicOn=false;clearInterval(aiMicT);const b=$('aiMic');if(b)b.classList.remove('rec')}
 async function aiMic(){const W=window.IPTV_WIN,q=$('aiQ');q.focus();
@@ -5379,15 +5398,18 @@ async function aiMic(){const W=window.IPTV_WIN,q=$('aiQ');q.focus();
 (function aiInit(){const P=$('aiP');if(!P)return;
   $('nfAi').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aiOpen()},true);
   $('aiX').onclick=aiClose;$('aiGo').onclick=()=>{const v=$('aiQ').value;$('aiQ').value='';aiAsk(v)};$('aiMic').onclick=aiMic;
-  let liveT=0;$('aiQ').addEventListener('input',()=>{clearTimeout(liveT);liveT=setTimeout(()=>{const v=$('aiQ').value.trim();if(AI.busy)return;const o=$('aiOut');
+  let liveT=0;$('aiQ').addEventListener('input',()=>{P.classList.toggle('har',!!$('aiQ').value.trim());clearTimeout(liveT);liveT=setTimeout(()=>{const v=$('aiQ').value.trim();if(AI.busy)return;const o=$('aiOut');
       if(v.length<2){return}const Qs=skq(v.toLowerCase());const res=[...skRun(DB.live,Qs,visible).slice(0,6),...skRun(DB.vod,Qs,visible).slice(0,8),...skRun(DB.ser,Qs,visible).slice(0,8)];
       let box=$('aiLive');if(!box){box=document.createElement('div');box.id='aiLive';o.prepend(box)}
       box.innerHTML=res.length?`<div class="aistep">Treff for «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div><div class="aires">${res.map(c=>`<button data-aik="${esc(c.key)}"><img src="${esc(c.logo||'')}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(aiName(c))}<br><small style="color:#aaa">${aiType(c)}</small></span></button>`).join('')}</div>`:`<div class="aistep">Ingen treff på «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div>`},220)});
   $('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!AIK()){e.preventDefault();e.stopPropagation();const f=$('aiOut').querySelector('[data-aik]');if(f)f.focus();return}
     if(e.key==='Enter'){const lb=$('aiLive');if(lb)lb.remove();}
-    if(e.key==='Enter'){e.preventDefault();e.stopPropagation();aiMicStop();const v=e.target.value;e.target.value='';aiAsk(v)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();aiClose()}else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();const f=P.querySelector('[data-aik]')||P.querySelector('.aichip');if(f){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(x){}}}});
+    if(e.key==='Enter'){e.preventDefault();e.stopPropagation();aiMicStop();const v=e.target.value;e.target.value='';aiAsk(v)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();aiClose()}else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();const f=(AIKB()&&P.querySelector('[data-ak]'))||P.querySelector('[data-aik]')||P.querySelector('.aichip');if(f){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(x){}}}});
   P.addEventListener('click',e=>{const c=e.target.closest('.aichip');if(c){aiAsk(c.textContent);return}const k=e.target.closest('[data-aik]');if(k){const it=byKey.get(k.dataset.aik);if(it){aiClose();openItem(it,it.t!=='live')}}});
   P.addEventListener('keydown',e=>{if(!P.classList.contains('on'))return;if(e.target===$('aiQ'))return;
+    if(AIKB()&&$('aiKb')){if(/^Arrow/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();aiStep(e.key);return}
+      if(e.key==='Backspace'&&$('aiQ').value){e.preventDefault();e.stopImmediatePropagation();aiKey('BS');return}
+      if(e.key.length===1&&/[\p{L}\p{N}]/u.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();e.stopImmediatePropagation();aiKey(e.key.toLowerCase());return}}
     if(e.key==='Escape'||e.key==='Backspace'||e.key==='BrowserBack'||e.key==='GoBack'){e.preventDefault();e.stopImmediatePropagation();aiClose();return}
     if(/^Arrow/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();const L=[$('aiQ'),$('aiMic'),$('aiGo'),$('aiX'),...P.querySelectorAll('[data-aik]'),...P.querySelectorAll('.aichip')].filter(x=>x&&x.offsetParent!==null);let i=L.indexOf(document.activeElement);
       i=e.key==='ArrowRight'||e.key==='ArrowDown'?Math.min(L.length-1,i+1):Math.max(0,i-1);if(L[i]){L[i].focus();try{L[i].scrollIntoView({block:'nearest'})}catch(x){}}}
@@ -5466,7 +5488,7 @@ function firstFocus(){if(curView==='spotify'&&!document.querySelector('dialog[op
   const f=L.find(el=>el.getBoundingClientRect().top>=hb-4)||L[0]||null;
   if(f&&f.tabIndex<0)f.tabIndex=0;return f}
 const KS={n:0,t:0};
-document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov')&&$('ov').classList.contains('on'))return;const a0=document.activeElement,y0=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
+document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key))return;if($('ov')&&$('ov').classList.contains('on')||$('aiP').classList.contains('kb')&&$('aiP').classList.contains('on'))return;const a0=document.activeElement,y0=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
   setTimeout(()=>{const a1=document.activeElement,y1=(($('v-'+curView)||{}).scrollTop||0)+scrollY;
     if(a1!==a0||Math.abs(y1-y0)>2||(a1&&/INPUT|TEXTAREA|SELECT/.test(a1.tagName))){KS.n=0;return}
     const now=Date.now();if(now-KS.t>6000)KS.n=0;KS.t=now;KS.n++;
@@ -5962,6 +5984,13 @@ function vsideBuild(cats){
     if(k[0]==='k'){vf.cat=k==='k-'?'':cats[+k.slice(1)];const sel=$('vcat');if(sel)sel.value=vf.cat;updateGrid();vsideBuild(cats)}};
   if(key){const e=m.querySelector(`[data-k="${key}"]`);if(e)e.focus({preventScroll:true})}
 }
+/* v388: egen rad med alle utgavene av Harry Potter, så man kan bytte når én har bildefeil */
+const HP_TAG={'':1,MAX:1,'4K-MAX':1,EN:1,'4K-EN':1,US:1,UK:1,NO:1,SE:1,DK:1,SC:1,'4K-SC':1};
+function hpRail(){const o=[];for(const c of DB.ser){if(!/harry\s*potter/i.test(c.name)||hidden.has(c.key)||c.adult||c.lg==='xx')continue;const t=((/^\s*([A-Z0-9+]{2,4}(?:-[A-Z0-9+]{2,4})*)\s+-\s/.exec(c.name)||[])[1]||'').toUpperCase();if(!HP_TAG[t])continue;
+    const n=c.name.replace(/^\s*[A-Z0-9+]{2,4}(?:-[A-Z0-9+]{2,4})*\s+-\s+/,'').replace(/\s*\((?:[A-Z]{2}|\d{4})\)/g,'').trim(),k4=/4K/.test(t+c.cat),main=/^harry potter$/i.test(n);
+    o.push({c,n,v:/podcast/i.test(n+c.cat)?'Podkast':k4?'4K':/SC$/.test(t)?'Nordisk tekst':/MAX/.test(t)?'HD':/EN|UK|US/.test(t)?'Engelsk':'',r:(main?0:10)+(/podcast/i.test(n+c.cat)?8:0)+(k4?2:t==='MAX'?0:1)})}
+  o.sort((a,b)=>a.r-b.r||byNew(a.c,b.c));
+  return o.length?rail('Harry Potter',o,x=>pcard(x.c).replace(/<\/div><div class="pt">[\s\S]*$/,`${x.v?`<span class="hpv">${x.v}</span>`:''}</div><div class="pt">${esc(x.n)}</div></div>`)):''}
 function contRail(kind){
   const done=h=>seen.has(h.k)||(h.dur>0&&h.pos/h.dur>=.9)||(h.dur>0&&h.dur-h.pos<90);
   const grp=new Set();const l=hist.filter(h=>(kind==='vod'?h.type==='vod':h.type==='ep')).filter(h=>{const g=h.ref||h.k;if(grp.has(g))return false;grp.add(g);return !done(h)}).slice(0,14);
@@ -6825,7 +6854,7 @@ function updateGrid(){
   if(vf.nrk&&vkind==='ser'){$('vbb').innerHTML='';$('vrails').innerHTML='';$('vmore').innerHTML='';$('vgrid').innerHTML='<div class="vnrk" id="vnrk" style="grid-column:1/-1"></div>';AK.tab='nrk';AK.host=$('vnrk');renderArkiv();return}
   AK.host=null;
   $('vbb').innerHTML=browse&&!TVL?vodSlider(vkind):'';
-  $('vrails').innerHTML=browse?vodRails(vkind):'';
+  $('vrails').innerHTML=browse?(vkind==='ser'?hpRail():'')+vodRails(vkind):'';
   if(TVL)tvpInit(browse);
   if(browse){$('vgrid').innerHTML='';$('vmore').innerHTML='';startSlider();if(vkind==='ser'){vgRail();nrkRail()}return}
   vpage=0;$('vgrid').innerHTML='';moreGrid();
@@ -7971,7 +8000,7 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
   M.addEventListener('click',e=>{const b=e.target.closest('[data-nfk="home"]');if(b){e.preventDefault();e.stopPropagation();if(curView==='home'){const v=$('v-home');if(v)v.scrollTo({top:0,behavior:'smooth'})}else showView('home')}},true);
   /* v354: fjernkontrollen kan gå videre til høyre i toppfeltet – Søk, bruker, oppdater og fullskjerm */
   const vis=x=>{try{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(x).visibility!=='hidden'}catch(e){return false}};
-  const HB=()=>[...new Set([...B,...['nfAi','nfUser','nfRl','nfFs'].map(id=>document.getElementById(id))])].filter(x=>x&&vis(x));   /* skjulte knapper (f.eks. «Lukk» for innebygde apper) hoppes over */
+  const HB=()=>[...new Set([...B,...['nfAi','nfUser','nfRl','nfFs'].map(id=>document.getElementById(id))])].filter(x=>x&&vis(x)).sort((p,q)=>TVL?p.getBoundingClientRect().left-q.getBoundingClientRect().left:0);   /* skjulte knapper (f.eks. «Lukk» for innebygde apper) hoppes over */
   addEventListener('keydown',e=>{const a=document.activeElement,L=HB(),i=L.indexOf(a),k=e.key;
     if(document.querySelector('dialog[open]')||($('ov')&&$('ov').classList.contains('on')))return;
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
@@ -7987,7 +8016,7 @@ function nfHomeFocus(el){if(TVM||DESKTOP)setTimeout(()=>{const a=document.active
   },true)})();
 /* v281: Netflix-rader under hovedruta på forsiden */
 const NFBDK='nfbd';let NFBD=null;
-const nfBdGet=k=>{if(!NFBD)NFBD=LSget(NFBDK,{});return NFBD[k]};
+const nfBdGet=k=>{if(!NFBD){NFBD=LSget(NFBDK,{});if(!localStorage.getItem('hp388')&&DB&&DB.ser&&DB.ser.length){for(const c of DB.ser)if(NFBD[c.key]&&/harry\s*potter/i.test(c.name))delete NFBD[c.key];LSset(NFBDK,NFBD);localStorage.setItem('hp388','1')}}return NFBD[k]};
 const nfBdSet=(k,v)=>{if(!NFBD)NFBD=LSget(NFBDK,{});NFBD[k]=v;clearTimeout(nfBdSet.t);nfBdSet.t=setTimeout(()=>{const ks=Object.keys(NFBD);if(ks.length>700)ks.slice(0,ks.length-700).forEach(x=>delete NFBD[x]);LSset(NFBDK,NFBD)},1500)};
 const nfCatName=c=>String(c||'').replace(/^[\s|]*[A-Z]{2,3}\s*[|:\-–]\s*/,'').replace(/[|]/g,' ').replace(/[\p{Extended_Pictographic}️]/gu,'').replace(/\s+/g,' ').trim();
 function nfBadge(c,lab){const now=Date.now()/1000;if(lab)return `<span class="nfb">${esc(lab)}</span>`;if(!TVL&&!TLF&&c.ad&&c.ad>now-14*86400)return '<span class="nfb">Nylig lagt til</span>';return ''}
@@ -11568,6 +11597,14 @@ html.rtm #list .ch{min-height:62px}html.rtm #list .ch .lcp{gap:4px!important}
 @media(min-width:700px){html.rtm .rth .rtbk{aspect-ratio:auto;height:44vh}html.rtm .rth .rtl{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}html.rtm .rth .rtin{max-width:620px}}
 @media(min-width:600px){html.rtm #list{grid-template-columns:1fr 1fr!important}}
 html.rtm .cs-eye,html.rtm [class$="-eye"]{letter-spacing:0!important;text-transform:none!important;font:600 15px/1.2 var(--ff)!important;color:var(--rm)!important}html.rtm .cs-eye::before{display:none!important}html.rtm .cs-info h2{font:700 32px/1.08 var(--ff)!important;letter-spacing:-.015em!important}
+/* v388 */
+#aiP.kb{align-items:center}#aiP.kb .aibox{width:1060px;max-width:95%;margin:0;height:calc(100% - 56px);max-height:none}#aiP.kb.har .aichips{display:none}#aiP.kb .aires{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}#aiP.kb .aires button{width:100%!important;max-width:none!important;min-width:0}#aiP.kb #aiQ{pointer-events:none}
+#aiMain{display:grid;grid-template-columns:392px minmax(0,1fr);min-height:0;flex:1}#aiKb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:16px 10px 16px 22px;align-content:start}
+#aiKb button{height:46px;padding:0;border:0;border-radius:10px;background:#2a2836;color:#f4f2f8;font:600 19px/1 var(--ff,inherit);cursor:pointer}#aiKb button.w{grid-column:span 3;font-size:16px}#aiKb button.w:nth-of-type(41){grid-column:span 2}#aiKb button.w:nth-of-type(42){grid-column:span 2}
+#aiKb button:hover{background:#3b3850}#aiKb button:focus,#aiP.kb [data-aik]:focus,#aiP.kb .aichip:focus,#aiP.kb .aib:focus{background:var(--accent)!important;color:var(--onacc,#120c2b)!important;outline:none!important;box-shadow:none!important}
+#aiHo{min-width:0;min-height:0;overflow-y:auto;scrollbar-width:none;padding-right:12px}#aiHo #aiOut{max-height:none;overflow:visible}
+.pimg .hpv{position:absolute;left:8px;bottom:8px;z-index:3;padding:5px 9px;border-radius:8px;background:var(--accent);color:var(--onacc,#120c2b);font:650 14px/1 var(--ff,inherit)}
+html.rtv.opp #nfRl{display:inline-flex!important;align-items:center;gap:5px;order:3;padding:0 8px!important;background:none!important;border:0!important;color:#dcd9e6!important;font-size:17px!important}html.rtv.opp #nfRl:focus{background:var(--accent)!important;color:var(--onacc)!important}html.rtv.opp #nfRl{min-height:36px}html.rtv.opp #nfRlV{display:inline!important;font-size:14px!important;color:inherit!important;opacity:1!important}
 </style>
 </body>
 </html>
