@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=389;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=390;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2646,17 +2646,41 @@ const saveHid=()=>{LSset(K('hid'),[...hidden]);if(typeof fsSoon==='function')fsS
 const saveHist=()=>LSset(K('hist'),hist);
 const isFav=c=>favs.has(c.key)||(c.t==='live'&&favs.has(String(c.id)));
 /* ===== Skjermtastatur (for fjernkontroll) ===== */
-function oskAsk(title,init){return new Promise(res=>{const d=$('dlgOsk'),inp=$('oskIn');$('oskT').textContent=title;inp.value=init||'';
+/* piltaster rad for rad i skjermtastaturet (den generelle navigeringen hopper forbi brede knapper) */
+function oskNav(e,d){if(!/^Arrow/.test(e.key))return false;const R=[...d.querySelectorAll('.oskr')].map(x=>[...x.querySelectorAll('button')]),a=document.activeElement,k=e.key,mid=x=>{const q=x.getBoundingClientRect();return q.left+q.width/2};
+  let i=R.findIndex(x=>x.includes(a));if(i<0){if(k!=='ArrowDown')return false;R[0][0].focus()}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){const j=R[i].indexOf(a)+(k==='ArrowRight'?1:-1);if(R[i][j])R[i][j].focus()}
+  else{const L=R[i+(k==='ArrowDown'?1:-1)];if(L){const m=mid(a),h=L.find(x=>{const q=x.getBoundingClientRect();return m>=q.left&&m<=q.right});(h||L.slice().sort((x,y)=>Math.abs(mid(x)-m)-Math.abs(mid(y)-m))[0]).focus()}}
+  e.preventDefault();e.stopPropagation();return true}
+/* v390: skjermtastatur for innlogging – viser riktige store/små bokstaver, har tegn, og kan skjule teksten. Ingenting lagres. */
+function oskRaw(title,o){return new Promise(res=>{const d=$('dlgOsk'),inp=$('oskIn');$('oskT').textContent=title;inp.value='';inp.type=o.pw?'password':'text';inp.autocomplete='off';
+  const ABC=['1234567890','qwertyuiopå','asdfghjkløæ','zxcvbnm-._@'],SYM=['1234567890','!"#$%&/()=?','+*\'^~<>|;:,','{}[]\\`´§€£¤'];
+  let up=false,sym=false,vis=!o.pw,done=false,phys=false;
+  const btn=(k,t,c)=>`<button type="button" data-kk="${esc(k)}"${c?` class="${c}"`:''}>${t}</button>`;
+  const draw=f=>{$('oskK').innerHTML=(sym?SYM:ABC).map(l=>`<div class="oskr">${[...l].map(ch=>{const c=up&&!sym?ch.toUpperCase():ch;return btn(c,esc(c))}).join('')}</div>`).join('')
+      +`<div class="oskr">${btn('shift',up?'⬆ STORE':'⇧ små','wide')}${btn('sym',sym?'abc':'!#?','wide')}${btn(' ','Mellomrom','space')}${btn('bs','⌫ Slett','wide')}</div><div class="oskr">${btn('cancel','Avbryt','wide')}${o.pw?btn('vis',vis?'Skjul':'👁 Vis','wide'):''}${btn('ok',o.ok||'✓ Ferdig','primary wide')}</div>`;
+    const b=[...d.querySelectorAll('[data-kk]')].find(x=>x.dataset.kk===f);if(b)b.focus()};
+  const fin=v=>{if(done)return;done=true;inp.value='';inp.type='text';d.onkeydown=null;d.close();res(v)};
+  d.onclick=e=>{const b=e.target.closest('[data-kk]');if(!b)return;const k=b.dataset.kk;
+    if(k==='ok')fin(inp.value||null);else if(k==='cancel')fin(null);else if(k==='bs')inp.value=inp.value.slice(0,-1);
+    else if(k==='shift'){sym=false;up=!up;draw('shift')}else if(k==='sym'){sym=!sym;draw('sym')}else if(k==='vis'){vis=!vis;inp.type=vis?'text':'password';draw('vis')}
+    else{inp.value+=k;if(up&&!sym){up=false;draw(k.toLowerCase())}}};
+  d.onkeydown=e=>{if(oskNav(e,d))return;if(e.target===inp){if(e.key==='Enter'){e.preventDefault();fin(inp.value||null)}return}
+    if(e.key.length===1&&(!(e.ctrlKey||e.altKey||e.metaKey)||e.getModifierState&&e.getModifierState('AltGraph'))){e.preventDefault();e.stopPropagation();inp.value+=e.key;if(!phys){phys=true;const b=d.querySelector('[data-kk="ok"]');if(b)b.focus()}}
+    else if(e.key==='Backspace'){e.preventDefault();e.stopPropagation();inp.value=inp.value.slice(0,-1)}};
+  d.onclose=()=>{if(!d.open)fin(null)}; /* lukkehendelsen fra forrige spørsmål kommer etter at det neste er åpnet */
+  draw('q');d.showModal();setTimeout(()=>{const b=d.querySelector('[data-kk="q"]');if(b)b.focus()},30)})}
+function oskAsk(title,init,o){if(o&&o.raw)return oskRaw(title,o);return new Promise(res=>{const d=$('dlgOsk'),inp=$('oskIn');$('oskT').textContent=title;inp.value=init||'';
   const rows=['1234567890','qwertyuiopå','asdfghjkløæ','zxcvbnm-.'];
   $('oskK').innerHTML=rows.map(r=>`<div class="oskr">${[...r].map(ch=>`<button type="button" data-kk="${ch}">${ch.toUpperCase()}</button>`).join('')}</div>`).join('')+`<div class="oskr"><button type="button" data-kk="shift" class="wide">⇧ Stor</button><button type="button" data-kk=" " class="space">Mellomrom</button><button type="button" data-kk="bs" class="wide">⌫ Slett</button></div><div class="oskr"><button type="button" data-kk="cancel" class="wide">Avbryt</button><button type="button" data-kk="ok" class="primary wide">✓ Ferdig</button></div>`;
   let up=!inp.value,done=false;const fin=v=>{if(done)return;done=true;d.close();res(v)};
   const put=ch=>{inp.value+=up?ch.toUpperCase():ch;if(up&&ch!==' ')up=false};
   d.onclick=e=>{const b=e.target.closest('[data-kk]');if(!b)return;const k=b.dataset.kk;
     if(k==='ok')fin(inp.value.trim()||null);else if(k==='cancel')fin(null);else if(k==='bs')inp.value=inp.value.slice(0,-1);else if(k==='shift')up=!up;else put(k)};
-  d.onkeydown=e=>{if(e.target===inp){if(e.key==='Enter'){e.preventDefault();fin(inp.value.trim()||null)}return}
+  d.onkeydown=e=>{if(oskNav(e,d))return;if(e.target===inp){if(e.key==='Enter'){e.preventDefault();fin(inp.value.trim()||null)}return}
     if(e.key.length===1&&!e.ctrlKey&&!e.altKey&&e.key!==' '){e.preventDefault();inp.value+=e.key;up=false}
     else if(e.key==='Backspace'){e.preventDefault();inp.value=inp.value.slice(0,-1)}};
-  d.onclose=()=>fin(null);
+  d.onclose=()=>{if(!d.open)fin(null)}; /* lukkehendelsen fra forrige spørsmål kommer etter at det neste er åpnet */
   d.showModal();setTimeout(()=>{const b=d.querySelector('[data-kk="q"]');if(b)b.focus()},30)})}
 function renderProfiles(){
   try{const me=profiles.find(p=>p.id===pid)||profiles[0];$('bUserN').textContent=me?me.name:'';$('bUserA').textContent=me?(me.name||'?').charAt(0).toUpperCase():'?';const f=document.getElementById('uvUser');if(f)f.textContent=me?me.name:''}catch(e){}
@@ -6369,7 +6393,7 @@ async function hcHash(pin,salt){const km=await crypto.subtle.importKey('raw',new
   const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('esk-hc|'+salt),iterations:150000},km,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const hcLocked=()=>{const c=hcCfg();return !!(c.pin&&c.pin.h)&&!(HC.unlocked&&(!HC.left||Date.now()-HC.left<10*60000))};
 function hcOverlay(){const mm=$('mobMore');return !!(document.querySelector('dialog[open]')||($('aiP')&&$('aiP').classList.contains('on'))||(mm&&!mm.hidden)||($('ov')&&$('ov').classList.contains('on')))}
-function hcWatch(on){if(on&&!HC.mo){HC.mo=new MutationObserver(()=>{if(curView!=='hc'||HC.st!=='ok')return;const o=hcOverlay();if(o===HC.ovl)return;HC.ovl=o;
+function hcWatch(on){if(on&&!HC.mo){HC.mo=new MutationObserver(()=>{if(curView!=='hc'||HC.st!=='ok'||HC.auth)return;const o=hcOverlay();if(o===HC.ovl)return;HC.ovl=o;
     if(o)HCA.hide(true);else HCA.show(hcCfg().url,hcHB(),hcBot())});HC.mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class','hidden']})}
   if(!on&&HC.mo){HC.mo.disconnect();HC.mo=null;HC.ovl=false}}
 async function hcEnter(){document.body.classList.add('hcview');clearTimeout(HC.rt);
@@ -6378,20 +6402,45 @@ async function hcEnter(){document.body.classList.add('hcview');clearTimeout(HC.r
   if(hcLocked()){hcPinBox();return}
   hcOpen()}
 async function hcOpen(){if(curView!=='hc')return;if(!HC.unlocked){HC.unlocked=Date.now();HC.left=0}hcLoading();hcWatch(true);
-  try{const r=await HCA.show(hcCfg().url,hcHB(),hcBot());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown')HC.st='ok'}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
-function hcLeave(){document.body.classList.remove('hcview');clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcWatch(false);HC.left=Date.now();try{if(hcCan())HCA.hide(false)}catch(e){}}
+  try{const r=await HCA.show(hcCfg().url,hcHB(),hcBot());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown'){HC.st='ok';if(HC.login==='login')hcNeedLogin()}}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
+function hcLeave(){HC.auth=0;HC.page=0;HC.cb='';document.body.classList.remove('hcview');clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcWatch(false);HC.left=Date.now();try{if(hcCan())HCA.hide(false)}catch(e){}}
 function hcRetrySoon(){clearTimeout(HC.rt);clearInterval(HC.cd);if(curView!=='hc')return;const d=Math.min(60,5*Math.pow(2,HC.retryN++))*1000;HC.retryT=Date.now()+d;
-  HC.rt=setTimeout(()=>{HC.retryT=0;clearInterval(HC.cd);if(curView==='hc'){hcLoading();HCA.reload()}},d);
+  HC.rt=setTimeout(()=>{HC.retryT=0;clearInterval(HC.cd);if(curView==='hc'){hcLoading();hcRel()}},d);
   HC.cd=setInterval(()=>{const e=$('hcCd');if(e)e.textContent=Math.max(1,Math.round((HC.retryT-Date.now())/1000));else clearInterval(HC.cd)},1000)}
+/* v390: innlogging uten tastatur. Brukeren skriver på appens skjermtastatur; det sendes bare til hans egen Home Assistant
+   (samme innlogging som HA-siden bruker), og lagres ikke. HA gir PC-en en egen innlogging som huskes (storeToken). */
+function hcRel(){if(HC.cb){HC.cb='';return HCA.show(hcCfg().url,hcHB(),hcBot())}return HCA.reload()}
+function hcLoginBox(msg){hcBox(HC_ICON+'<h2>Logg inn på Home Assistant</h2><p>'+(msg?'<b>'+esc(msg)+'</b>':'Skriv brukernavn og passord med fjernkontroll, mus eller tastatur. Du blir husket på denne PC-en.')+'</p><div class="hcbtns"><button class="primary" data-hc="login">Skriv brukernavn og passord</button><button data-hc="hapage">Vis vanlig innloggingsside</button></div>');
+  setTimeout(()=>{const b=document.querySelector('#v-hc [data-hc="login"]');if(b&&!document.querySelector('dialog[open]'))b.focus()},120)}
+function hcNeedLogin(){if(!DESKTOP||curView!=='hc'||HC.page||HC.auth===2)return;HC.auth=1;try{HCA.hide(true)}catch(e){}hcLoginBox(HC.cb?'Innloggingen ble ikke godtatt. Prøv en gang til.':'')}
+async function hcPost(u,b){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);try{const r=await fetch(u,{method:'POST',credentials:'omit',cache:'no-store',signal:ac.signal,body:JSON.stringify(b)});let j=null;try{j=await r.json()}catch(e){}return{st:r.status,j:j||{}}}finally{clearTimeout(t)}}
+async function hcLogin(){if(HC.auth===2)return;HC.auth=2;const stop=m=>{HC.auth=1;if(curView==='hc')hcLoginBox(m)};
+  try{const url=hcCfg().url.split('#')[0],o=new URL(url).origin,cid=o+'/',cb=url+(url.includes('?')?'&':'?')+'auth_callback=1';
+    const us=await oskAsk('Brukernavn i Home Assistant','',{raw:1,ok:'Neste ›'});if(us==null)return stop('');
+    let pw=await oskAsk('Passord for '+us.trim(),'',{raw:1,pw:1,ok:'✓ Logg inn'});if(pw==null)return stop('');
+    if(curView!=='hc'){HC.auth=0;return}
+    hcLoading();
+    let r=await hcPost(o+'/auth/login_flow',{client_id:cid,handler:['homeassistant',null],redirect_uri:cb});
+    if(r.st!==200||!r.j.flow_id)return stop('Home Assistant svarte ikke som ventet ('+r.st+'). Prøv den vanlige siden.');
+    const f=o+'/auth/login_flow/'+encodeURIComponent(r.j.flow_id);
+    r=await hcPost(f,{client_id:cid,username:us.trim(),password:pw});pw='';
+    if(r.j.type==='form'&&r.j.step_id==='mfa'&&!(r.j.errors&&r.j.errors.base)){const k=await oskAsk('Engangskode','',{raw:1,ok:'✓ Logg inn'});if(k==null)return stop('');hcLoading();r=await hcPost(f,{client_id:cid,code:k.trim()})}
+    if(r.j.type!=='create_entry'||!r.j.result){const er=r.j.errors&&r.j.errors.base;return stop(er==='invalid_auth'?'Feil brukernavn eller passord. Sjekk store og små bokstaver.':er==='invalid_code'?'Feil engangskode.':r.st===403?'Home Assistant avviste innloggingen (403).':'Kunne ikke logge inn. Prøv den vanlige siden.')}
+    if(curView!=='hc'){HC.auth=0;return}
+    HC.cb=cb+'&code='+encodeURIComponent(r.j.result)+'&state='+encodeURIComponent(btoa(JSON.stringify({hassUrl:o,clientId:cid})))+'&storeToken=true';
+    HC.auth=0;HC.ovl=false;HC.st='idle';hcLoading();const s=await HCA.show(HC.cb,hcHB(),hcBot());if(!s||!s.ok)stop('Kunne ikke åpne Home Control.')
+  }catch(e){stop(e&&e.name==='AbortError'?'Home Assistant svarte ikke i tide.':'Ingen kontakt med Home Assistant. Sjekk Tailscale og nettet.')}}
 function hcEvent(ev,d){
   if(ev==='loading'){if(curView==='hc'&&HC.st!=='ok')hcLoading()}
-  else if(ev==='ready'){HC.st='ok';HC.retryN=0;HC.err='';HC.login=d&&d.login?'login':'ok';clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcStRefresh()}
+  else if(ev==='ready'){HC.st='ok';HC.retryN=0;HC.err='';HC.login=d&&d.login?'login':'ok';clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcStRefresh();if(HC.login==='login')hcNeedLogin();else HC.page=0}
   else if(ev==='nav'){HC.login=d&&d.login?'login':'ok';hcStRefresh()}
   else if(ev==='error'){HC.st='err';HC.err=(d&&d.desc)||'ukjent feil';hcStRefresh();if(curView==='hc'){hcRetrySoon();hcErrorBox()}}
   else if(ev==='back'){HC.st=HC.st==='ok'?'ok':HC.st;if(curView==='hc'){if(!appBack())showView('home')}}
   else if(ev==='home'){if(curView==='hc')showView('home')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;const a=b.dataset.hc;
-  if(a==='retry'){HC.retryN=0;clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcLoading();if(hcCan())HCA.reload()}
+  if(a==='retry'){HC.retryN=0;clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcLoading();if(hcCan())hcRel()}
+  else if(a==='login')hcLogin();
+  else if(a==='hapage'){HC.auth=0;HC.page=1;HC.ovl=false;hcLoading();HCA.show(HC.cb||hcCfg().url,hcHB(),hcBot())}
   else if(a==='settings')showView('settings');
   else if(a==='unlock')hcUnlock()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='hcPin'){e.preventDefault();hcUnlock()}},true);
