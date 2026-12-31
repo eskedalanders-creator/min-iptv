@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=390;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=391;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6402,7 +6402,7 @@ async function hcEnter(){document.body.classList.add('hcview');clearTimeout(HC.r
   if(hcLocked()){hcPinBox();return}
   hcOpen()}
 async function hcOpen(){if(curView!=='hc')return;if(!HC.unlocked){HC.unlocked=Date.now();HC.left=0}hcLoading();hcWatch(true);
-  try{const r=await HCA.show(hcCfg().url,hcHB(),hcBot());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown'){HC.st='ok';if(HC.login==='login')hcNeedLogin()}}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
+  try{const r=await HCA.show(hcCfg().url,hcHB(),hcBot());if(!r||!r.ok){HC.st='err';HC.err=(r&&r.why)||'kunne ikke åpne';hcErrorBox()}else if(r.state==='shown'){HC.st='ok';if(HC.login==='login')hcNeedLogin();else if(DESKTOP)hcIn()}}catch(e){HC.st='err';HC.err=String(e&&e.message||e);hcErrorBox()}}
 function hcLeave(){HC.auth=0;HC.page=0;HC.cb='';document.body.classList.remove('hcview');clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcWatch(false);HC.left=Date.now();try{if(hcCan())HCA.hide(false)}catch(e){}}
 function hcRetrySoon(){clearTimeout(HC.rt);clearInterval(HC.cd);if(curView!=='hc')return;const d=Math.min(60,5*Math.pow(2,HC.retryN++))*1000;HC.retryT=Date.now()+d;
   HC.rt=setTimeout(()=>{HC.retryT=0;clearInterval(HC.cd);if(curView==='hc'){hcLoading();hcRel()}},d);
@@ -6432,11 +6432,15 @@ async function hcLogin(){if(HC.auth===2)return;HC.auth=2;const stop=m=>{HC.auth=
   }catch(e){stop(e&&e.name==='AbortError'?'Home Assistant svarte ikke i tide.':'Ingen kontakt med Home Assistant. Sjekk Tailscale og nettet.')}}
 function hcEvent(ev,d){
   if(ev==='loading'){if(curView==='hc'&&HC.st!=='ok')hcLoading()}
-  else if(ev==='ready'){HC.st='ok';HC.retryN=0;HC.err='';HC.login=d&&d.login?'login':'ok';clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcStRefresh();if(HC.login==='login')hcNeedLogin();else HC.page=0}
+  else if(ev==='ready'){HC.st='ok';HC.retryN=0;HC.err='';HC.login=d&&d.login?'login':'ok';clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcStRefresh();if(HC.login==='login')hcNeedLogin();else{HC.page=0;if(DESKTOP&&curView==='hc'&&!HC.auth&&!hcOverlay())setTimeout(()=>{if(curView==='hc'&&HC.st==='ok'&&!HC.auth&&!hcOverlay())hcIn()},900)}}
   else if(ev==='nav'){HC.login=d&&d.login?'login':'ok';hcStRefresh()}
   else if(ev==='error'){HC.st='err';HC.err=(d&&d.desc)||'ukjent feil';hcStRefresh();if(curView==='hc'){hcRetrySoon();hcErrorBox()}}
   else if(ev==='back'){HC.st=HC.st==='ok'?'ok':HC.st;if(curView==='hc'){if(!appBack())showView('home')}}
+  else if(ev==='top'){if(curView==='hc'){const b=[$('nfHc'),$('navHc')].find(x=>x&&x.offsetParent);if(b)b.focus({preventScroll:true})}}
   else if(ev==='home'){if(curView==='hc')showView('home')}}
+/* v391: fjernkontroll – Ned fra menyen går inn i dashboardet, Opp fra toppen av dashboardet går tilbake til menyen */
+function hcIn(){try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}if(window.IPTV_WIN&&IPTV_WIN.hcFocus)IPTV_WIN.hcFocus();else HCA.show(HC.cb||hcCfg().url,hcHB(),hcBot())}
+window.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'||curView!=='hc'||!DESKTOP||HC.st!=='ok'||HC.auth||hcOverlay())return;const a=document.activeElement;if(a&&a!==document.body&&!a.closest('header'))return;e.preventDefault();e.stopImmediatePropagation();hcIn()},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;const a=b.dataset.hc;
   if(a==='retry'){HC.retryN=0;clearTimeout(HC.rt);clearInterval(HC.cd);HC.retryT=0;hcLoading();if(hcCan())hcRel()}
   else if(a==='login')hcLogin();
