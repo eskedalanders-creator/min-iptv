@@ -2,7 +2,7 @@
 <html lang="no" data-theme="brann">
 <head>
 <meta charset="utf-8">
-<script>/*BOOT*/var APP_BUILD=392;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
+<script>/*BOOT*/var APP_BUILD=393;(function(){try{var n=window.IPTV_DESKTOP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(!n||window.__booted)return;if(window.ESK_TEST)return;var h=localStorage.getItem('remote_html'),v=+localStorage.getItem('remote_ver')||0,t=+localStorage.getItem('boot_try')||0;if(h&&v>APP_BUILD){if(t>=2){localStorage.removeItem('remote_html');localStorage.removeItem('remote_ver');localStorage.setItem('boot_try','0');return}localStorage.setItem('boot_try',String(t+1));window.__booted=1;window.__RP=1;setTimeout(function(){window.__RP=0;document.open();document.write(h);document.close()},0)}}catch(e){}})();</script>
 <script>/*LIBS*/(function(){function L(a,b){return new Promise(function(r){var s=document.createElement('script');s.async=true;s.src=a;s.onload=function(){r(1)};s.onerror=function(){if(!b)return r(0);var t=document.createElement('script');t.async=true;t.src=b;t.onload=function(){r(1)};t.onerror=function(){r(0)};document.head.appendChild(t)};document.head.appendChild(s)})}
 window.__libs=Promise.race([Promise.all([L('lib/hls.min.js','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'),L('lib/mpegts.js','https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js')]),new Promise(function(r){setTimeout(r,9000)})]).then(function(){window.__libsDone=1})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2829,7 +2829,13 @@ function skTest(c,Q){
   const w=c.sk.split(' ');
   return Q.toks.every(t=>c.sk.includes(t)||w.some(x=>x.startsWith(t)||(t.length>=4&&skLev(x.slice(0,t.length+1),t)<=(t.length>=7?2:1))));
 }
-function skRun(list,Q0,pred){const Q={toks:Q0.toks,comp:Q0.comp,fz:false};let r=list.filter(c=>pred(c)&&skTest(c,Q));if(!r.length&&Q.comp.length>=3){Q.fz=true;r=list.filter(c=>pred(c)&&skTest(c,Q))}return r}
+function skRun(list,Q0,pred){const Q={toks:Q0.toks,comp:Q0.comp,fz:false};let r=list.filter(c=>pred(c)&&skTest(c,Q));if(!r.length&&Q.comp.length>=3){Q.fz=true;r=list.filter(c=>pred(c)&&skTest(c,Q))}return skSort(r,Q)}
+/* v393: riktig treff øverst. Helt likt navn først, så navn som begynner med søket, så hele ord – og norske, svenske og danske kanaler før resten */
+const skBar=c=>skNorm(String(c.t==='live'?c.nm||c.name:c.name).replace(/\*[^*]*\*/g,' ').replace(/\b\d{2}\s*fps?\b.*$/i,' ').replace(SUPR,' ').replace(/^\W*(gold|vip|no|se|dk|uk|fi|us)\s*[:|]?\s+(?=\S)/i,''));
+function skSort(r,Q){if(!Q.toks.length||r.length<2)return r;const P=Q.toks.join(' ');
+  const pt=c=>{const n=skBar(c),k=n.replace(/ /g,'');let p=k===Q.comp?100:(n+' ').startsWith(P+' ')?80:k.startsWith(Q.comp)?70:(' '+n+' ').includes(' '+P+' ')?60:Q.toks.every(t=>(' '+n+' ').includes(' '+t+' '))?40:k.includes(Q.comp)?25:0;
+    if(c.t==='live')p+=c.no||c.lg==='no'?8:c.lg==='se'?6:c.lg==='dk'?5:c.lg==='en'||c.lg==='uk'?3:0;return p};
+  const L=r.map((c,i)=>({c,i,p:pt(c)})).sort((a,b)=>b.p-a.p||a.i-b.i);return L.map(x=>x.c).filter((c,i)=>!(c.t==='live'&&L[0].p>=60&&L[i].p<25))}
 
 /* ===== Klassifisering av filmer/serier (bygget på leverandørens faktiske kategorier) ===== */
 const RXC_NO=/^\W*(NORGE|NORSK|NORWAY|NORWEGIAN)\b/i, RXC_SE=/^\W*(SVENSK|SVENSKA|SVERIGE|SWEDEN)\b/i, RXC_DK=/^\W*(DANSK|DANSKE|DANMARK)\b/i, RXC_FI=/^\W*(SUOMI|SUOMEN)\b/i, RXC_IS=/ÍSLAND|^\W*ISLANDS?\b/i, RXC_NORDIC=/^\W*NORDIC\b/i;
@@ -5425,9 +5431,9 @@ async function aiMic(){const W=window.IPTV_WIN,q=$('aiQ');q.focus();
   $('nfAi').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aiOpen()},true);
   $('aiX').onclick=aiClose;$('aiGo').onclick=()=>{const v=$('aiQ').value;$('aiQ').value='';aiAsk(v)};$('aiMic').onclick=aiMic;
   let liveT=0;$('aiQ').addEventListener('input',()=>{P.classList.toggle('har',!!$('aiQ').value.trim());clearTimeout(liveT);liveT=setTimeout(()=>{const v=$('aiQ').value.trim();if(AI.busy)return;const o=$('aiOut');
-      if(v.length<2){return}const Qs=skq(v.toLowerCase());const res=[...skRun(DB.live,Qs,visible).slice(0,6),...skRun(DB.vod,Qs,visible).slice(0,8),...skRun(DB.ser,Qs,visible).slice(0,8)];
+      if(v.length<2){return}const Qs=skq(v.toLowerCase());const res=[...skRun(DB.live,Qs,visible).slice(0,10),...skRun(DB.vod,Qs,visible).slice(0,8),...skRun(DB.ser,Qs,visible).slice(0,8)];
       let box=$('aiLive');if(!box){box=document.createElement('div');box.id='aiLive';o.prepend(box)}
-      box.innerHTML=res.length?`<div class="aistep">Treff for «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div><div class="aires">${res.map(c=>`<button data-aik="${esc(c.key)}"><img src="${esc(c.logo||'')}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(aiName(c))}<br><small style="color:#aaa">${aiType(c)}</small></span></button>`).join('')}</div>`:`<div class="aistep">Ingen treff på «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div>`},220)});
+      box.innerHTML=res.length?`<div class="aistep">Treff for «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div><div class="aires">${res.map(c=>`<button data-aik="${esc(c.key)}"><img src="${esc(c.logo||'')}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(aiName(c))}<br><small style="color:#aaa">${aiType(c)}${c.t==='live'?({no:' · Norge',se:' · Sverige',dk:' · Danmark',en:' · Engelsk',fi:' · Finland'})[c.no?'no':c.lg]||'':''}</small></span></button>`).join('')}</div>`:`<div class="aistep">Ingen treff på «${esc(v)}»${AIK()?' – trykk Enter for å spørre KI':''}</div>`},220)});
   $('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!AIK()){e.preventDefault();e.stopPropagation();const f=$('aiOut').querySelector('[data-aik]');if(f)f.focus();return}
     if(e.key==='Enter'){const lb=$('aiLive');if(lb)lb.remove();}
     if(e.key==='Enter'){e.preventDefault();e.stopPropagation();aiMicStop();const v=e.target.value;e.target.value='';aiAsk(v)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();aiClose()}else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();const f=(AIKB()&&P.querySelector('[data-ak]'))||P.querySelector('[data-aik]')||P.querySelector('.aichip');if(f){f.focus();try{f.scrollIntoView({block:'nearest'})}catch(x){}}}});
@@ -7813,7 +7819,7 @@ async function findRefine(F){
   /* v302: let gjennom alle aktuelle sportskanaler og PPV-/eventkanaler, ikke bare de 30 første */
   const pri=c=>(hasT(nrmT(c.lc),F.toks)?4:0)+(F.rx&&F.rx.test(c.lc)?2:0)+(isEvtCh(c)?1:0);
   const pool=DB.live.filter(c=>visible(c)&&!c.dup&&((c.no||c.lg==='no')&&sportish(c)||isEvtCh(c)&&/viaplay|v ?sport|tv ?2|\bno\b|nordic/i.test(c.lc))).sort((x,y)=>pri(y)-pri(x));
-  const fast=DB.live.filter(c=>visible(c)&&!c.dup&&!mEvt(c,F)&&F.rx&&F.rx.test(c.lc)&&!M_IKKE.test(c.lc)&&(c.no||['no','se','dk'].includes(c.lg))).sort((x,y)=>(y.no-x.no)||(/\b1\b/.test(y.lc)-/\b1\b/.test(x.lc))).slice(0,9);/* v392: de vanlige sportskanalene sjekkes alltid */
+  const fast=DB.live.filter(c=>visible(c)&&!c.dup&&!mEvt(c,F)&&F.rx&&F.rx.test(c.lc)&&!M_IKKE.test(c.lc)&&(c.no||['no','se','dk'].includes(c.lg))).sort((x,y)=>(/\b1\b/.test(y.lc)-/\b1\b/.test(x.lc))||(y.no-x.no)).slice(0,9);/* v392: de vanlige sportskanalene sjekkes alltid */
   const cand=[...new Set([...fast,...[...filtered.slice(0,24),...pool.slice(0,40)].filter(c=>!mTeams(nrmT(c.lc),F).every(Boolean)).sort((x,y)=>pri(y)-pri(x))])].slice(0,20);
   const boost={},look=l=>Promise.all(l.map(c=>epgGet(c).then(l=>{
     let best=0,other=false;for(const x of (l||[])){if(x.e<=lo||x.s>=hi)continue;const v=mProof(x,F,T);if(v>best)best=v;else if(v<0)other=true}
